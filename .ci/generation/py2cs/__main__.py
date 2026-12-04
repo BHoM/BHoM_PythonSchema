@@ -13,7 +13,7 @@ from pathlib import Path
 from py2cs.alpha import alpha_version, read_bhom_version, stamp_version_file
 from py2cs.align import AlignError, align, changed_types, generate
 from py2cs.check import check_package
-from py2cs.ci import affected_repos, load_allowed, make_client, verify_package
+from py2cs.ci import affected_repos, load_allowed, make_client, manual_repos, skip_failing_modules, verify_package
 from py2cs.csharp import emit_new
 from py2cs.diff import diff_manifests
 from py2cs.model import dump_manifest
@@ -60,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base-root", required=True, type=Path)
     p.add_argument("--head-root", required=True, type=Path)
     p.add_argument("--allowed-repos", type=Path, help="text file with the repositories C# pull requests may be raised in")
+    p.add_argument("--converted-repos", type=Path, help="text file with the converted repositories; a class of one not in --allowed-repos is left out with a note")
 
     p = sub.add_parser("plan", help="draft the C# files for a diff; never writes into the C# checkouts")
     p.add_argument("--base-root", required=True, type=Path)
@@ -69,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--python-pr", default="", help="reference of the Python pull request, for the report")
     p.add_argument("--patcher", type=Path, help="PythonSchemaGeneration.Patcher.dll, when not in its build folder")
     p.add_argument("--allowed-repos", type=Path, help="text file with the repositories C# pull requests may be raised in; others are errors")
+    p.add_argument("--converted-repos", type=Path, help="text file with the converted repositories; a class of one not in --allowed-repos is left out with a note")
     p.add_argument("--only-repo", help="plan only the classes of this repository (the linked-PR job has one checkout per repository)")
     p.add_argument("--out", required=True, type=Path)
 
@@ -93,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("verify", help="every module of a generated package imports, and it reads back as the C# manifest says")
     p.add_argument("--package", required=True, type=Path)
     p.add_argument("--manifest", type=Path)
+    p.add_argument("--skip-failing", action="store_true", help="delete the generated modules that do not import, and leave their classes out of the comparison")
 
     p = sub.add_parser("drafts", help="draft C# for every class of a bhom_schema folder (used by the round trip tests)")
     p.add_argument("--root", required=True, type=Path)
@@ -210,7 +213,8 @@ def run(args: argparse.Namespace) -> int:
             return run_patcher(patches, args.patcher)
 
         patcher: Patcher | None = patch_with if args.patcher else None
-        plan = make_plan(diff, head, base, clone_for, listing, patcher, args.only_repo)
+        manual = manual_repos(load_allowed(args.converted_repos), load_allowed(args.allowed_repos) if args.allowed_repos else None) if args.converted_repos else frozenset[str]()
+        plan = make_plan(diff, head, base, clone_for, listing, patcher, args.only_repo, manual)
         args.out.mkdir(parents=True, exist_ok=True)
         for f in plan.files:
             # A deleted file has no text to write: the entry in plan.json is enough
@@ -228,6 +232,8 @@ def run(args: argparse.Namespace) -> int:
             (args.out / "reports" / (repo.replace("/", "__") + ".md")).write_text(render_report(plan, args.python_pr, repo), encoding="utf-8")
         for message in plan.existing:
             print(f"note: {message}; nothing to raise (py2cs align compares it with the Python)")
+        for message in plan.manual:
+            print(f"note: {message}")
         for message in plan.errors:
             print(f"error: {message}")
         print(f"{len(plan.files)} files planned in {len(plan.repos())} repositories, {len(plan.errors)} problems")
@@ -235,7 +241,11 @@ def run(args: argparse.Namespace) -> int:
 
     if args.command == "repos":
         listing = load_allowed(args.allowed_repos) if args.allowed_repos else None
-        repos, problems = affected_repos(read_package(args.base_root), read_package(args.head_root), listing)
+        manual = manual_repos(load_allowed(args.converted_repos), listing) if args.converted_repos else frozenset[str]()
+        notes: list[str] = []
+        repos, problems = affected_repos(read_package(args.base_root), read_package(args.head_root), listing, manual, notes)
+        for note in notes:
+            print(f"note: {note}", file=sys.stderr)
         for problem in problems:
             print(f"error: {problem}", file=sys.stderr)
         print(json.dumps(repos))
@@ -267,7 +277,11 @@ def run(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "verify":
-        count, problems = verify_package(args.package, args.manifest)
+        skipped = skip_failing_modules(args.package) if args.skip_failing else {}
+        for clr_name, reason in sorted(skipped.items()):
+            print(f"skipped: {clr_name} ({reason})")
+
+        count, problems = verify_package(args.package, args.manifest, frozenset(skipped))
         for problem in problems:
             print(f"error: {problem}")
         print(f"{count} modules imported, {len(problems)} problems")

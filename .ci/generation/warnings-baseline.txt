@@ -1,4 +1,9 @@
 # Known warning kinds of the generator. A kind that is not listed fails the run.
 # Update with --write-baseline after reviewing a new kind.
+base type <type> is not an oM type and was dropped
+could not be instantiated to read defaults (GenericArguments[<n>], '<type>', on '<type>[T]' violates the constraint of type parameter 'T'.)
+default collection holds complex items, an empty collection is used instead
 default instance of <type> cannot be created in Python, field is required
 default value <n> is not a member of enum <type>, field is required
+default value of type <type> cannot be written in Python, field is required
+type <type> has no Python equivalent and is mapped to Any

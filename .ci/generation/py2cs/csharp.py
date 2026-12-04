@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 
+from py2cs.compare import same_collections
 from py2cs.model import Manifest, PropertyInfo, TypeInfo
 
 COPYRIGHT = """/*
@@ -282,7 +284,7 @@ class Defaults:
         if isinstance(node, ast.Lambda):
             body = node.body
             if isinstance(body, ast.Call) and isinstance(body.func, ast.Name) and not body.args and not body.keywords:
-                return f"new {self.names.render(clr)}()"
+                return f"new {self.names.render(self._built_class(clr, body.func.id))}()"
             if isinstance(body, ast.Call) and isinstance(body.func, ast.Name) and body.func.id == "Color":
                 values = {k.arg: ast.literal_eval(k.value) for k in body.keywords}
                 return f"Color.FromArgb({values['A']}, {values['R']}, {values['G']}, {values['B']})"
@@ -301,6 +303,22 @@ class Defaults:
                 items = ", ".join(self._literal(e, PropertyInfo(name="", clr_type=self._element(clr))) or "null" for e in body.elts)
                 return f"new {self._concrete(clr)} {{ {items} }}"
         raise ValueError(f"cannot translate factory {text}")
+
+    def _built_class(self, clr: str, called: str) -> str:
+        """Returns the C# name of the class a `lambda: Name()` default builds: the property type itself, or for an interface or abstract property type the class
+        whose Python name (or `<Assembly>_<Name>` import alias) is called.
+
+        Used by `_factory` so `Perimeter: ICurve` with default `Polyline()` is drafted as `new Polyline()`, not `new ICurve()`.
+        """
+        found = _lookup(self.manifest, clr)
+        if found is None or found[0].kind not in ("interface", "abstract"):
+            return clr
+
+        matches = [t for t in self.manifest.values() if called in (t.python_name, f"{t.assembly}_{t.python_name}") and not t.generic_params]
+        if len(matches) > 1:
+            matches = [t for t in matches if called == f"{t.assembly}_{t.python_name}"]
+
+        return matches[0].name if len(matches) == 1 else clr
 
     def _concrete(self, clr: str) -> str:
         """Returns the C# text of a type that can be constructed, replacing a collection interface with its usual class.
@@ -357,14 +375,41 @@ def _format(node: TypeNode) -> str:
 # ------------------------------------------------------------------------------------------------ rendering
 
 def ambiguous_names(manifest: Manifest) -> frozenset[str]:
-    """Returns the simple type names that more than one type of the manifest uses. Writing them unqualified could bind to the wrong type, so they are always written in full.
+    """Returns the simple type names that more than one type of the manifest uses, or that are also a namespace segment (such as `Lighting` in `BH.oM.Lighting`).
+    Writing them unqualified could bind to the wrong type or to a namespace, so they are always written in full.
 
     Passed to `Names` by `render_type` and by `patch`.
     """
     owners: dict[str, set[str]] = {}
+    segments: set[str] = set()
     for info in manifest.values():
         owners.setdefault(info.simple_name, set()).add(info.clr_name.split("`")[0])
-    return frozenset(name for name, full in owners.items() if len(full) > 1)
+        segments.update(info.namespace.split("."))
+    return frozenset(name for name, full in owners.items() if len(full) > 1) | frozenset(segments)
+
+
+# Types of the System namespaces that py2cs writes usings for. An oM type with one of these simple names is written in full when its file has that using.
+SYSTEM_TYPE_NAMES = {
+    "System": {"Action", "Array", "Attribute", "Buffer", "Convert", "DateTime", "Delegate", "Enum", "Environment", "Exception", "Func", "Guid", "Index", "Lazy",
+               "Math", "Nullable", "Object", "Random", "Range", "String", "TimeSpan", "Tuple", "Type", "Uri", "Version"},
+    "System.Collections.Generic": {"Comparer", "Dictionary", "HashSet", "KeyValuePair", "LinkedList", "List", "Queue", "SortedDictionary", "SortedList",
+                                   "SortedSet", "Stack"},
+    "System.Collections.ObjectModel": {"Collection", "ObservableCollection", "ReadOnlyCollection", "ReadOnlyDictionary"},
+    "System.ComponentModel": {"Component", "Container", "DescriptionAttribute", "TypeConverter"},
+    "System.Data": {"Constraint", "DataColumn", "DataRow", "DataSet", "DataTable", "DataView"},
+    "System.Drawing": {"Bitmap", "Brush", "Color", "Font", "Graphics", "Icon", "Image", "Pen", "Point", "PointF", "Rectangle", "Region", "Size", "SizeF"},
+}
+
+
+def system_clashes(names: Names, namespaces: set[str]) -> set[str]:
+    """Returns the simple names that `names` shortened for oM types and that a type of one of the System namespaces in use also has.
+
+    `render_type` renders a type again with these written in full, so `Point` does not mean both `BH.oM.Geometry.Point` and `System.Drawing.Point`.
+    """
+    known: set[str] = set()
+    for namespace in namespaces:
+        known |= SYSTEM_TYPE_NAMES.get(namespace, set())
+    return {simple for simple, namespace in names._simple.items() if not namespace.startswith("System") and simple in known}  # pyright: ignore[reportPrivateUsage]
 
 
 def render_type(info: TypeInfo, manifest: Manifest, notes: list[str] | None = None, read_only_required: bool = False) -> tuple[str, set[str]]:
@@ -372,7 +417,26 @@ def render_type(info: TypeInfo, manifest: Manifest, notes: list[str] | None = No
 
     Fields without a default become settable properties without an initial value, unless read_only_required is set: they then become get-only properties set by a constructor, as in the immutable oM types they were generated from. `emit_new` calls it when py2cs drafts a whole new file.
     """
-    names = Names(info.namespace, ambiguous_names(manifest))
+    ambiguous = ambiguous_names(manifest)
+    found: list[str] = []
+    block, namespaces, names = _render_type(info, manifest, ambiguous, found, read_only_required)
+    clashes = system_clashes(names, namespaces)
+    if clashes:
+        found = []
+        block, namespaces, names = _render_type(info, manifest, ambiguous | clashes, found, read_only_required)
+
+    if notes is not None:
+        notes.extend(found)
+
+    return block, namespaces
+
+
+def _render_type(info: TypeInfo, manifest: Manifest, ambiguous: frozenset[str], notes: list[str], read_only_required: bool) -> tuple[str, set[str], Names]:
+    """Returns the namespace block of C# for one type, the namespaces it needs and the name shortener used, writing the given simple names in full.
+
+    Worker of `render_type`, which calls it again when a shortened name clashes with a System type.
+    """
+    names = Names(info.namespace, ambiguous)
     defaults = Defaults(names, manifest)
     usings: set[str] = set()
     lines: list[str] = []
@@ -388,7 +452,7 @@ def render_type(info: TypeInfo, manifest: Manifest, notes: list[str] | None = No
         lines.extend(_class_like(info, manifest, names, defaults, usings, notes, read_only_required))
 
     block = f"namespace {info.namespace}\n{{\n" + "\n".join(lines) + "\n}\n"
-    return block, usings | names.usings
+    return block, usings | names.usings, names
 
 
 def _enum(info: TypeInfo, usings: set[str]) -> list[str]:
@@ -424,7 +488,7 @@ def _class_like(info: TypeInfo, manifest: Manifest, names: Names, defaults: Defa
     keyword = {"interface": "interface", "struct": "struct"}.get(info.kind, "class")
     modifier = "abstract " if info.kind == "abstract" else ""
     generics = f"<{', '.join(g.name for g in info.generic_params)}>" if info.generic_params else ""
-    bases = [names.render(b) for b in info.bases]
+    bases = [names.render(_base_with_property_collections(b, info, manifest)) for b in info.bases]
     header = f"{indent}public {modifier}{keyword} {info.simple_name}{generics}"
     if bases:
         header += " : " + ", ".join(bases)
@@ -443,14 +507,88 @@ def _class_like(info: TypeInfo, manifest: Manifest, names: Names, defaults: Defa
         lines.append(f"{indent * 2}/***************************************************/")
         lines.append("")
         for prop in info.properties:
-            lines.extend(_property(info, prop, names, defaults, usings, notes, read_only=prop in required))
+            lines.extend(_property(info, prop, names, defaults, usings, notes, read_only=prop in required or (info.kind == "interface" and read_only_required)))
             lines.append("")
-    if required:
-        lines.extend(_constructor(info, required, names))
-    if info.properties:
+
+    inherited = _inherited_parameters(info, manifest) if info.kind != "interface" and read_only_required else []
+    if required or inherited:
+        lines.extend(_constructor(info, required, inherited, names))
+
+    if info.properties or inherited:
         lines.append(f"{indent * 2}/***************************************************/")
+
     lines.append(f"{indent}}}")
     return lines
+
+
+def _base_with_property_collections(base: str, info: TypeInfo, manifest: Manifest) -> str:
+    """Returns a base type with the collection flavour of a matching property in its generic arguments, such as `ReadOnlyDictionary` for `Dictionary`: a property
+    of the type itself, else the only flavour the properties of the manifest use for that collection.
+
+    Bases carry no ClrType marker, so `_class_like` uses it to keep a property and the interface member it implements of the same type.
+    """
+    flavours = [(same_collections(p.clr_type.rstrip("?")), p.clr_type.rstrip("?")) for p in info.properties]
+    flavours += sorted(_collection_flavours(manifest).items())
+    for plain, flavour in flavours:
+        if plain != flavour and plain in base:
+            base = base.replace(plain, flavour)
+
+    return base
+
+
+_flavours_cache: dict[int, dict[str, str]] = {}
+
+
+def _collection_flavours(manifest: Manifest) -> dict[str, str]:
+    """Returns, for each plain collection type (`Dictionary<K, V>`) that the properties of the manifest only ever use in one other flavour, that flavour.
+
+    Used by `_base_with_property_collections` for bases further up an interface chain; cached per manifest because it reads every property.
+    """
+    if id(manifest) in _flavours_cache:
+        return _flavours_cache[id(manifest)]
+
+    seen: dict[str, set[str]] = {}
+    for info in manifest.values():
+        for prop in info.properties:
+            text = prop.clr_type.rstrip("?")
+            seen.setdefault(same_collections(text), set()).add(text)
+
+    result = {plain: next(iter(texts)) for plain, texts in seen.items() if len(texts) == 1 and plain not in texts}
+    _flavours_cache.clear()
+    _flavours_cache[id(manifest)] = result
+    return result
+
+
+def _lookup(manifest: Manifest, text: str) -> tuple[TypeInfo, list[str]] | None:
+    """Returns the manifest entry of a type written as C# text, with its generic arguments as text, or None when the type is not in the manifest.
+
+    Used by `_inherited_parameters` to follow a base class and by `Defaults` to find the class a default builds.
+    """
+    node = parse_type(text)
+    key = node.name + (f"`{len(node.args)}" if node.args else "")
+    info = manifest.get(key)
+    return (info, [_format(a) for a in node.args]) if info is not None else None
+
+
+def _inherited_parameters(info: TypeInfo, manifest: Manifest) -> list[PropertyInfo]:
+    """Returns the constructor parameters of the base class of a drafted get-only type, in base-first order, with the base's type parameters replaced by its arguments.
+
+    Used by `_class_like` so a drafted class calls the constructor its drafted base class has.
+    """
+    for base in info.bases:
+        found = _lookup(manifest, base)
+        if found is None or found[0].kind not in ("class", "abstract"):
+            continue
+
+        parent, arguments = found
+        own = [p for p in parent.properties if not p.has_default]
+        result = _inherited_parameters(parent, manifest) + own
+        for param, argument in zip(parent.generic_params, arguments):
+            result = [replace(p, clr_type=re.sub(rf"\b{re.escape(param.name)}\b", argument, p.clr_type)) for p in result]
+
+        return result
+
+    return []
 
 
 CSHARP_KEYWORDS = {"abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue", "decimal", "default",
@@ -478,26 +616,31 @@ def parameter_name(name: str) -> str:
     return "@" + text if text in CSHARP_KEYWORDS else text
 
 
-def _constructor(info: TypeInfo, required: list[PropertyInfo], names: Names) -> list[str]:
-    """Returns the C# lines of a constructor taking the required fields and assigning them to the get-only properties.
+def _constructor(info: TypeInfo, required: list[PropertyInfo], inherited: list[PropertyInfo], names: Names) -> list[str]:
+    """Returns the C# lines of a constructor taking the inherited and the required fields, passing the inherited ones to the base constructor and assigning the
+    required ones to the get-only properties.
 
     Called by `_class_like` when `read_only_required` is set; types with required fields are immutable in the oM.
     """
     indent = "        "
-    parameters = ", ".join(f"{names.render(p.clr_type)} {parameter_name(p.name)}" for p in required)
+    # A property that overrides an inherited one is passed once, to both constructors
+    overridden = {p.name for p in inherited}
+    parameters = ", ".join(f"{names.render(p.clr_type)} {parameter_name(p.name)}" for p in inherited + [p for p in required if p.name not in overridden])
+    chain = f" : base({', '.join(parameter_name(p.name) for p in inherited)})" if inherited else ""
     lines = [f"{indent}/***************************************************/",
              f"{indent}/**** Constructors                              ****/",
              f"{indent}/***************************************************/",
              "",
-             f"{indent}public {info.simple_name}({parameters})",
+             f"{indent}public {info.simple_name}({parameters}){chain}",
              f"{indent}{{"]
     lines += [f"{indent}    {identifier(p.name)} = {parameter_name(p.name)};" for p in required]
     lines += [f"{indent}}}", ""]
     return lines
 
 
-def property_attributes(prop: PropertyInfo, usings: set[str]) -> list[str]:
+def property_attributes(prop: PropertyInfo, usings: set[str], ambiguous: frozenset[str] = frozenset()) -> list[str]:
     """Returns the C# attributes of a property, without the square brackets: Description, quantity, DisplayText and DynamicProperty, adding the usings they need.
+    A quantity attribute whose name is in ambiguous (such as `Illuminance`, also a namespace) is written in full.
 
     Used by `_property` for new files and by `patch` for new members of existing files.
     """
@@ -505,7 +648,9 @@ def property_attributes(prop: PropertyInfo, usings: set[str]) -> list[str]:
     if prop.description:
         usings.add("System.ComponentModel")
         attributes.append(f"Description({csharp_string(prop.description)})")
-    if prop.quantity:
+    if prop.quantity and prop.quantity[0] in ambiguous:
+        attributes.append("BH.oM.Quantities.Attributes." + prop.quantity[0])
+    elif prop.quantity:
         usings.add("BH.oM.Quantities.Attributes")
         attributes.append(prop.quantity[0])
     if prop.display_text:
@@ -531,11 +676,11 @@ def _property(info: TypeInfo, prop: PropertyInfo, names: Names, defaults: Defaul
     Called by `_class_like` for each field of a new type.
     """
     indent = "        "
-    lines = [f"{indent}[{a}]" for a in property_attributes(prop, usings)]
+    lines = [f"{indent}[{a}]" for a in property_attributes(prop, usings, names.ambiguous)]
 
     type_text = names.render(prop.clr_type)
     if info.kind == "interface":
-        lines.append(f"{indent}{type_text} {identifier(prop.name)} {{ get; set; }}")
+        lines.append(f"{indent}{type_text} {identifier(prop.name)} {'{ get; }' if read_only else '{ get; set; }'}")
         return lines
 
     modifier = "" if info.kind == "struct" else "virtual "

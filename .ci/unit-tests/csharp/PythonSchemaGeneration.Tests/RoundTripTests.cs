@@ -14,8 +14,10 @@ namespace PythonSchemaGeneration.Tests
     {
         [TestCase("fixtures")]
         [TestCase("spike")]
+        [TestCase("bhom")]
         [Description("Checks that the C# drafted by py2cs from the generated Python for the given set compiles with Roslyn and that the generator reflects every " +
-            "drafted type back from the compiled assembly. Protects the Python to C# direction of the round trip.")]
+            "drafted type back from the compiled assembly. Protects the Python to C# direction of the round trip. The bhom set is the whole of BHoM/BHoM, drafted " +
+            "only by Trial-BHoM.ps1, so it is skipped when its drafts are missing.")]
         public void DraftsCompileAndReflectBack(string set)
         {
             if (set == "spike")
@@ -25,8 +27,9 @@ namespace PythonSchemaGeneration.Tests
             if (!Directory.Exists(folder))
             {
                 string message = $"No drafts in {folder}: run `python -m py2cs drafts` first";
-                if (string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase))
+                if (set != "bhom" && string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase))
                     Assert.Fail(message);
+
                 Assert.Ignore(message);
             }
 
@@ -43,6 +46,7 @@ namespace PythonSchemaGeneration.Tests
             using MemoryStream stream = new MemoryStream();
             var result = compilation.Emit(stream);
             List<string> errors = result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToList();
+            File.WriteAllLines(Path.Combine(folder, "compile-errors.txt"), errors);
             Assert.That(errors, Is.Empty, string.Join("\n", errors.Take(20)));
 
             stream.Position = 0;

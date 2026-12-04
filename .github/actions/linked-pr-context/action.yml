@@ -92,7 +92,12 @@ runs:
       env:
         PYTHONPATH: head/.ci/generation
       run: |
-        repos=$(python -m py2cs repos --base-root base/src/bhom_schema --head-root head/src/bhom_schema --allowed-repos base/Converted-repositories.txt)
+        repos=$(python -m py2cs repos --base-root base/src/bhom_schema --head-root head/src/bhom_schema --allowed-repos base/Linked-PR-repositories.txt --converted-repos base/Converted-repositories.txt 2> repos-notes.txt) || { cat repos-notes.txt >&2; exit 1; }
+        cat repos-notes.txt >&2
+        # Classes of a converted repository without linked pull requests (such as BHoM/BHoM) get no draft: say so on the run page
+        if grep -q '^note:' repos-notes.txt; then
+          { echo "### Classes without a linked C# pull request"; echo; grep '^note:' repos-notes.txt | sed 's/^note: /- /'; } >> "$GITHUB_STEP_SUMMARY"
+        fi
         echo "Repositories: $repos"
         echo "repos=$repos" >> "$GITHUB_OUTPUT"
         echo "names=$(echo "$repos" | jq -r 'map(split("/")[1]) | join(",")')" >> "$GITHUB_OUTPUT"

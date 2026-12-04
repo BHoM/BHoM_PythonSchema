@@ -4,22 +4,27 @@
 is the **real run**: the generated classes land in `src/bhom_schema`, the package that Python projects install, and you commit
 them. All commands are PowerShell, run one at a time from the repository root.
 
-## 0. Current state: only the CSharpSchema_Test classes
+## 0. Current state: BHoM/BHoM and the repositories in `Converted-repositories.txt`
 
-For now `src/bhom_schema` holds only the classes of the [CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test) repository,
-plus the five BHoM base classes they import (`BHoMObject`, `IBHoMObject`, `IObject`, `IFragment`, `IImmutable`). Nothing else from
-BHoM/BHoM is converted yet. The `--repos` option does this: it converts the assemblies whose description points at the named
-repositories, and their dependencies. A run with `--repos` only cleans up the assembly folders of those repositories, so the
-rest of a dependency's folder (for example `BHoM/`) is never deleted.
+`src/bhom_schema` holds the classes of the repositories listed in `Converted-repositories.txt`: every oM class of
+[BHoM/BHoM](https://github.com/BHoM/BHoM) (about 1,150), [CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test) and
+[DataSchema_Toolkit](https://github.com/BHoM/DataSchema_Toolkit). The weekly generation writes them; see
+[Converting-BHoM-Repository-Plan.md](Converting-BHoM-Repository-Plan.md) for how BHoM/BHoM was added and how to run that generation at once.
+The `--repos` option chooses the repositories: it converts the assemblies whose description points at them, and their dependencies. A run
+with `--repos` only cleans up the assembly folders of those repositories. A class that cannot be converted is skipped, with the classes that
+use it, and the report says why.
 
-Build CSharpSchema_Test (`dotnet build CSharpSchema_Test.sln -c Release -p:SkipAssemblyCopy=true`), copy its dlls with `BHoM.dll` and
+To convert only CSharpSchema_Test on a laptop,
+
+build it (`dotnet build CSharpSchema_Test.sln -c Release -p:SkipAssemblyCopy=true`), copy its dlls with `BHoM.dll` and
 `Quantities_oM.dll` into an empty folder, then:
 
 ```powershell
 dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll --output src/bhom_schema --assemblies <folder> --repos BHoM/CSharpSchema_Test
 ```
 
-The rest of this guide describes the full run over every installed assembly.
+The rest of this guide describes a run over every installed assembly. The weekly generation instead passes `--repos` with the list of
+`Converted-repositories.txt`; do the same on a laptop to get what CI gets.
 
 ## 1. Read this first: what a real run does
 
@@ -47,9 +52,9 @@ Pyright strict and the structural comparison. What remains is deliberate and sho
 1. **Build the C# you want converted.** For the main repo, build `C:\Github\BHoM\BHoM.sln`; the post-build step copies the dlls to
    `%ProgramData%\BHoM\Assemblies`. For a toolkit (for example `C:\Github\dKoP_Toolkit`), build it too. A toolkit that is not built
    is not converted.
-2. **Decide the scope.** There is no repo filter, so the run converts every installed assembly whose description points at
-   `github.com/BHoM/` (about 70 assemblies on the trial machine). To use another organisation or a different assembly folder, use
-   the options in section 3.
+2. **Decide the scope.** Without `--repos`, the run converts every installed assembly whose description points at
+   `github.com/BHoM/` (about 70 assemblies on the trial machine). With `--repos`, only those repositories and what they reference.
+   To use another organisation or a different assembly folder, use the options in section 3.
 3. **Use a clean branch** off `develop`, so the result is one reviewable commit:
 
 ```powershell

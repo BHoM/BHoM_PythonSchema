@@ -11,8 +11,8 @@ The generator reads **compiled assemblies**, not the C# source. It converts ever
 - The result is only as current as the last build. Build the repos you care about first (for `C:\Github\BHoM`, build
   `BHoM.sln`; the post-build step copies the dlls to `ProgramData`).
 - You get **every installed BHoM-organisation oM**, not only the ones in `C:\Github\BHoM`. On this machine that was 1,800 types from
-  about 70 assemblies, including toolkits such as `dKoP_oM`, `Revit_oM` and `Excel_oM`. There is no repo filter option yet. To look
-  at only the main repo, filter afterwards on `repo == "BHoM/BHoM"` in `manifest.json`.
+  about 70 assemblies, including toolkits such as `dKoP_oM`, `Revit_oM` and `Excel_oM`. To convert only some repositories, pass
+  `--repos`; for the main repository, `.ci\unit-tests\Trial-BHoM.ps1` does the whole trial and its checks in one command.
 
 ## 2. Run the conversion
 

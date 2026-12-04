@@ -1,7 +1,7 @@
 using PythonSchemaGeneration;
 using PythonSchemaGeneration.Reporting;
 
-//Exit codes: 0 done, 1 a type could not be converted or a warning kind is not in the baseline, 2 wrong command line
+//Exit codes: 0 done (types that cannot be converted are skipped), 1 a warning kind is not in the baseline or the release version does not match, 2 wrong command line
 CommandLine command = CommandLine.Parse(args);
 if (command.Error != null)
 {
@@ -26,12 +26,13 @@ Console.WriteLine($"Generated {result.Types.Count} of {result.AvailableTypes} ty
 foreach (string warning in result.Reporter.Warnings.Take(25))
     Console.WriteLine("  warning: " + warning);
 
+//A type that cannot be converted is skipped, with the types that use it, so the rest of the package is still written
 int exitCode = 0;
 foreach (string type in result.FailedTypes)
-{
-    Console.Error.WriteLine($"error: {type} could not be converted");
-    exitCode = 1;
-}
+    Console.WriteLine($"skipped: {type} (see the report for the reason)");
+
+if (result.FailedTypes.Count > 0)
+    Console.WriteLine($"Skipped {result.FailedTypes.Count} types.");
 
 if (command.WriteBaselinePath != null)
 {

@@ -123,7 +123,8 @@ Goal: a class that nothing else uses, written from scratch.
    (`'BH.oM.FixtureAlpha.Columns'`) to see where the file is placed.
 2. Expected: one new file in the matching folder of `FixtureAlpha_oM`, with the namespace of its `clr_name`. The draft pull request lists
    it as an added class.
-3. Try one mistake on purpose: remove a `description` or give a `clr_name` that names no repository in `Converted-repositories.txt`.
+3. Try one mistake on purpose: remove a `description` or give a `clr_name` that names no repository in `Linked-PR-repositories.txt` (a class of BHoM/BHoM, converted but not
+   listed there, is only a note in the run summary, not an error).
    Expected: `pr-checks` fails with a message that names the file and line, and no C# pull request is raised for a class that cannot be placed.
 
 ## What to look at (every exercise)

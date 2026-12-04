@@ -56,8 +56,18 @@ namespace PythonSchemaGeneration.Reporting
         {
             List<string> found = Kinds(warnings);
             HashSet<string> known = new HashSet<string>(baseline, StringComparer.Ordinal);
-            return (found.Where(k => !known.Contains(k)).ToList(), known.Where(k => !found.Contains(k)).OrderBy(k => k, StringComparer.Ordinal).ToList());
+            List<string> newKinds = found.Where(k => !known.Contains(k) && !AlwaysAllowed.Contains(k)).ToList();
+            return (newKinds, known.Where(k => !found.Contains(k)).OrderBy(k => k, StringComparer.Ordinal).ToList());
         }
+
+        /***************************************************/
+
+        //Skipped types never fail a run: the rest of the package is still written, and the report lists them
+        public static readonly HashSet<string> AlwaysAllowed = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "could not be converted and was skipped",
+            "was skipped because it uses <type>, which could not be converted",
+        };
 
         /***************************************************/
     }

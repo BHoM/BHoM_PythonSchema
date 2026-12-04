@@ -92,7 +92,8 @@ def test_the_app_token_is_made_only_for_the_repositories_the_change_touches():
 
     action = yaml.safe_load((WORKFLOWS.parent / "actions" / "linked-pr-context" / "action.yml").read_text(encoding="utf-8"))
     repos_step = next(s for s in action["runs"]["steps"] if s.get("id") == "repos")
-    assert "--allowed-repos base/Converted-repositories.txt" in repos_step["run"], "the touched repositories are always checked against the allowed list"
+    assert "--allowed-repos base/Linked-PR-repositories.txt" in repos_step["run"], "the touched repositories are always checked against the allowed list"
+    assert "--converted-repos base/Converted-repositories.txt" in repos_step["run"], "a class of a converted repository without linked PRs is a note, not an error"
 
 
 def test_tokens_only_reach_the_steps_that_need_them():
@@ -119,7 +120,8 @@ def test_the_tooling_comes_from_the_pull_request_and_the_allowed_repositories_fr
     text = "".join((WORKFLOWS / name).read_text(encoding="utf-8") for name in ("linked-csharp-pr.yml", "linked-csharp-pr-close.yml")) + action
     assert "PYTHONPATH: head/.ci/generation" in text and "PYTHONPATH: base/.ci/generation" not in text
     assert "PY2CS_PATCHER: head/.ci/generation/" in text
-    assert "base/Converted-repositories.txt" in text and "head/Converted-repositories.txt" not in text
+    assert "base/Linked-PR-repositories.txt" in text and "head/Linked-PR-repositories.txt" not in text
+    assert "head/Converted-repositories.txt" not in text
 
 
 def test_fork_pull_requests_get_no_linked_pull_request():
@@ -137,14 +139,23 @@ def test_fork_pull_requests_get_no_linked_pull_request():
             assert f"steps.ctx.outputs.{gate} == 'true'" in step["if"], step.get("name")
 
 
-def test_the_main_bhom_repository_is_never_written_to():
-    """Checks that the list of converted repositories holds only the test repository and that BHoM is in the build list.
+def test_the_main_bhom_repository_is_converted_but_never_written_to():
+    """Checks that BHoM/BHoM is converted and built, and that linked C# pull requests may only be raised in the test repository and the DataSchema toolkit.
 
-    Protects the main BHoM repository from C# PRs while the process is tested.
+    Protects the main BHoM repository from C# PRs: its classes are converted, but a change to them in Python is made in C# by hand.
     """
-    converted = lines("Converted-repositories.txt")
-    assert converted == ["BHoM/CSharpSchema_Test", "BHoM/DataSchema_Toolkit"], "C# pull requests may only be raised in the test repository and the DataSchema toolkit for now"
-    assert "BHoM/BHoM" in lines("Included-repositories.txt"), "BHoM is cloned and built (read only), but never written to"
+    assert "BHoM/BHoM" in lines("Converted-repositories.txt"), "the classes of BHoM are converted"
+    assert "BHoM/BHoM" in lines("Included-repositories.txt"), "BHoM is cloned and built (read only)"
+    linked = lines("Linked-PR-repositories.txt")
+    assert linked == ["BHoM/CSharpSchema_Test", "BHoM/DataSchema_Toolkit"], "C# pull requests may only be raised in the test repository and the DataSchema toolkit for now"
+
+def test_every_linked_pr_repository_is_also_converted():
+    """Checks that every repository where a linked C# pull request may be raised is also converted (compared without case).
+
+    Protects align, which compares a Python PR with the generated Python of the repositories it raises C# pull requests in.
+    """
+    converted = {r.lower() for r in lines("Converted-repositories.txt")}
+    assert all(r.lower() in converted for r in lines("Linked-PR-repositories.txt"))
 
 def test_every_listed_converted_repository_is_also_built():
     """Checks that every converted repository is also in the list of built repositories (compared without case).

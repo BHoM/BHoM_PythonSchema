@@ -34,7 +34,8 @@ from bhom_schema.mapping import (
 - `alignment(spark, table).summary()`: is the table aligned? No mapping, a mapping that breaks a rule, new or lost columns, or aligned. It looks at columns only.
 - `profile(spark, table, columns=None, limit=20000).text()`: what each column holds. `sample_rows(spark, table, columns=None, n=10)`: a few rows. `check_key(spark, table, ["a", "b"]).text()`: whether those columns identify
   one object: the groups, the columns constant in every group, the groups that disagree.
-- `schema_overview()`: the BHoM classes, one line each. `describe_class("Storey").text()`: its properties with description, aliases, unit and enum members, and the fields that need a decision. `search_properties("storey height")`:
+- `schema_overview()`: the BHoM classes of `bhom_schema.DataSchema_oM`, one line each; `schema_overview("bhom_schema.Structure_oM")` for another part of BHoM
+  (the whole object model is in the package), and `describe_class("Bar", "bhom_schema.Structure_oM")` likewise. A mapping may name any class of `bhom_schema` by its full path. `describe_class("Storey").text()`: its properties with description, aliases, unit and enum members, and the fields that need a decision. `search_properties("storey height")`:
   properties that contain the words (a filter, not a ranking).
 - `find_mapping(table)`, `load_mapping(table)`, `save_mapping(parse_mapping(data), folder=...)`: the mapping file. `load_mapping` raises `MappingError` listing every problem at once.
 - `validate_mapping(spark, table, limit=1000).summary()`: applies the mapping to the rows and reports everything that does not fit. The judge of every proposal.

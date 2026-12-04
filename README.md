@@ -3,7 +3,8 @@
 Python (Pydantic) classes generated from the BHoM C# object model (oM), the Python counterpart of
 [BHoM_JSONSchema](https://github.com/BHoM/BHoM_JSONSchema).
 
-- `src/bhom_schema/`: the generated Python package (`bhom_schema.<Assembly>.<Namespace>.<Type>`).
+- `src/bhom_schema/`: the generated Python package (`bhom_schema.<Assembly>.<Namespace>.<Type>`): every oM class of
+  [BHoM/BHoM](https://github.com/BHoM/BHoM) (`Geometry_oM`, `Structure_oM`, `Environment_oM`...), plus the repositories in `Converted-repositories.txt`.
 - `.ci/generation/PythonSchemaGeneration*`: the C# to Python converter (reads the compiled oM assemblies).
 - `.ci/generation/py2cs`: the Python to C# converter, used by the linked-PR workflow to draft aligned C#.
 - `.ci/unit-tests`: NUnit and pytest tests, plus `run-all.ps1` that runs everything.
@@ -15,7 +16,7 @@ Python (Pydantic) classes generated from the BHoM C# object model (oM), the Pyth
 ## Development setup
 
 Prerequisites: .NET 8 SDK, Python 3.12, and the BHoM assemblies installed in `%ProgramData%\BHoM\Assemblies`
-(build the repositories in `Included-repositories.txt`: `BHoM`, `BHoM_Engine`, `JSONSchema_Toolkit` and `CSharpSchema_Test`). The generator tests use their own small test classes in `.ci/unit-tests/csharp/Fixtures`, so they need no other repository.
+(build the repositories in `Included-repositories.txt`: `BHoM`, `BHoM_Engine`, `JSONSchema_Toolkit`, `CSharpSchema_Test` and `DataSchema_Toolkit`). The generator tests use their own small test classes in `.ci/unit-tests/csharp/Fixtures`, so they need no other repository.
 
 ```powershell
 python -m venv .venv
@@ -24,6 +25,9 @@ python -m venv .venv
 ```
 
 `run-all.ps1` starts with a preflight that reports missing assemblies. It never builds a repo for you.
+
+After building `C:\Github\BHoM`, `.ci\unit-tests\Trial-BHoM.ps1` converts all of BHoM/BHoM into the git-ignored `_output` folder and checks it
+(imports, comparison with the C#, the type list of BHoM_JSONSchema, Pyright and the Python to C# round trip). It never writes to `src`.
 
 ## Installing and versions
 
@@ -69,6 +73,8 @@ without running it, so it only understands these rules:
   `dict[...]`, `set[...]`, `tuple[...]`, `X | None` (or `Optional[X]`), and other `bhom_schema` classes. Use
   `Annotated[int, ClrType("long")]` when the C# type is not the usual one, and `Quantity("Length", "m")` for physical quantities.
 - **Existing C# files are changed member by member**: only the properties that changed in Python are touched.
+- **Where the C# pull request is raised**: only in the repositories listed in `Linked-PR-repositories.txt`. A class of BHoM/BHoM (converted, but not
+  listed there) gets no linked pull request: the run says so, and the C# change is made by hand in BHoM/BHoM.
 - **A class removed in Python is removed from its C# file**, with its attributes and comments, and nothing else in the file changes. When nothing meaningful is
   left in the file (only usings, empty namespaces and comments), the file is deleted. The C# pull request is still a draft that a person reviews and builds.
 

@@ -60,7 +60,9 @@ namespace PythonSchemaGeneration
                 }
                 catch (Exception e)
                 {
-                    reporter.Warn(type.FullName, "could not be converted: " + e.Message);
+                    //The reason goes to the report; the warning text stays the same for every type, so it is one kind in the baseline
+                    reporter.Warn(type.FullName, "could not be converted and was skipped");
+                    reporter.Info($"{type.FullName} could not be converted: {e.Message}");
                     result.FailedTypes.Add(type.FullName);
                     renderedTypesByModelType[type] = null;
                     continue;
@@ -73,6 +75,8 @@ namespace PythonSchemaGeneration
                         queue.Enqueue(reference);
                 }
             }
+
+            SkipDependents(renderedTypesByModelType, result, reporter);
 
             //Imports of types outside a reference cycle are safe before the class; only cyclic ones stay after it. Render again with that knowledge.
             Func<Type, Type, bool> isCycleRef = CycleDetector.DetectFunction(
@@ -121,6 +125,39 @@ namespace PythonSchemaGeneration
                 File.WriteAllText(options.ReportPath, Report(result), new System.Text.UTF8Encoding(false));
 
             return result;
+        }
+
+        /***************************************************/
+
+        [Description("Skips every rendered type that imports a type that could not be converted, repeating until none is left, because its module would not import. " +
+            "Each one is warned about and added to the failed types, so the rest of the package is still written. Run calls it after the first rendering pass.")]
+        public static void SkipDependents(Dictionary<Type, RenderedType> renderedTypesByModelType, GenerationResult result, Reporter reporter)
+        {
+            bool changed = true;
+            while (changed)
+            {
+                changed = false;
+                foreach (Type type in renderedTypesByModelType.Keys.OrderBy(t => t.FullName, StringComparer.Ordinal).ToList())
+                {
+                    RenderedType rendered = renderedTypesByModelType[type];
+                    if (rendered == null)
+                        continue;
+
+                    Type missing = rendered.References
+                        .Select(TypeRegistry.Definition)
+                        .Where(r => r != type && renderedTypesByModelType.TryGetValue(r, out RenderedType other) && other == null)
+                        .OrderBy(r => r.FullName, StringComparer.Ordinal)
+                        .FirstOrDefault();
+
+                    if (missing == null)
+                        continue;
+
+                    reporter.Warn(type.FullName, $"was skipped because it uses {missing.FullName}, which could not be converted");
+                    result.FailedTypes.Add(type.FullName);
+                    renderedTypesByModelType[type] = null;
+                    changed = true;
+                }
+            }
         }
 
         /***************************************************/

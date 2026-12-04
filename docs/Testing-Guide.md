@@ -31,6 +31,7 @@ So the C# tests are not only checks; they **produce the input** the Python tests
 | Path | What it is |
 |---|---|
 | `run-all.ps1` | Runs every stage in the right order. Use this unless you are working on one part. |
+| `Trial-BHoM.ps1` | Converts every oM class of BHoM/BHoM (after building `C:\Github\BHoM`) into `_output/bhom-trial` and checks it: imports, the comparison with the C#, the type list of BHoM_JSONSchema, Pyright, and the round trip, whose drafts the `bhom` case of `RoundTripTests` compiles. `python/trial_checks.py` holds its Python checks. Not part of `run-all.ps1`. |
 | `csharp/PythonSchemaGeneration.Tests/` | The NUnit tests (44 tests). |
 | `csharp/Fixtures/` | The fake oM assemblies `FixtureAlpha_oM` and `FixtureBeta_oM`: the test classes of the generator, in this repository. They started as a copy of [CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test) and are separate from it: that repository is where the loop is rehearsed, and changes there never reach these tests. Their assembly `Description` names CSharpSchema_Test on purpose, because the generator reads the owning repository from it. See section 3. |
 | `python/` | The pytest tests (about 73 test cases) in four folders: `test_py2cs`, `test_fixtures`, `test_spike`, `test_alignment`. |

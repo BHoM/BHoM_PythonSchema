@@ -1,0 +1,4 @@
+# Repositories where a Python pull request may raise a linked draft C# pull request. Each one must also be in Converted-repositories.txt,
+# and the GitHub App must be installed on it. Nothing else is written to: a Python pull request cannot aim a C# pull request at any other repository.
+BHoM/CSharpSchema_Test
+BHoM/DataSchema_Toolkit

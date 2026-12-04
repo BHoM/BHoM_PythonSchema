@@ -40,6 +40,8 @@ class Plan:
     errors: list[str] = field(default_factory=lambda: [])
     # New in Python, but the C# already declares them (the C# pull request was merged): nothing to raise, `align` compares them
     existing: list[str] = field(default_factory=lambda: [])
+    # Changed in Python, but owned by a repository where no C# pull request is raised (such as BHoM/BHoM): the C# change is made by hand
+    manual: list[str] = field(default_factory=lambda: [])
 
     def repos(self) -> list[str]:
         """Returns the sorted repositories that have a planned file (a new file, a patch or a delete) or a removed type with a known repository. `plan` writes one report per repository and `pr` raises one pull request per repository.
@@ -59,19 +61,26 @@ class Plan:
             "removed": [{"repo": r, "type": t} for r, t in self.removed],
             "labels": self.labels(),
             "errors": self.errors,
+            "manual": self.manual,
         }
 
 def make_plan(diff: Diff, head: Manifest, base: Manifest, clone_for: Callable[[str], Path | None], listing: Listing | None = None,
-              patcher: Patcher | None = None, only_repo: str | None = None) -> Plan:
+              patcher: Patcher | None = None, only_repo: str | None = None, manual: frozenset[str] = frozenset()) -> Plan:
     """Turns a diff of two Python versions into the planned C# files: whole new files for new types, member-level patches (through the Roslyn patcher) for types that already exist,
     and for a type removed in Python the removal of that type from its C# file, or the deletion of the file when nothing meaningful is left in it.
 
-    It resolves the repository and finds the file in the clone of each class, and records problems instead of raising. Reads the clones, never writes into them. With only_repo, classes of other repositories are left out for the linked-PR job. The `plan` command calls it.
+    It resolves the repository and finds the file in the clone of each class, and records problems instead of raising. Reads the clones, never writes into them. With only_repo, classes of other repositories are left out for the linked-PR job. Classes whose marker names
+    a repository in manual (lower case) are only listed in `manual`. The `plan` command calls it.
     """
     plan = Plan()
     pending: list[tuple[PlannedFile, FilePatch]] = []
     removals: set[str] = set()
     for change in diff.changes:
+        changed = head.get(change.clr_name) or base.get(change.clr_name)
+        if changed is not None and changed.repo is not None and changed.repo.lower() in manual:
+            plan.manual.append(f"{change.clr_name}: {changed.repo} is converted but no linked C# pull request is raised in it; make the C# change by hand")
+            continue
+
         if change.kind == "removed":
             info = base.get(change.clr_name)
             repo = "?"

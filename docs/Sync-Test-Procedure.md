@@ -32,11 +32,11 @@ requests, each with its C# draft, are enough to show every kind of change: add, 
 
 **Setup (once, an administrator).** Everything under "One-time setup" in [Workflows.md](Workflows.md), with one addition that this procedure needs:
 
-- The GitHub App is **installed on DataSchema_Toolkit** (that page says CSharpSchema_Test only; `Converted-repositories.txt` now lists both). A repository outside the
+- The GitHub App is **installed on DataSchema_Toolkit** (that page says CSharpSchema_Test only; `Linked-PR-repositories.txt` lists both). A repository outside the
   installation gets no token, and the *C# PR* job then fails at *Make a token for the C# repositories touched*.
 - The `develop` branch of DataSchema_Toolkit is protected as described under "Protect the `develop` branch" in [Testing-On-GitHub.md](Testing-On-GitHub.md):
   a pull request is required, direct pushes are refused.
-- `Converted-repositories.txt` lists `BHoM/DataSchema_Toolkit`. It does.
+- `Converted-repositories.txt` and `Linked-PR-repositories.txt` list `BHoM/DataSchema_Toolkit`. They do.
 
 **Starting point.**
 
@@ -64,7 +64,7 @@ Copy-Item -Recurse src\bhom_schema $env:TEMP\sync-base
 
 # 2. Edit the Python as the test says, then:
 .venv\Scripts\python -m py2cs check --root src/bhom_schema --base-root $env:TEMP\sync-base
-.venv\Scripts\python -m py2cs plan --base-root $env:TEMP\sync-base --head-root src/bhom_schema --clones-parent C:\Github --allowed-repos Converted-repositories.txt --only-repo BHoM/DataSchema_Toolkit --python-pr BHoM/BHoM_PythonSchema#0 --out $env:TEMP\sync-plan
+.venv\Scripts\python -m py2cs plan --base-root $env:TEMP\sync-base --head-root src/bhom_schema --clones-parent C:\Github --allowed-repos Linked-PR-repositories.txt --converted-repos Converted-repositories.txt --only-repo BHoM/DataSchema_Toolkit --python-pr BHoM/BHoM_PythonSchema#0 --out $env:TEMP\sync-plan
 .venv\Scripts\python -m py2cs pr --plan-dir $env:TEMP\sync-plan --repo BHoM/DataSchema_Toolkit --python-repo BHoM/BHoM_PythonSchema --python-pr 0 --dry-run
 
 # 3. Read the draft the way a C# reviewer would

@@ -1,12 +1,15 @@
 # GitHub workflows
 
-These workflows run the loop between this repository and the repository that owns the C# classes, and make releases. For now that repository is
-[BHoM/CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test), a repository made for testing. **No other repository is ever
-written to.** BHoM, BHoM_Engine and JSONSchema_Toolkit are only cloned and built (read only) because the generator needs them.
+These workflows run the loop between this repository and the repositories that own the C# classes, and make releases. The classes of
+the repositories in `Converted-repositories.txt` are converted: [BHoM/BHoM](https://github.com/BHoM/BHoM),
+[BHoM/CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test) (a repository made for testing) and
+[BHoM/DataSchema_Toolkit](https://github.com/BHoM/DataSchema_Toolkit). **Linked C# pull requests are only raised in the repositories in
+`Linked-PR-repositories.txt`** (CSharpSchema_Test and DataSchema_Toolkit); no other repository is ever written to, BHoM/BHoM included.
+BHoM_Engine and JSONSchema_Toolkit are only cloned and built (read only) because the generator needs them.
 
 | Workflow | When | What it does |
 |---|---|---|
-| [python-schema-generation.yml](../.github/workflows/python-schema-generation.yml) | Every Saturday at 4 AM UTC, and by hand | Clones and builds the C# repositories, generates `src/bhom_schema` from the C#, checks it, and commits it straight to `develop`. Not a pull request. If a check fails, nothing is committed |
+| [python-schema-generation.yml](../.github/workflows/python-schema-generation.yml) | Every Saturday at 4 AM UTC, and by hand | Clones and builds the C# repositories, generates `src/bhom_schema` from the C#, checks it, and commits it straight to `develop`. Not a pull request. A class that cannot be converted, or does not import, is skipped with the classes that use it; if another check fails, nothing is committed |
 | [pr-checks.yml](../.github/workflows/pr-checks.yml) | Every pull request to `develop` | Two jobs. **Build and tests**: installs the built assemblies of the repositories in `Included-repositories.txt` (the shared action `.github/actions/bhom-assemblies` keeps a build cache with one entry per repository, keyed by its commit, its dependencies' keys and the build tools, so only a changed repository and what depends on it are rebuilt), clones BHoM_JSONSchema read only as the test oracle for the JSON, runs `run-all.ps1` (build, NUnit, pytest, Pyright) and, for a PR that changes `src/bhom_schema`, `py2cs check`. **C# alignment (fails until the linked C# PR is merged)**: after the first job (so a changed C# repository is built once), and even when its tests fail; for such a PR, builds the generator and runs `py2cs align`; when it fails it explains in the job summary that the linked C# pull request has to be merged first, then the job re-run |
 | [build-cache.yml](../.github/workflows/build-cache.yml) | After every run of `pr-checks.yml` from this repository, and by hand on `develop` | A cache saved by a pull request is only visible to that pull request. **Does develop need a refresh?** (ubuntu, a few seconds) plans the build and looks for the current state among the caches of `develop`. When it is missing, **Build and save on develop** clones and builds the changed repositories from `develop`, never from the pull request, and saves the cache where every pull request can read it |
 | [linked-csharp-pr.yml](../.github/workflows/linked-csharp-pr.yml) | A pull request that changes `src/bhom_schema`, and by hand | One job, **Raise or update draft**: finds the C# repositories the change touches, raises or updates a linked **draft** pull request in each, and comments on the Python PR with its link. A class removed in Python is removed from its C# file (the file is deleted when nothing meaningful is left), so a removal-only change gets a draft too. The shared action `.github/actions/linked-pr-context` does the finding |
@@ -77,15 +80,17 @@ draft is merged → the next **generation** brings the Python back in line → *
 
 | | Reads | Writes |
 |---|---|---|
-| Generation | `Included-repositories.txt` (what to build), `Converted-repositories.txt` (what to convert), `.ci/generation/warnings-baseline.txt` | `src/bhom_schema` on `develop` |
+| Generation | `Included-repositories.txt` (what to build), `Converted-repositories.txt` (what to convert), `.ci/generation/warnings-baseline.txt` | `src/bhom_schema` on `develop`; a class that cannot be converted or does not import is skipped, with the classes that use it, and listed in the log |
 | PR checks | the same, and the build cache of its pull request or of `develop` | the build cache of its own pull request, which no other pull request sees |
 | Build cache | `Included-repositories.txt`, the `dependencies.txt` of each C# repository, and the caches of `develop` | the build cache on `develop` |
-| Linked C# PR | `Converted-repositories.txt` | a branch `python-schema/pr-<N>` and a draft PR in the C# repository, and one comment on the Python PR |
+| Linked C# PR | `Linked-PR-repositories.txt`, `Converted-repositories.txt` | a branch `python-schema/pr-<N>` and a draft PR in the C# repository, and one comment on the Python PR |
 
-`Converted-repositories.txt` is also the list of repositories a C# pull request may be raised in. A Python class names its own
-repository (`__bhom__["repo"]`), so without that list a pull request could aim at any repository the GitHub App can reach. To add
-a repository to the loop, add it to both text files (`Included-repositories.txt` so it is built, `Converted-repositories.txt` so it
-is converted), and install the App on it.
+`Linked-PR-repositories.txt` is the list of repositories a C# pull request may be raised in. A Python class names its own
+repository (`__bhom__["repo"]`), so without that list a pull request could aim at any repository the GitHub App can reach. A class of a
+repository that is converted but not in that list (BHoM/BHoM) is not an error: the run lists it in its summary, "make the C# change by hand",
+and raises nothing for it. To add a repository to the loop, add it to the three text files (`Included-repositories.txt` so it is built,
+`Converted-repositories.txt` so it is converted, `Linked-PR-repositories.txt` so it gets linked pull requests), and install the App on it.
+To convert a repository without linked pull requests, add it to the first two only.
 
 ## One-time setup
 
@@ -112,7 +117,7 @@ The linked pull request can be tried without writing anything:
    ```powershell
    $env:PYTHONPATH = ".ci/generation"
    $env:PY2CS_PATCHER = ".ci/generation/PythonSchemaGeneration.Patcher/bin/Release/net8.0/PythonSchemaGeneration.Patcher.dll"
-   .venv\Scripts\python -m py2cs plan --base-root <before>/bhom_schema --head-root <after>/bhom_schema --clones-parent C:\Github --allowed-repos Converted-repositories.txt --only-repo BHoM/CSharpSchema_Test --python-pr BHoM/BHoM_PythonSchema#7 --out plan
+   .venv\Scripts\python -m py2cs plan --base-root <before>/bhom_schema --head-root <after>/bhom_schema --clones-parent C:\Github --allowed-repos Linked-PR-repositories.txt --converted-repos Converted-repositories.txt --only-repo BHoM/CSharpSchema_Test --python-pr BHoM/BHoM_PythonSchema#7 --out plan
    .venv\Scripts\python -m py2cs pr --plan-dir plan --repo BHoM/CSharpSchema_Test --python-repo BHoM/BHoM_PythonSchema --python-pr 7 --dry-run
    ```
 
