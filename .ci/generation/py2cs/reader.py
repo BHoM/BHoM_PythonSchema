@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from py2cs.compare import same_collections
 from py2cs.model import GenericParam, Manifest, MemberInfo, PropertyInfo, TypeInfo
 
 ROOT_PACKAGE = "bhom_schema"
@@ -543,6 +544,10 @@ def _read(path: Path, root: Path, resolver: Resolver, error: Callable[[int, str]
             bases.append(converter.convert(base)[0])
         except ValueError as e:
             error(cls.lineno, f"base {ast.unparse(base)}: {e}")
+
+    # A Python base only says list, dict or set: the marker keeps the C# base when it uses another collection
+    exact = {same_collections(str(b)): str(b) for b in marker.get("clr_bases", [])}
+    bases = [exact.get(b, b) for b in bases]
 
     info = TypeInfo(
         clr_name=str(marker["clr_name"]), name=canonical, python_name=cls.name,

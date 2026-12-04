@@ -13,6 +13,10 @@ namespace PythonSchemaGeneration.Emission
         /***************************************************/
 
         private const string Indent = "    ";
+
+        //Collections other than List, Dictionary and HashSet, which a Python base cannot tell apart from them
+        private static readonly Regex m_OtherCollection = new Regex(@"System\.Collections\.(Generic|ObjectModel)\.(I\w+|ReadOnly\w+|Sorted\w+|ObservableCollection|Collection|Queue|Stack|LinkedList)<");
+
         private readonly Reporter m_Reporter;
         private readonly TypeRegistry m_TypeRegistry;
 
@@ -154,6 +158,11 @@ namespace PythonSchemaGeneration.Emission
 
                 entries.Add(new KeyValuePair<string, string>("generic_params", "{" + items + "}"));
             }
+
+            //A Python base only says list, dict or set, so the C# bases are kept when one uses another collection (such as ReadOnlyDictionary)
+            List<string> clrBases = model.Bases.Select(ClrNames.Format).ToList();
+            if (clrBases.Any(x => m_OtherCollection.IsMatch(x)))
+                entries.Add(new KeyValuePair<string, string>("clr_bases", "[" + string.Join(", ", clrBases.Select(PyLiteral.Str)) + "]"));
 
             if (notes.Count > 0)
                 entries.Add(new KeyValuePair<string, string>("notes", "[" + string.Join(", ", notes.Select(PyLiteral.Str)) + "]"));

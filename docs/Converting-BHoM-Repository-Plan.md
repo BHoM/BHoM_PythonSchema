@@ -12,6 +12,25 @@ It builds on two existing guides and does not repeat them:
 What is new here is everything that changes once **the main BHoM repository** is in scope: decisions, the repository configuration,
 the CI, scale, and the documentation.
 
+**General rule:** convert as many classes as possible. A class that cannot be converted is skipped, with the classes that use it, and the
+rest of the package is still written and committed (section 4).
+
+## Status (2026-12-04)
+
+Phases 0 to 6 are implemented on the branch; what is left is to merge it and run the generation (section 7.1). Results on BHoM `develop`
+built 2026-12-04:
+
+| Check | Result |
+|---|---|
+| Trial on BHoM/BHoM alone (`.ci\unit-tests\Trial-BHoM.ps1`) | 1,150 of 1,150 types (31 assemblies, `Classification_oM` included), 1,295 files, 0 types in reference cycles, 116 warnings of 5 kinds, about 16 s |
+| Every module imports | 1,150 of 1,150 |
+| Structural comparison (C# manifest against the Python read back) | 0 problems |
+| Type list against BHoM_JSONSchema | Equal, except the 106 attribute classes the generator leaves out on purpose and `Classification_oM/Element/RICSCategory`, newer than the JSON repo's build |
+| Pyright strict | 0 errors |
+| Python to C# round trip (all 1,150 drafts compiled with Roslyn and reflected back) | Passes, after the `py2cs` fixes of section 4 (536 compile errors before) |
+| Rehearsal of the weekly run: the three converted repositories into a copy of `src/bhom_schema`, with the committed baseline | 1,201 of 1,201 types, baseline passes, `verify --skip-failing` 0 problems, nothing skipped; the files already committed are unchanged apart from the new implementers listed in the five base interfaces |
+| The package's own tests (JSON support, `mapping`, `tables`) run against that full package | 220 passed |
+
 ## 1. Decisions to take first
 
 | # | Decision | Recommendation | Why |
@@ -24,7 +43,7 @@ the CI, scale, and the documentation.
 
 D1 decides most of section 4. The rest of the plan assumes the recommendations.
 
-## 2. Phase 0: local prerequisites
+## 2. Phase 0: local prerequisites (done)
 
 Found while preparing this plan (2026-12-03): the generator in `.ci/generation/PythonSchemaGeneration/bin` still held the
 `BHoM.dll` of 2026-09-18 while `%ProgramData%\BHoM\Assemblies` held the one of 2026-11-24, so every run stopped with
@@ -41,10 +60,20 @@ Rebuilding the generator then failed, because `JsonSchema_oM.dll` and `JsonSchem
 
 3. Note the commit of each repository you built; the trial results in phase 1 belong to those commits.
 
-**Follow-up for the generator (small, worth doing in phase 2):** catch this mismatch and report it in one line ("the generator was
-built against another BHoM.dll, rebuild it") instead of an unhandled exception from `TypeSelector.IsSelected`.
+Done on 2026-12-04: BHoM, BHoM_JSONSchema and JSONSchema_Toolkit were rebuilt and the generator rebuilt with them. The CI never has
+this problem, because it builds the generator after the BHoM repositories on a clean machine.
 
-## 3. Phase 1: trial run on BHoM/BHoM only
+## 3. Phase 1: trial run on BHoM/BHoM only (done)
+
+One command does the whole phase, and can be repeated after every BHoM build:
+
+```powershell
+.ci\unit-tests\Trial-BHoM.ps1
+```
+
+It stages the BHoM/BHoM dlls, generates into `.ci\unit-tests\_output\bhom-trial`, writes the warning kinds found to
+`warnings-baseline.txt` there, and runs the checks below; `python\trial_checks.py` holds the Python ones. The manual steps it replaces
+are kept here for reference.
 
 Stage only BHoM/BHoM's dlls in a git-ignored folder, so toolkits installed on the machine (about 190 `_oM` dlls here) are not loaded:
 
@@ -84,7 +113,34 @@ more kinds, and several come from BHoM/BHoM itself, so expect the baseline check
 Exit: every module imports, Pyright strict reports 0 errors, the structural comparison reports 0 problems, and every warning kind
 has a decision.
 
-## 4. Phase 2: generator and `py2cs` fixes
+**What the trial found.** Five new warning kinds, all accepted and added to `.ci/generation/warnings-baseline.txt`:
+
+| Kind | Where | Warnings |
+|---|---|---|
+| .NET type mapped to `Any` (the C# type is kept in a `ClrType` marker) | `System.IComparable` in the result classes (`ObjectId`, `ResultCase`: 86), `System.Data.DataTable` in `Data_oM.Table`, `System.Reflection` types in `Programming_oM` | 94 |
+| Default that cannot be written, field required | `Graphics_oM.ScaleLinear.Domain` and `Range`, `Lighting_oM.Luminaire.Orientation`, `Programming_oM` `DataType` (a `System.Type`) | 10 |
+| Collection default with complex items replaced by an empty one | `Acoustic_oM.Panel.R`, two `LifeCycleAssessment_oM` `EnvironmentalFactors` | 6 |
+| Generic type cannot be instantiated for defaults | `Data_oM.PriorityQueue<T>`, `Quantities_oM.Quantity<T>` | 4 |
+| Non-oM base dropped | `BHoM.FragmentSet` (`KeyedCollection<Type, IFragment>`), `Versioning_oM.NoUpdateException` (`System.Exception`) | 2 |
+
+## 4. Phase 2: generator and `py2cs` fixes (done)
+
+**Done.** No type failed to convert, so the C# to Python direction needed no fix for BHoM/BHoM. The fixes were:
+
+| Change | Why |
+|---|---|
+| **Skip what fails.** A type that throws while converting is skipped, and so is every type that imports it, transitively (`Generator.SkipDependents`). The run still writes the rest and exits 0; the report gives the reason. Their two warning kinds are always allowed by the baseline (`WarningBaseline.AlwaysAllowed`) | The general rule of this plan: one bad class must never stop the package. Before, one failure made the weekly run commit nothing |
+| **Skip what does not import.** `py2cs verify --skip-failing` deletes a generated module that does not import, and the generated modules that then fail because of it, and leaves their classes out of the comparison. A hand-written module is never deleted. The weekly generation and the release use it | The same rule, for a problem that only shows in Python |
+| `py2cs` drafts interface properties as `{ get; }` in the round trip | An immutable class with a get-only property cannot implement `{ get; set; }` (431 of the 536 errors) |
+| `py2cs` drafts the constructor of a derived immutable class with the base's parameters and `: base(...)`, once per overridden property | Result classes derive from immutable bases (`BarResult`, `MaterialResult`, `ElementResult<T>`) |
+| A default such as `Perimeter: ICurve = Polyline()` is drafted as `new Polyline()`, also through an `<Assembly>_<Name>` import alias | `new ICurve()` does not compile |
+| Simple names that are also a namespace segment (`Lighting`, `Illuminance`), or that clash with a type of a System namespace in use (`Point` with `System.Drawing`), are written in full, quantity attributes included | Ambiguous names |
+| The generator records the C# bases in `__bhom__['clr_bases']` when one uses another collection than `List`, `Dictionary` or `HashSet`, and the reader uses them; drafts also take the collection flavour of a matching property | `IEnvironmentalResult : ILifeCycleAssessmentModuleData<ReadOnlyDictionary<...>>` came back as `Dictionary` |
+| `RoundTripTests` has a `bhom` case (skipped when its drafts are missing) and writes every compile error to `compile-errors.txt` | To repeat this check after each BHoM build |
+
+The generator message for a stale generator build (phase 0) is not done; it only happens on a laptop.
+
+The original list of things to check follows.
 
 For each problem phase 1 finds, the existing rule applies: fix the generator (or `py2cs`), add a regression type to
 `.ci/unit-tests/csharp/Fixtures/FixtureAlpha_oM/Hardening.cs`, regenerate the goldens, never hand-edit generated files. Things to
@@ -102,7 +158,7 @@ check on this corpus in particular:
 
 Run the C# tests and the Python tests after each fix (`.ci\unit-tests\run-all.ps1`).
 
-## 5. Phase 3: repository configuration
+## 5. Phase 3: repository configuration (done)
 
 With D1 as recommended, split the meaning of `Converted-repositories.txt`:
 
@@ -115,21 +171,22 @@ Changes that follow:
 
 1. `.ci/generation/py2cs/ci.py`: read the allowed list from the new file. The `--allowed-repos` argument stays, only the file name passed changes.
 2. `.github/actions/linked-pr-context/action.yml` and `.github/workflows/linked-csharp-pr.yml`: pass `base/Linked-PR-repositories.txt`.
-3. **A Python PR that changes a BHoM/BHoM class** must say so rather than be silently ignored: `py2cs repos` already resolves the
-   repository of each changed class, so make the linked-PR step write "BHoM/BHoM is converted but not open to linked pull requests;
-   raise the C# change by hand" into its PR comment, and keep the **C# alignment** check, which then fails until someone merges the
-   C# change in BHoM/BHoM by hand.
+3. **A Python PR that changes a BHoM/BHoM class** says so rather than failing or being silently ignored: `py2cs repos` and `py2cs plan`
+   take `--converted-repos`, and a class whose repository is converted but not in `--allowed-repos` is left out with the note
+   "BHoM/BHoM is converted but no linked C# pull request is raised in it; make the C# change by hand". The linked-PR workflow writes these
+   notes into the summary of its run. The **C# alignment** check stays, and fails until someone merges the C# change in BHoM/BHoM by hand.
 4. `.ci/unit-tests/python/test_py2cs/test_workflows.py`: `test_the_main_bhom_repository_is_never_written_to` becomes "BHoM/BHoM is converted
    but not in the linked-PR list"; add "every linked-PR repository is also converted".
 5. `Included-repositories.txt` already lists BHoM/BHoM; nothing to change there or in the build cache.
-6. `.ci/generation/warnings-baseline.txt`: write the reviewed kinds from phase 1 with `--write-baseline`.
+6. `.ci/generation/warnings-baseline.txt`: the reviewed kinds from phase 1 are added to the two kinds of the other repositories (a
+   `--write-baseline` of BHoM/BHoM alone would have dropped those two).
 7. Docs that describe the two-file rule: [Workflows.md](Workflows.md) ("To add a repository to the loop ...", the "Reads / Writes" table) and the
    README.
 
 If D1 is "yes" instead, skip the split: add BHoM/BHoM to `Converted-repositories.txt`, install the GitHub App on BHoM/BHoM, check its `develop`
 is protected (the App may open PRs, never push to `develop`), and agree the review process with the BHoM maintainers first.
 
-## 6. Phase 4: CI at the new scale
+## 6. Phase 4: CI at the new scale (done, nothing to change)
 
 The package grows from about 50 generated files to about 1,300. Measure each before and after on a branch, using the phase 1 output:
 
@@ -143,21 +200,54 @@ The package grows from about 50 generated files to about 1,300. Measure each bef
 
 Also check that `.gitattributes` keeps line endings stable, because a line-ending flip on 1,300 files makes the weekly diff unreadable.
 
-## 7. Phase 5: landing it
+**Measured** on the full rehearsal package (1,381 `.py` files, 2.2 MB, under 3 MB zipped): Pyright strict 9 s from cold, `py2cs verify` 4 s,
+`py2cs check` 1 s, `read_package` under 8 s, the generation 16 s, and `import bhom_schema.Structure_oM.Elements.Bar` loads 45 modules in
+0.4 s. Nothing needs to change in CI. `.gitattributes` already forces LF on `src/bhom_schema/**/*.py`.
+
+## 7. Phase 5: landing it (the configuration is done; the merge and the runs are yours)
 
 Order matters, because a Python PR that changes `src/bhom_schema` starts the alignment check and the linked-PR workflow for every file.
 
 1. **PR A (no generated files):** the generator and `py2cs` fixes of phase 2, the configuration of phase 3, the CI changes of phase 4,
    and the doc updates of phase 6. pr-checks must be green. Merge it.
 2. **Dry run** of the weekly generation from the Actions tab (`dry_run` ticked). Read the attached report: the type count, the loaded
-   assemblies (all 30 of BHoM/BHoM) and the warning kinds must match phase 1.
+   assemblies (all 31 of BHoM/BHoM) and the warning kinds must match phase 1. "skipped:" lines in the log list classes left out.
 3. **Live run** of the weekly generation. It commits the new classes straight to `develop` with the workflow token, which starts no other
    workflow. Check the commit: only new files under `src/bhom_schema/<BHoM/BHoM assemblies>`, plus `BHoM/` gaining files; nothing under
    `_support`, `mapping`, `tables` or `DataSchema_oM` changes.
 4. The next daily **alpha** publishes it to TestPyPI. Install it in a clean environment and run the smoke test of section 8.
 5. Watch the next two weekly runs: each diff should only hold the C# changes of that week in BHoM/BHoM.
 
-## 8. Phase 6: users, docs and downstream code
+### 7.1 Triggering the live run straight away
+
+There is no need to wait for Saturday: the generation has a `workflow_dispatch` trigger and runs on `develop`. As soon as PR A is merged,
+run these from the repository root (the GitHub CLI must be signed in with write access to BHoM/BHoM_PythonSchema). The same is
+**Actions**, **Python schema generation**, **Run workflow**, branch `develop`, with `dry_run` ticked or not.
+
+```powershell
+gh workflow run python-schema-generation.yml --repo BHoM/BHoM_PythonSchema --ref develop -f dry_run=true
+```
+
+```powershell
+gh run watch --repo BHoM/BHoM_PythonSchema (gh run list --repo BHoM/BHoM_PythonSchema --workflow python-schema-generation.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+```
+
+When the dry run is green and its report is as expected, the live run:
+
+```powershell
+gh workflow run python-schema-generation.yml --repo BHoM/BHoM_PythonSchema --ref develop -f dry_run=false
+```
+
+The weekly run pushes with the workflow token, which starts no other workflow, so publish the alpha by hand too instead of waiting for
+6 AM UTC (dry run first, as above, if you like):
+
+```powershell
+gh workflow run alpha-release.yml --repo BHoM/BHoM_PythonSchema --ref develop -f dry_run=false
+```
+
+All three share the concurrency group `develop-publishing`: a run started while another is going waits for it instead of failing.
+
+## 8. Phase 6: users, docs and downstream code (done, except item 4's republish)
 
 1. **Smoke test** in a clean virtual environment from TestPyPI: build a `Structure_oM` `Bar` with a `Geometry_oM` `Line`, dump it to JSON,
    load it back, and load a JSON file written by BHoM in C# (one from BHoM_JSONSchema's examples or from a Grasshopper export).
@@ -169,6 +259,12 @@ Order matters, because a Python PR that changes `src/bhom_schema` starts the ali
    no repository filter is out of date since `--repos`).
 4. **Agent skills and notebooks** in `databricks/genie-code` and `.ci/unit-tests/notebooks`: add a pointer to the BHoM/BHoM classes where they
    say only DataSchema classes exist, and republish the skills with `publish.py`.
+
+**Done:** items 1 and 2 ran against the rehearsal package (a `Bar` on two `Node`s, a `Line` and a `Panel` round-trip through JSON with
+`_t`, and the `Bar` JSON Schema builds; the 220 support, `mapping` and `tables` tests pass). Loading a JSON file written by C# is left to the
+alpha, since the pr-checks JSON tests already compare with BHoM_JSONSchema. `mapping` looks only at `bhom_schema.DataSchema_oM` by
+default, so its class names stay unambiguous. Item 3 is done. Item 4: the skill and the workspace instructions now mention the BHoM classes;
+republishing them to Databricks with `publish.py` is left to you, because it writes to the workspace.
 
 ## 9. Phase 7: release
 

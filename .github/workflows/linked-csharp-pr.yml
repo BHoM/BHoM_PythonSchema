@@ -6,8 +6,9 @@ name: C# PR
 # The comment it leaves on the Python PR links the draft. A Python PR is only ready once its C# PR is merged: the "C# alignment" job of
 # pr-checks.yml fails until then, and is re-run by hand after the merge. Closing the Python PR is handled by linked-csharp-pr-close.yml.
 #
-# Where C# pull requests may be raised is listed in Converted-repositories.txt. The GitHub App token is made only for the repositories the
-# change touches, which are always listed there.
+# Where C# pull requests may be raised is listed in Linked-PR-repositories.txt. The GitHub App token is made only for the repositories the
+# change touches, which are always listed there. A class of a repository that is converted (Converted-repositories.txt) but not listed there,
+# such as BHoM/BHoM, gets no draft: the run says so, and the C# change is made by hand.
 
 on:
   pull_request:
@@ -94,7 +95,7 @@ jobs:
           for repo in $(echo "$REPOS" | jq -r '.[]'); do
             python -m py2cs plan \
               --base-root base/src/bhom_schema --head-root head/src/bhom_schema \
-              --clones-parent csharp --allowed-repos base/Converted-repositories.txt \
+              --clones-parent csharp --allowed-repos base/Linked-PR-repositories.txt --converted-repos base/Converted-repositories.txt \
               --only-repo "$repo" \
               --python-pr "${{ github.repository }}#${{ steps.ctx.outputs.number }}" \
               --out "plan/${repo#*/}"

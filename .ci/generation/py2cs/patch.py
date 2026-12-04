@@ -152,7 +152,7 @@ def _added_property(info: TypeInfo, prop: PropertyInfo, anchor: str | None, name
     if not prop.has_default and info.kind != "interface":
         notes.append(f"{prop.name} has no default in Python, so it was added without an initial value")
     return {"kind": "addProperty", "name": prop.name, "type": names.render(prop.clr_type), "initialiser": initialiser,
-            "add": property_attributes(prop, usings), "after": anchor}
+            "add": property_attributes(prop, usings, names.ambiguous), "after": anchor}
 
 def _changed_property(a: PropertyInfo, b: PropertyInfo, names: Names, defaults: Defaults, usings: set[str], notes: list[str], literal: Callable[[str | None], str | None]) -> list[dict[str, Any]]:
     """Builds the patcher changes for one property that exists in both versions: type, initialiser, description and the attribute changes (quantity, display text, dynamic).

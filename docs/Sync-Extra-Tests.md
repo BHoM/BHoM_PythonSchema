@@ -110,7 +110,7 @@ Each of these should fail `py2cs check` with a message that names the file and t
 
 - a class or field without a description;
 - two classes in one file;
-- a `__bhom__` marker whose `repo` is not in `Converted-repositories.txt`;
+- a `__bhom__` marker whose `repo` is not in `Linked-PR-repositories.txt` (BHoM/BHoM, converted but not listed there, gives a note instead of an error);
 - a type `py2cs` does not understand (a `Callable`, a class from outside `bhom_schema`);
 - a field without a default (allowed, but the C# property must then have no initial value: check the draft);
 - a field named like a C# keyword (`class`, `object`, `string`).

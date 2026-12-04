@@ -57,6 +57,7 @@ Browse [src/bhom_schema](../src/bhom_schema). The folders mirror the C# model:
 ```
 src/bhom_schema/
 ├── BHoM/                      base classes every object builds on (BHoMObject: Name, Tags, BHoM_Guid...)
+├── Geometry_oM/, Structure_oM/, Environment_oM/...   the whole BHoM object model (about 1,150 classes)
 └── DataSchema_oM/             an "assembly": the precedent-building data classes
     ├── Project.py             one class per file, the file is named after the class
     ├── Building.py
@@ -66,6 +67,11 @@ src/bhom_schema/
 ```
 
 The folder name `DataSchema_oM` is the **assembly**, and it is also the first part of the Python import: `bhom_schema.DataSchema_oM.Storey`.
+
+The rest of BHoM is there too: `from bhom_schema.Geometry_oM.Point import Point`, `from bhom_schema.Structure_oM.Elements.Bar import Bar`. Reuse
+them rather than writing your own geometry or element classes. `schema_overview()` and the mapping tools look at `DataSchema_oM` by default; pass
+another package to look elsewhere, for example `schema_overview("bhom_schema.Structure_oM")`. A change to one of these classes gets **no
+automatic C# pull request** (BHoM/BHoM is not in `Linked-PR-repositories.txt`): ask [Viet](#7-get-the-c-pull-request-approved) before proposing one.
 
 ### Starting with BHoM from day 1
 
