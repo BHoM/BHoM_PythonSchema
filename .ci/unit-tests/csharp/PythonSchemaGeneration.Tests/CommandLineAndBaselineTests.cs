@@ -146,5 +146,47 @@ namespace PythonSchemaGeneration.Tests
         }
 
         /***************************************************/
+        /**** Skipped types                             ****/
+        /***************************************************/
+
+        [Test]
+        [Description("Checks that SkipDependents skips a type that imports a type that could not be converted, and a type that imports that one in turn, and keeps " +
+            "the others. Protects the rule that a failing type is skipped without breaking the imports of the rest of the package.")]
+        public void TypesUsingAFailedTypeAreSkippedTransitively()
+        {
+            Dictionary<Type, Emission.RenderedType> rendered = new Dictionary<Type, Emission.RenderedType>
+            {
+                [typeof(string)] = null,
+                [typeof(int)] = new Emission.RenderedType { References = new HashSet<Type> { typeof(string) } },
+                [typeof(long)] = new Emission.RenderedType { References = new HashSet<Type> { typeof(int) } },
+                [typeof(double)] = new Emission.RenderedType { References = new HashSet<Type> { typeof(long), typeof(double) } },
+                [typeof(bool)] = new Emission.RenderedType { References = new HashSet<Type> { typeof(bool) } },
+            };
+            GenerationResult result = new GenerationResult();
+
+            Generator.SkipDependents(rendered, result, result.Reporter);
+
+            Assert.That(rendered[typeof(bool)], Is.Not.Null);
+            Assert.That(result.FailedTypes, Is.EquivalentTo(new[] { typeof(int).FullName, typeof(long).FullName, typeof(double).FullName }));
+            Assert.That(WarningBaseline.Kinds(result.Reporter.Warnings), Is.EqualTo(new[] { "was skipped because it uses <type>, which could not be converted" }));
+        }
+
+        /***************************************************/
+
+        [Test]
+        [Description("Checks that the warnings of skipped types never count as new kinds, even with an empty baseline. Protects the weekly generation, which writes " +
+            "every type that converts instead of failing on the ones that do not.")]
+        public void SkippedTypesNeverFailTheBaseline()
+        {
+            List<string> warnings = new List<string>
+            {
+                "[BH.oM.A.Broken] could not be converted and was skipped",
+                "[BH.oM.A.User] was skipped because it uses BH.oM.A.Broken, which could not be converted",
+            };
+
+            Assert.That(WarningBaseline.Compare(warnings, new List<string>()).New, Is.Empty);
+        }
+
+        /***************************************************/
     }
 }

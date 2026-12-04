@@ -267,6 +267,29 @@ def test_command_line_repos_prints_json_and_fails_for_a_repository_that_is_not_a
     assert main([*arguments, "--allowed-repos", str(allowed)]) == 1
     assert "not in the repository listing" in capsys.readouterr().err
 
+def test_a_converted_repository_without_linked_pull_requests_is_a_note(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Checks that a changed class of a repository in --converted-repos but not in --allowed-repos is left out of the matrix with a note, and is not an error,
+    for both the repos and the plan command.
+
+    Protects Python pull requests that change a class of BHoM/BHoM, which is converted but gets no linked C# pull request.
+    """
+    demo_package(tmp_path / "base")
+    demo_package(tmp_path / "head", ["ProjectNumber: str = ''"])
+    allowed = tmp_path / "allowed.txt"
+    allowed.write_text("BHoM/Other_Toolkit\n", encoding="utf-8")
+    converted = tmp_path / "converted.txt"
+    converted.write_text("BHoM/Demo_Toolkit\nBHoM/Other_Toolkit\n", encoding="utf-8")
+    roots = ["--base-root", str(tmp_path / "base" / "bhom_schema"), "--head-root", str(tmp_path / "head" / "bhom_schema")]
+    lists = ["--allowed-repos", str(allowed), "--converted-repos", str(converted)]
+
+    assert main(["repos", *roots, *lists]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == [] and "BHoM/Demo_Toolkit is converted but no linked C# pull request is raised in it" in captured.err
+
+    assert main(["plan", *roots, *lists, "--out", str(tmp_path / "plan")]) == 0
+    assert "make the C# change by hand" in capsys.readouterr().out
+    assert json.loads((tmp_path / "plan" / "plan.json").read_text(encoding="utf-8"))["files"] == []
+
 def test_plan_only_repo_leaves_the_other_repositories_out(tmp_path: Path):
     """Checks that make_plan restricted to one repository (matching case-insensitively) leaves the files of other repositories out.
 
