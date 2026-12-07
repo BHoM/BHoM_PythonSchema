@@ -4,8 +4,7 @@ Contents: [1. Summary](#1-summary) · [2. Why Databricks users need it](#2-why-d
 [3. How it relates to BHoM_JSONSchema](#3-how-it-relates-to-bhom_jsonschema-and-jsonschema_toolkit) ·
 [4. How the C# becomes Python](#4-how-the-c-becomes-python) · [5. How Databricks users use it](#5-how-databricks-users-use-it) ·
 [6. Python users proposing C# changes](#6-python-users-proposing-c-changes) · [7. Automation](#7-automation) ·
-[8. Evidence that it works](#8-evidence-that-it-works) · [9. What it asks of the C# team](#9-what-it-asks-of-the-c-team) ·
-[10. Risks and open questions](#10-risks-and-open-questions) · [11. Decisions requested](#11-decisions-requested)
+[8. Evidence that it works](#8-evidence-that-it-works) · [9. Risks and open questions](#9-risks-and-open-questions)
 
 ## 1. Summary
 
@@ -42,7 +41,7 @@ Before this repository, they had three options, and none was good:
 |---|---|
 | Ignore BHoM and name things freely | Every notebook invents its own column names, units and values, so tables cannot be joined or reused |
 | Read the C# source on GitHub and copy by hand | Slow, error-prone, and it drifts as soon as the C# changes |
-| Use BHoM_JSONSchema | Good for checking a JSON document. But a JSON Schema is not a class: you cannot create a `Bar`, get its defaults, look up its unit, or build a table from it. Section 3.2 explains why generating Python from the JSON Schemas loses too much |
+| Use BHoM_JSONSchema | Good for checking a JSON document. But a JSON Schema is not a class: you cannot create a `Bar`, get its defaults, look up its unit, or build a table from it. [Existing-Tools-Evaluation.md](Existing-Tools-Evaluation.md) explains why generating Python from the JSON Schemas loses too much |
 
 `bhom-schema` gives them real classes. In C# terms: a **Pydantic** class (the Python library the package uses) is like a C# oM class whose
 property types and constraints are checked every time an object is created or assigned. That matters on Databricks, where data comes from
@@ -60,7 +59,7 @@ The design follows BHoM_JSONSchema wherever it could:
 | Where each type goes | `RelativeSchemaId(type)` | Calls the same `RelativeSchemaId`, so `Geometry_oM/Line.json` and `Geometry_oM/Line.py` line up |
 | Which repositories are built | `Included-repositories.txt`, built in the order given by each repository's `dependencies.txt` | The same files and the same build order |
 | When | Weekly workflow, Saturday 1 AM UTC | Weekly workflow, Saturday 4 AM UTC |
-| JSON format | `_t` type discriminator, optional `_bhomVersion`, enums by name | Python writes and reads exactly this JSON (section 3.3) |
+| JSON format | `_t` type discriminator, optional `_bhomVersion`, enums by name | Python writes and reads exactly this JSON (section 5.2) |
 | Releases | By hand, a `vX.Y` branch per BHoM version | The same: branch `vX.Y`, tag `vX.Y.0`, a GitHub Release |
 
 So **JSONSchema_Toolkit is a build dependency** of BHoM_PythonSchema. Its query methods decide which assemblies and types are in, and where
@@ -160,6 +159,29 @@ What the warnings cover today, for all of BHoM/BHoM:
 **A class that cannot be converted at all is skipped**, with every class that uses it, and the report says why. The run still writes
 everything else. Today nothing in BHoM/BHoM is skipped. A second safety net does the same after generation: a generated module that fails to
 import is deleted with the modules that import it, and listed. Hand-written files are never deleted.
+
+### 4.5 Why interfaces list their implementers
+
+A generated interface such as [IBHoMObject.py](../src/bhom_schema/BHoM/IBHoMObject.py) carries a long `implementers` list: 528 entries, each a
+C# class name and the Python file it is in. The list is what lets Python load an interface-typed property from JSON. `_t` names the class,
+the list says which file it is in, and only that one class is imported. In C#, the serialiser finds the type by name in the loaded
+assemblies. Python has nothing to search until a module is imported, and importing all 1,201 modules takes about 11 s.
+
+It is the same rule BHoM_JSONSchema follows: an interface schema lists every implementer as the allowed values of `_t`. That is why
+`IObject.json` is 646 KB. We weighed five options:
+- a union type of all implementers;
+- an `isinstance` check only;
+- a registry filled as classes are imported;
+- importing the whole package;
+- lists written by the generator.
+
+Only the last met every requirement: loading JSON, importing only what is used, no import cycles, the same result whatever was imported
+before, and the same `_t` values as BHoM_JSONSchema. Its cost is size and noisy diffs, because adding a class changes every interface above
+it. We recommend moving the same information into **one generated registry**, one line per class, as a follow-up. Nothing changes for users,
+and the interface files become as short as their C# originals.
+
+The options, their pros and cons, and the recommended follow-up are in
+[Interface-Implementers.md](Interface-Implementers.md).
 
 ## 5. How Databricks users use it
 
@@ -297,7 +319,7 @@ Measured on BHoM `develop` on 2026-12-04:
 [Converting-BHoM-Repository-Plan.md](Converting-BHoM-Repository-Plan.md) has the details of the conversion of BHoM/BHoM, with every fix it
 needed.
 
-## 10. Risks and open questions
+## 9. Risks and open questions
 
 | Topic | Risk or question | Current answer, open to discussion |
 |---|---|---|
