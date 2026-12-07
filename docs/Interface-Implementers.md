@@ -116,7 +116,19 @@ The steps above are carried out by `Polymorphic`, a small piece of hand-written 
 ### A. A union type of all implementers (Pydantic's built-in way)
 
 The property is typed as the list of every class it can hold, `Line | Arc | Polyline | ...`, with `_t` as the "discriminator" that picks
-one.
+one. A sketch, for the `Curve` property of `Edge`:
+
+```python
+# Edge.py would have to import every class that implements ICurve...
+from bhom_schema.Geometry_oM.Arc import Arc
+from bhom_schema.Geometry_oM.Line import Line
+from bhom_schema.Geometry_oM.Polyline import Polyline
+# ...and every other one, each of which imports what it uses in turn
+
+class Edge(BHoMObject, IEdge):
+    # Pydantic builds the class whose _t matches the JSON
+    Curve: Annotated[Arc | Line | Polyline | ..., Field(discriminator="_t")] | None = None
+```
 
 - **Pros:** standard Pydantic, the easiest to read, and fast once loaded. Editors and the type checker understand it.
 - **Cons:**
@@ -132,6 +144,21 @@ The interface is an empty abstract class (`class ICurve(IGeometry, ABC)`), imple
 accepts any object that `isinstance` says is an `ICurve`. This was the first design. See gotcha 6 in
 [CSharp-to-Python-Gotchas.md](CSharp-to-Python-Gotchas.md).
 
+```python
+# The interface is empty: it knows nothing about Line or Arc
+class ICurve(IElement1D, IGeometry): ...
+
+# Line declares that it is an ICurve, as in C#
+class Line(SchemaModel, ICurve): ...
+
+class Edge(BHoMObject, IEdge):
+    # Accepts any object for which isinstance(value, ICurve) is true
+    Curve: ICurve | None = None
+
+Edge(Curve=Line())                                                  # works: a Line object is an ICurve
+Edge.model_validate_json('{"Curve": {"_t": "BH.oM.Geometry.Line"}}')  # fails: nothing says where BH.oM.Geometry.Line is
+```
+
 - **Pros:** the interface knows nothing about its implementers. No lists, no cycles (R3), no extra imports (R2). It mirrors C#: a class
   declares the interfaces it implements, not the other way round.
 - **Cons:** it cannot load JSON (fails R1). Given `{"Start": ..., "End": ...}`, it cannot know which class to build. Even with `_t`, it
@@ -144,6 +171,23 @@ accepts any object that `isinstance` says is an `ICurve`. This was the first des
 Each class adds itself to a global `_t` → class table when its module is imported, using Python's `__init_subclass__` hook (like a static
 constructor that registers the type). Loading looks `_t` up in the table. This was the first plan for JSON support.
 
+```python
+# _t -> class, filled in as files are imported
+REGISTRY: dict[str, type] = {}
+
+class SchemaModel(BaseModel):
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        # Runs when the file of each class is imported
+        REGISTRY[cls.__bhom__["clr_name"]] = cls
+
+# In a fresh notebook:
+from bhom_schema.Structure_oM.Elements.Edge import Edge
+Edge.model_validate_json('{"Curve": {"_t": "BH.oM.Geometry.Arc", ...}}')  # fails: Arc.py was never imported
+import bhom_schema.Geometry_oM.Arc
+Edge.model_validate_json('{"Curve": {"_t": "BH.oM.Geometry.Arc", ...}}')  # the same line now works
+```
+
 - **Pros:** no lists in the files, nothing generated, small.
 - **Cons:**
   - A class is in the table only if something already imported it. Loading `{"_t": "BH.oM.Geometry.Arc"}` works if the notebook imported
@@ -155,6 +199,16 @@ constructor that registers the type). Loading looks `_t` up in the table. This w
 
 At the first interface value, import all 1,201 modules, then find the implementers through each class's subclasses.
 
+```python
+def implementers_of(interface: type) -> dict[str, type]:
+    # About 11 s the first time: every file of the package is imported
+    for module in all_module_names():
+        importlib.import_module(module)
+
+    # Python now knows every class that derives from the interface
+    return {cls.__bhom__["clr_name"]: cls for cls in all_subclasses(interface)}
+```
+
 - **Pros:** no generated lists, and always complete within the package.
 - **Cons:**
   - About 11 s on the first interface value of every session, and memory for classes that are never used (fails R2).
@@ -165,6 +219,24 @@ At the first interface value, import all 1,201 modules, then find the implemente
 
 The generator already knows every implementer: it reads them from the compiled assemblies by reflection. So it writes them into each
 interface's metadata as C# name → module path. `Polymorphic` (section 2) reads the list and imports one class when a `_t` names it.
+
+```python
+# Generated in Geometry_oM/ICurve.py: text only, nothing is imported
+'implementers': {
+    'BH.oM.Geometry.Arc': 'Geometry_oM.Arc',
+    'BH.oM.Geometry.Line': 'Geometry_oM.Line',
+    ...
+}
+
+# Generated in Structure_oM/Elements/Edge.py
+Curve: Polymorphic[ICurve] | None = Field(default=None, ...)
+
+# What Polymorphic does with a JSON value (simplified from _support/polymorphic.py)
+tag = value["_t"]                             # "BH.oM.Geometry.Line"
+location = implementers_of(ICurve)[tag]       # "Geometry_oM.Line"
+cls = load_class(location)                    # imports Geometry_oM/Line.py, and nothing else
+return cls.model_validate(value)              # a Line, checked as a Line
+```
 
 - **Pros:**
   - Meets R1 to R5.
