@@ -199,7 +199,7 @@ Steps 1 to 6 are done.
 3. **Composite action.** Plan, restore (exact then prefix), build, save when something was built; outputs which repositories were built.
 4. **Use it** in `pr-checks.yml`, with the alignment job waiting for the unit-test job.
 5. **`build-cache.yml`** with the gate and refresh jobs above.
-6. **Tests and docs**, listed below, then update [Workflows.md](Workflows.md) and mark [Build-Cache-Plan.md](Build-Cache-Plan.md) as superseded.
+6. **Tests and docs**, listed below, then update [Workflows.md](../Workflows.md) and mark [Build-Cache-Plan.md](Build-Cache-Plan.md) as superseded.
 7. **Later, a separate change:** the comparison in `python-schema-generation.yml`, then the switch to the cache once it has shown no difference.
 
 ## How we will test it

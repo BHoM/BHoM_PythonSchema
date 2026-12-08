@@ -191,7 +191,7 @@ rule: a Python PR is a proposal and is only merged after its C# PR. After the C#
   anybody who can push a branch to this repository can run code with the App token, which they could already do by editing the workflow
   file itself; forks get nothing. What keeps this safe is the repository's own access: only trusted people have write access, the App
   token is made for one repository at a time, and the `develop` branch of every C# repository is protected, so the App can open pull requests
-  but not push to `develop` (see "Protect the develop branch of the C# repository" in [Testing-On-GitHub.md](Testing-On-GitHub.md)).
+  but not push to `develop` (see "Protect the develop branch of the C# repository" in [Testing-On-GitHub.md](research/Testing-On-GitHub.md)).
   The Python before the change, and the list of repositories a C# pull request may be raised in, still come from the base branch.
 - A pull request from a fork gets no linked pull request, because forks never receive the secrets.
 - The linked-PR workflow has no `push` trigger, so the weekly generation commit can never start it.

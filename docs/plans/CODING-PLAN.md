@@ -1,7 +1,7 @@
 # Coding plan: BHoM_PythonSchema converters
 
 Status: **plan only, no code written yet.** Background and evidence are in
-[CSharp-to-Python-Gotchas.md](CSharp-to-Python-Gotchas.md); gotcha numbers below refer to that document.
+[CSharp-to-Python-Gotchas.md](../research/CSharp-to-Python-Gotchas.md); gotcha numbers below refer to that document.
 
 Revision 3: adds `ProjectIdentification` to the spike set, brings the CI work and the linked-PR Action into scope with the
 existing GitHub App, uses the `BHoM/CSharpSchema_Test` repository for the rehearsal (the BHoM repositories are never written to), and records the decisions

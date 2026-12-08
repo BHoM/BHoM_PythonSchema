@@ -160,7 +160,7 @@ class Edge(BHoMObject, IEdge):
 
 The interface is an empty abstract class (`class ICurve(IGeometry, ABC)`), implementers inherit from it, and a property typed `ICurve`
 accepts any object that `isinstance` says is an `ICurve`. This was the first design. See gotcha 6 in
-[CSharp-to-Python-Gotchas.md](CSharp-to-Python-Gotchas.md).
+[CSharp-to-Python-Gotchas.md](research/CSharp-to-Python-Gotchas.md).
 
 ```python
 # The interface is empty: it knows nothing about Line or Arc
@@ -390,7 +390,7 @@ storage, and the Python classes would stop matching C# and BHoM_JSONSchema.
 2. **The interface would decide the fields' order and types.** Pydantic orders inherited fields by the Python base classes, not by the C#
    class. Two interfaces declaring the same property with different types, or a class narrowing a type, would make the fields conflict.
 3. **Interfaces would import their property types, and that creates import cycles.** Classes import the interfaces they implement; an
-   interface imports little more than the interfaces it inherits from ([Gotcha 6](CSharp-to-Python-Gotchas.md#6-interfaces-and-the-mro-error)). A field
+   interface imports little more than the interfaces it inherits from ([Gotcha 6](research/CSharp-to-Python-Gotchas.md#6-interfaces-and-the-mro-error)). A field
    `Fragments` on `IBHoMObject` would import `FragmentSet`, then `IFragment` and what they use, and some of those paths lead back to
    classes that import `IBHoMObject`. Today the generator only *mentions* those types: it generates them without importing them.
 4. **The marker keeps what a Python annotation loses.** It holds the C# type (`System.Guid`, `HashSet<string>`) and the description of

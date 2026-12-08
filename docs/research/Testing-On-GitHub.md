@@ -11,11 +11,11 @@ A procedure for proving, on GitHub, the whole loop between this repository and [
 
 Separately, "Testing the build cache" proves that the PR checks build only the C# repositories that changed. This procedure has not been run
 yet. Part 0 is done once; the three exercises can be done in any order. How each workflow works is in
-[Workflows.md](Workflows.md); the Python authoring rules are checked by `py2cs check`.
+[Workflows.md](../Workflows.md); the Python authoring rules are checked by `py2cs check`.
 
 ## Part 0: before the first exercise
 
-**Setup (an administrator, once).** Everything in "One-time setup" of [Workflows.md](Workflows.md): the GitHub App installed on
+**Setup (an administrator, once).** Everything in "One-time setup" of [Workflows.md](../Workflows.md): the GitHub App installed on
 CSharpSchema_Test with *Contents* and *Pull requests* write access, the secrets `BHOM_APP_ID` and `BHOM_APP_PRIVATE_KEY`, and the
 App (or `github-actions[bot]`) allowed to push to `develop` if it is protected. CSharpSchema_Test must be public.
 
@@ -159,7 +159,7 @@ A pull request that is closed without merging closes its draft with a comment; d
 
 ## Testing the build cache
 
-The PR checks keep a build cache with one entry per C# repository (see [Per-Repository-Build-Cache-Plan.md](Per-Repository-Build-Cache-Plan.md)).
+The PR checks keep a build cache with one entry per C# repository (see [Per-Repository-Build-Cache-Plan.md](../plans/Per-Repository-Build-Cache-Plan.md)).
 These tests prove that a repository is built only when its commit, or a dependency's commit, changed, and that `develop` shares the build
 with every pull request.
 
@@ -241,4 +241,4 @@ workflow, and lists a workflow under *Run workflow*, only from the default branc
 ## Record the result
 
 For each exercise note the Python PR, the C# PR, whether the draft matched "Expected", and the final generation result. Anything that did not
-match is a finding for [audit-1](audit-1/Fix-Plan.md).
+match is a finding for [audit-1](Fix-Plan.md).

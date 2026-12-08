@@ -9,7 +9,9 @@ Python (Pydantic) classes generated from the BHoM C# object model (oM), the Pyth
 - `.ci/generation/py2cs`: the Python to C# converter, used by the linked-PR workflow to draft aligned C#.
 - `.ci/unit-tests`: NUnit and pytest tests, plus `run-all.ps1` that runs everything.
 - `.github/workflows`: the weekly generation, the PR checks and the linked C# pull request. See [docs/Workflows.md](docs/Workflows.md).
-- `docs/`: research notes and the coding plan. **New to the package? Start with the user guides:**
+- `docs/`: the user guides, the workflows, the proposal for review and how interfaces find their implementers. `docs/plans` holds the
+  coding plan and the plans for each feature, `docs/research` the research notes, audits and testing guides, and `docs/templates` a
+  class to copy. **New to the package? Start with the user guides:**
   [guide 1, from flat tables to BHoM gold tables with Genie Code](docs/User-Guide-1-From-Flat-Tables-To-Gold.md) and
   [guide 2, reusing and extending the schema](docs/User-Guide-2-Extending-The-Schema.md).
 
@@ -55,7 +57,7 @@ GeometryHolder.model_json_schema()        # the JSON Schema of the class
 ```
 
 A value in an interface field needs `_t`, and only classes that are in `bhom_schema` are accepted. Enums are written by name. See
-[docs/audit-1/Fix-Plan.md](docs/audit-1/Fix-Plan.md) (step 5) for the rules and their limits.
+[docs/research/Fix-Plan.md](docs/research/Fix-Plan.md) (step 5) for the rules and their limits.
 
 ## Changing the Python classes
 

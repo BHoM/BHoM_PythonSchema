@@ -3,7 +3,7 @@
 A step-by-step procedure for proving that a change in the Python classes (`src/bhom_schema/DataSchema_oM`) is followed by the C# classes in
 [DataSchema_Toolkit](https://github.com/BHoM/DataSchema_Toolkit) (`DataSchema_oM`), and that the two end up matching again.
 Every change is **undone by the next test of the same sequence**, so when the procedure ends, neither repository holds anything that was not there
-before. Ideas for further tests are in [Sync-Extra-Tests.md](Sync-Extra-Tests.md); how each workflow works is in [Workflows.md](Workflows.md).
+before. Ideas for further tests are in [Sync-Extra-Tests.md](Sync-Extra-Tests.md); how each workflow works is in [Workflows.md](../Workflows.md).
 
 | Test | You change in Python | Expected in C# | Undone by |
 |---|---|---|---|
@@ -30,7 +30,7 @@ requests, each with its C# draft, are enough to show every kind of change: add, 
 
 ## Part 0: before the first test
 
-**Setup (once, an administrator).** Everything under "One-time setup" in [Workflows.md](Workflows.md), with one addition that this procedure needs:
+**Setup (once, an administrator).** Everything under "One-time setup" in [Workflows.md](../Workflows.md), with one addition that this procedure needs:
 
 - The GitHub App is **installed on DataSchema_Toolkit** (that page says CSharpSchema_Test only; `Linked-PR-repositories.txt` lists both). A repository outside the
   installation gets no token, and the *C# PR* job then fails at *Make a token for the C# repositories touched*.

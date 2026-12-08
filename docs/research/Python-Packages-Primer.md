@@ -1,7 +1,7 @@
 # Python packages: a primer for reading `py2cs`
 
 This is for someone who knows C# well and has not built a Python package before. It explains only what you need to read
-[`.ci/generation/py2cs`](../.ci/generation/py2cs), with C# comparisons where they help.
+[`.ci/generation/py2cs`](../../.ci/generation/py2cs), with C# comparisons where they help.
 
 ## 1. The vocabulary
 

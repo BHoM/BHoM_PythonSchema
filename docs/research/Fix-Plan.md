@@ -380,6 +380,8 @@ scope. **Decided: `BHoM/CSharpSchema_Test`**, a repository made for this. No BHo
   "_v": [...]}` as a list. No generated field is added, so py2cs and the C# manifest are not affected.
 - **5.3 implementers:** the generator writes `implementers` into the marker of every non-generic interface and abstract class: the generated, concrete, non-generic
   classes that implement it, as C# name to module path. A run for some repositories lists only what it generates (`--repos`).
+  *Replaced on 2026-12-07:* the lists moved out of the interfaces into one generated `_registry.py` per assembly folder, with the same
+  result for every interface. See [Interface-Implementers.md](../Interface-Implementers.md).
 - **5.4 `Polymorphic[X]`** (`_support/polymorphic.py`): for fields typed with an interface or abstract class (also inside lists and optionals, and as a generic
   bound). An object of the interface is accepted; JSON needs `_t`, which must be an implementer, and the class is imported only then and validates alone, so the
   error names the real problem. Base classes are never wrapped.

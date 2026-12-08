@@ -38,7 +38,7 @@ built 2026-12-04:
 | D1 | May a Python pull request raise a linked C# pull request in BHoM/BHoM? | **No, not in the first stage.** Convert BHoM/BHoM, but keep it out of the list of repositories C# pull requests may be raised in | Today one file, `Converted-repositories.txt`, means both "convert this" and "C# PRs may be raised here". Adding BHoM/BHoM to it would let any Python PR touching e.g. `Structure_oM/Elements/Bar.py` open a draft in the main repository. That needs the agreement of the BHoM maintainers and the App installed on BHoM/BHoM |
 | D2 | Include `Test_oM`? | **Yes** | BHoM_JSONSchema has it, and the two repositories should list the same types (check 2) |
 | D3 | Which C# branch is converted? | `develop` of BHoM/BHoM, as for the other repositories | The weekly generation already clones `develop` |
-| D4 | Publish to real PyPI once BHoM/BHoM is in? | **Later**, as its own step (section 9). Keep TestPyPI for alphas and releases until the package has run a few weekly cycles | [Workflows.md](Workflows.md) already names this as the trigger for real PyPI |
+| D4 | Publish to real PyPI once BHoM/BHoM is in? | **Later**, as its own step (section 9). Keep TestPyPI for alphas and releases until the package has run a few weekly cycles | [Workflows.md](../Workflows.md) already names this as the trigger for real PyPI |
 | D5 | How does the first, very large drop land? | **Through the weekly generation workflow** (commit straight to `develop`), not a pull request holding 1,300 files | See section 6: a Python PR would start the alignment and linked-PR machinery for every file |
 
 D1 decides most of section 4. The rest of the plan assumes the recommendations.
@@ -180,7 +180,7 @@ Changes that follow:
 5. `Included-repositories.txt` already lists BHoM/BHoM; nothing to change there or in the build cache.
 6. `.ci/generation/warnings-baseline.txt`: the reviewed kinds from phase 1 are added to the two kinds of the other repositories (a
    `--write-baseline` of BHoM/BHoM alone would have dropped those two).
-7. Docs that describe the two-file rule: [Workflows.md](Workflows.md) ("To add a repository to the loop ...", the "Reads / Writes" table) and the
+7. Docs that describe the two-file rule: [Workflows.md](../Workflows.md) ("To add a repository to the loop ...", the "Reads / Writes" table) and the
    README.
 
 If D1 is "yes" instead, skip the split: add BHoM/BHoM to `Converted-repositories.txt`, install the GitHub App on BHoM/BHoM, check its `develop`
@@ -253,8 +253,8 @@ All three share the concurrency group `develop-publishing`: a run started while 
    load it back, and load a JSON file written by BHoM in C# (one from BHoM_JSONSchema's examples or from a Grasshopper export).
 2. **`DataSchema_oM`, `mapping`, `tables`**: run their tests unchanged; they import only `bhom_schema.BHoM` base classes, which must be stable.
 3. **Docs to update**: README (the "Changing the Python classes" rules apply to BHoM/BHoM classes, except that no linked PR is raised),
-   [Generating-the-Real-Package.md](Generating-the-Real-Package.md) section 0 ("Current state"), [Workflows.md](Workflows.md) (the repository
-   list in the opening lines and the diagram), [User-Guide-2-Extending-The-Schema.md](User-Guide-2-Extending-The-Schema.md) (users can now reuse
+   [Generating-the-Real-Package.md](Generating-the-Real-Package.md) section 0 ("Current state"), [Workflows.md](../Workflows.md) (the repository
+   list in the opening lines and the diagram), [User-Guide-2-Extending-The-Schema.md](../User-Guide-2-Extending-The-Schema.md) (users can now reuse
    e.g. `Geometry_oM.Point` instead of writing their own), and [Converting-All-oM-Classes.md](Converting-All-oM-Classes.md) (its remark that there is
    no repository filter is out of date since `--repos`).
 4. **Agent skills and notebooks** in `databricks/genie-code` and `.ci/unit-tests/notebooks`: add a pointer to the BHoM/BHoM classes where they

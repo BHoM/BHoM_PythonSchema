@@ -1,7 +1,7 @@
 # Plan: daily alpha releases next to the quarterly beta release
 
 Goal: Python users can install the latest alpha and always get what is on `develop`. The quarterly beta (`release.yml`, see "Making a release" in
-[Workflows.md](Workflows.md)) stays the stable, frozen release.
+[Workflows.md](../Workflows.md)) stays the stable, frozen release.
 
 ## How C# does it (BuroHappold_Installer)
 
@@ -102,7 +102,7 @@ Real PyPI is set up the same way on pypi.org when it is time (the same two entri
 
 1. Add `.github/workflows/alpha-release.yml` as above. Put the stamp and guard logic in a small `py2cs` command (for example `python -m py2cs alpha-version --package src/bhom_schema --tags <list>`) rather than inline PowerShell, so it can be unit tested under `.ci/unit-tests/python`.
 2. Add the workflow to the shared concurrency group in `python-schema-generation.yml` and `release.yml`.
-3. Update [Workflows.md](Workflows.md): a row in the table, a box in the diagram, a "Making an alpha release" section, and a line in the release section saying the BHoM version is bumped on `develop` afterwards. Document `pip install --pre bhom-schema` for users.
+3. Update [Workflows.md](../Workflows.md): a row in the table, a box in the diagram, a "Making an alpha release" section, and a line in the release section saying the BHoM version is bumped on `develop` afterwards. Document `pip install --pre bhom-schema` for users.
 4. Add the unit test for the version stamp and guard (pre-release ordering against a released tag, two stamps on the same day ordering by time, no-tag-yet cases).
 
 ## Verification (includes the test build)

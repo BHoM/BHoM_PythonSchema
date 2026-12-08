@@ -1,6 +1,6 @@
 # Testing guide: reading `.ci/unit-tests`
 
-This explains how the tests in [`.ci/unit-tests`](../.ci/unit-tests) are organised and how Python testing (pytest) works, for
+This explains how the tests in [`.ci/unit-tests`](../../.ci/unit-tests) are organised and how Python testing (pytest) works, for
 someone who knows NUnit but has not written Python tests. For the Python language basics used in the code, see
 [Python-Packages-Primer.md](Python-Packages-Primer.md).
 
@@ -237,7 +237,7 @@ After a change, run `run-all.ps1`. Per the project rules it must finish green, i
    python -c "import bhom_schema; print(bhom_schema.__file__)"
    ```
 
-   Only if you want to test what was published, install it in a separate project as in [Alpha-Releases-Plan.md](Alpha-Releases-Plan.md) (*Trying the package in a new VS Code project*), with `pip install --upgrade --pre --no-cache-dir --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ bhom-schema ipykernel jsonschema`. It must be an alpha built after the fix was merged.
+   Only if you want to test what was published, install it in a separate project as in [Alpha-Releases-Plan.md](../plans/Alpha-Releases-Plan.md) (*Trying the package in a new VS Code project*), with `pip install --upgrade --pre --no-cache-dir --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ bhom-schema ipykernel jsonschema`. It must be an alpha built after the fix was merged.
 4. **Open the notebook:** `.ci/unit-tests/notebooks/Dictionary-Key-Value-Round-Trip.ipynb`.
 5. **Select the kernel:** the button at the top right (*Select Kernel*, *Python Environments*), then the `.venv` of step 3. After you change the code of the package, run *Restart* in the notebook toolbar, so it imports the new code.
 6. **Run the cells from the top** (*Run All*, or `Shift+Enter` on each). Each text cell above a code cell says what to expect:

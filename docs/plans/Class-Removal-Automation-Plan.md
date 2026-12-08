@@ -1,17 +1,17 @@
 # Plan: raise a C# pull request when a Python class is removed
 
-**Status: implemented** (patcher `removeType`, the `delete` action in `plan` and `pr`, `delete_file` in the GitHub client, with tests in `PatcherTests.cs` and `test_class_removal.py`). Still to do: run the sync test on GitHub ([Sync-Test-Procedure.md](Sync-Test-Procedure.md), test 3). The text below is the plan as agreed; where the code differs it is noted.
+**Status: implemented** (patcher `removeType`, the `delete` action in `plan` and `pr`, `delete_file` in the GitHub client, with tests in `PatcherTests.cs` and `test_class_removal.py`). Still to do: run the sync test on GitHub ([Sync-Test-Procedure.md](../research/Sync-Test-Procedure.md), test 3). The text below is the plan as agreed; where the code differs it is noted.
 
 ## The gap
 
 A Python pull request that **adds** a class gets a draft C# pull request with the new file. One that **changes** a class gets the changed members patched. One that
 **removes** a class gets nothing: the report says `Removed in Python (delete or deprecate in C# by hand)` and, when the removal is the only change, no pull request is raised at all.
 The **C# alignment** check then fails on the Python pull request (`removed in the Python, but the C# still declares it`) until someone removes the class by hand, on a branch
-nobody created. The sync test ([Sync-Test-Procedure.md](Sync-Test-Procedure.md), test 3) has to work around it.
+nobody created. The sync test ([Sync-Test-Procedure.md](../research/Sync-Test-Procedure.md), test 3) has to work around it.
 
 ## Was there a reason?
 
-Nothing in the design documents gives one. The decision record ([audit-1/Fix-Plan.md](audit-1/Fix-Plan.md), step 3.3) lists "a class removed" as a **breaking change** that gets the
+Nothing in the design documents gives one. The decision record ([Fix-Plan.md](../research/Fix-Plan.md), step 3.3) lists "a class removed" as a **breaking change** that gets the
 `breaking-change` label and a Versioning_Toolkit reminder, and says "nothing is blocked automatically; the reviewer decides". That describes a draft the reviewer can refuse, not a case left out. The code
 shows how the gap came about, and it reads as unfinished scope:
 
@@ -113,7 +113,7 @@ In `.ci/unit-tests/python/test_py2cs` (small fake C# trees and `MockGitHub`; the
 | pr: the base already lacks the file | `already has the planned files, nothing to raise` |
 | report: golden text | the deleted-file and the class-removed sections |
 
-The end-to-end test is the sync test itself: [Sync-Test-Procedure.md](Sync-Test-Procedure.md), test 3, with its step 5 (the hand-made deletion) removed.
+The end-to-end test is the sync test itself: [Sync-Test-Procedure.md](../research/Sync-Test-Procedure.md), test 3, with its step 5 (the hand-made deletion) removed.
 
 ## Steps
 
@@ -122,7 +122,7 @@ The end-to-end test is the sync test itself: [Sync-Test-Procedure.md](Sync-Test-
 3. `patch.py`, `plan.py` and `report.py`: the removal patch, the `delete` action, the report text, with tests.
 4. `pr.py`: raise, update and dry-run for a `delete`, with tests.
 5. Local rehearsal: the offline `plan` and `pr --dry-run` for the removal of `SyncTestDummy` against the real clone. They must print `would delete file` (and, for a class in a file with other types, `would write file ... (patch)`).
-6. Update the documents: the removal rules in the README ("Changing the Python classes", "Life of a Python change"), [Workflows.md](Workflows.md), and test 3 of the sync procedure.
+6. Update the documents: the removal rules in the README ("Changing the Python classes", "Life of a Python change"), [Workflows.md](../Workflows.md), and test 3 of the sync procedure.
 7. Run the sync test on GitHub, then the whole `run-all.ps1` and a test build, as for any change to this repository.
 
 ## Risks

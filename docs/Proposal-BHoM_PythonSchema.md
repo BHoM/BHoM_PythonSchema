@@ -41,7 +41,7 @@ Before this repository, they had three options, and none was good:
 |---|---|
 | Ignore BHoM and name things freely | Every notebook invents its own column names, units and values, so tables cannot be joined or reused |
 | Read the C# source on GitHub and copy by hand | Slow, error-prone, and it drifts as soon as the C# changes |
-| Use BHoM_JSONSchema | Good for checking a JSON document. But a JSON Schema is not a class: you cannot create a `Bar`, get its defaults, look up its unit, or build a table from it. [Existing-Tools-Evaluation.md](Existing-Tools-Evaluation.md) explains why generating Python from the JSON Schemas loses too much |
+| Use BHoM_JSONSchema | Good for checking a JSON document. But a JSON Schema is not a class: you cannot create a `Bar`, get its defaults, look up its unit, or build a table from it. [Existing-Tools-Evaluation.md](research/Existing-Tools-Evaluation.md) explains why generating Python from the JSON Schemas loses too much |
 
 `bhom-schema` gives them real classes. In C# terms: a **Pydantic** class (the Python library the package uses) is like a C# oM class whose
 property types and constraints are checked every time an object is created or assigned. That matters on Databricks, where data comes from
@@ -343,7 +343,7 @@ Measured on BHoM `develop` on 2026-12-04:
 | Test suite | 107 NUnit tests and over 400 pytest tests, run on every pull request |
 | Size of the package | Under 3 MB |
 
-[Converting-BHoM-Repository-Plan.md](Converting-BHoM-Repository-Plan.md) has the details of the conversion of BHoM/BHoM, with every fix it
+[Converting-BHoM-Repository-Plan.md](research/Converting-BHoM-Repository-Plan.md) has the details of the conversion of BHoM/BHoM, with every fix it
 needed.
 
 ## 9. Risks and open questions
