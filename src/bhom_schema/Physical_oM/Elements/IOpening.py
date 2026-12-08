@@ -18,9 +18,4 @@ class IOpening(IElement2D, IPhysical):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Location': {'type': 'BH.oM.Geometry.ISurface'}},
-        'implementers': {
-            'BH.oM.Physical.Elements.Door': 'Physical_oM.Elements.Door',
-            'BH.oM.Physical.Elements.Void': 'Physical_oM.Elements.Void',
-            'BH.oM.Physical.Elements.Window': 'Physical_oM.Elements.Window',
-        },
     }

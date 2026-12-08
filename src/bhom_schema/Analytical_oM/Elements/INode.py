@@ -19,10 +19,4 @@ class INode(IAnalytical, IBHoMObject, IElement0D):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Position': {'type': 'BH.oM.Geometry.Point'}},
-        'implementers': {
-            'BH.oM.Environment.Analysis.Node': 'Environment_oM.Analysis.Node',
-            'BH.oM.Lighting.Analysis.Node': 'Lighting_oM.Analysis.Node',
-            'BH.oM.MEP.System.Node': 'MEP_oM.System.Node',
-            'BH.oM.Structure.Elements.Node': 'Structure_oM.Elements.Node',
-        },
     }

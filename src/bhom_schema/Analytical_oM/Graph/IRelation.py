@@ -18,7 +18,4 @@ class IRelation(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Source': {'type': 'System.Guid'}, 'Target': {'type': 'System.Guid'}, 'Subgraph': {'type': 'BH.oM.Analytical.Graph.Graph'}, 'Weight': {'type': 'double'}, 'Curve': {'type': 'BH.oM.Geometry.ICurve'}},
-        'implementers': {
-            'BH.oM.Analytical.Graph.Relation': 'Analytical_oM.Graph.Relation',
-        },
     }

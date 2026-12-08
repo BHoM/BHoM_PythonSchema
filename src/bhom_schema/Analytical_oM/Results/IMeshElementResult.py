@@ -18,13 +18,4 @@ class IMeshElementResult(IResult):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'NodeId': {'type': 'System.IComparable', 'description': 'ID of the Node in the mesh that this result belongs to.'}, 'MeshFaceId': {'type': 'System.IComparable', 'description': 'ID of the MeshFace that this result belongs to.'}},
-        'implementers': {
-            'BH.oM.Lighting.Results.Illuminance.Lux': 'Lighting_oM.Results.Illuminance.Lux',
-            'BH.oM.Structure.Results.MeshDisplacement': 'Structure_oM.Results.MeshDisplacement',
-            'BH.oM.Structure.Results.MeshForce': 'Structure_oM.Results.MeshForce',
-            'BH.oM.Structure.Results.MeshModeShape': 'Structure_oM.Results.MeshModeShape',
-            'BH.oM.Structure.Results.MeshRequiredArea': 'Structure_oM.Results.MeshRequiredArea',
-            'BH.oM.Structure.Results.MeshStress': 'Structure_oM.Results.MeshStress',
-            'BH.oM.Structure.Results.MeshVonMises': 'Structure_oM.Results.MeshVonMises',
-        },
     }

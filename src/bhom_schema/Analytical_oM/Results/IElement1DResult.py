@@ -18,15 +18,4 @@ class IElement1DResult(IObjectIdResult):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Position': {'type': 'double', 'description': 'Position on the element as normalised length, i.e. 0 for start, 1 for end and 0.5 for middle.'}, 'Divisions': {'type': 'int', 'description': 'How many division points along the element was used when extracting this result. This generally means that this many results with the same identifiers and varying Position was extracted.'}},
-        'implementers': {
-            'BH.oM.Structure.Results.BarDeformation': 'Structure_oM.Results.BarDeformation',
-            'BH.oM.Structure.Results.BarDisplacement': 'Structure_oM.Results.BarDisplacement',
-            'BH.oM.Structure.Results.BarForce': 'Structure_oM.Results.BarForce',
-            'BH.oM.Structure.Results.BarModeShape': 'Structure_oM.Results.BarModeShape',
-            'BH.oM.Structure.Results.BarRequiredArea': 'Structure_oM.Results.BarRequiredArea',
-            'BH.oM.Structure.Results.BarStrain': 'Structure_oM.Results.BarStrain',
-            'BH.oM.Structure.Results.BarStress': 'Structure_oM.Results.BarStress',
-            'BH.oM.Structure.Results.CompositeUtilisation': 'Structure_oM.Results.CompositeUtilisation',
-            'BH.oM.Structure.Results.SteelUtilisation': 'Structure_oM.Results.SteelUtilisation',
-        },
     }

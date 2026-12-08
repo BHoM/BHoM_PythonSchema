@@ -22,17 +22,6 @@ class BarResult(SchemaModel, IElement1DResult, IStructuralResult):
         'namespace': 'BH.oM.Structure.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Structure.Results.BarDeformation': 'Structure_oM.Results.BarDeformation',
-            'BH.oM.Structure.Results.BarDisplacement': 'Structure_oM.Results.BarDisplacement',
-            'BH.oM.Structure.Results.BarForce': 'Structure_oM.Results.BarForce',
-            'BH.oM.Structure.Results.BarModeShape': 'Structure_oM.Results.BarModeShape',
-            'BH.oM.Structure.Results.BarRequiredArea': 'Structure_oM.Results.BarRequiredArea',
-            'BH.oM.Structure.Results.BarStrain': 'Structure_oM.Results.BarStrain',
-            'BH.oM.Structure.Results.BarStress': 'Structure_oM.Results.BarStress',
-            'BH.oM.Structure.Results.CompositeUtilisation': 'Structure_oM.Results.CompositeUtilisation',
-            'BH.oM.Structure.Results.SteelUtilisation': 'Structure_oM.Results.SteelUtilisation',
-        },
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')] = Field(description='Id of the bar that this result belongs to. When extracted from an analysis package, the object id will match the format and value used in that particular package.')

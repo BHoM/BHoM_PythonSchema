@@ -18,7 +18,4 @@ class ISingleLogicalCondition(ILogicalCondition):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Condition': {'type': 'BH.oM.Verification.Conditions.ICondition', 'description': 'Nested condition to be wrapped in the ISingleLogicalCondition.'}},
-        'implementers': {
-            'BH.oM.Verification.Conditions.LogicalNotCondition': 'Verification_oM.Conditions.LogicalNotCondition',
-        },
     }

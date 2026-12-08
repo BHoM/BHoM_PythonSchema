@@ -17,8 +17,4 @@ class IDependencyFragment(IFragment):
         'namespace': 'BH.oM.Analytical.Fragments',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Analytical.Fragments.SourcesDependencyFragment': 'Analytical_oM.Fragments.SourcesDependencyFragment',
-            'BH.oM.Analytical.Fragments.TargetsDependencyFragment': 'Analytical_oM.Fragments.TargetsDependencyFragment',
-        },
     }

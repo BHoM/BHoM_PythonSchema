@@ -17,8 +17,4 @@ class IPolyCurve(ICurve):
         'namespace': 'BH.oM.Geometry',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Geometry.BoundaryCurve': 'Geometry_oM.BoundaryCurve',
-            'BH.oM.Geometry.PolyCurve': 'Geometry_oM.PolyCurve',
-        },
     }

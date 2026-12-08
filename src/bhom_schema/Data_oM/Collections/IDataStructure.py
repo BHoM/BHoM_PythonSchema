@@ -16,7 +16,4 @@ class IDataStructure(IObject):
         'namespace': 'BH.oM.Data.Collections',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Data.Collections.DiscretePoint': 'Data_oM.Collections.DiscretePoint',
-        },
     }

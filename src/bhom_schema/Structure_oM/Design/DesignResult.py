@@ -22,7 +22,6 @@ class DesignResult(SchemaModel, IResultItem, IStructuralResult):
         'namespace': 'BH.oM.Structure.Design',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {},
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')] = Field(description='Id of the structure. Unused for many results.')

@@ -17,7 +17,4 @@ class IStratumProperty(IBHoMObject):
         'namespace': 'BH.oM.Ground',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Ground.StratumReference': 'Ground_oM.StratumReference',
-        },
     }

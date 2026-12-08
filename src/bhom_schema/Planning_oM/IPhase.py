@@ -17,7 +17,4 @@ class IPhase(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'StartTime': {'type': 'System.DateTime'}, 'EndTime': {'type': 'System.DateTime'}},
-        'implementers': {
-            'BH.oM.Planning.ConstructionPhase': 'Planning_oM.ConstructionPhase',
-        },
     }

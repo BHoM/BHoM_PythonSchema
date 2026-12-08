@@ -18,8 +18,4 @@ class ILogicalCollectionCondition(ILogicalCondition):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Conditions': {'type': 'System.Collections.Generic.List<BH.oM.Verification.Conditions.ICondition>', 'description': 'A collection of conditions to be evaluated in combination.'}},
-        'implementers': {
-            'BH.oM.Verification.Conditions.LogicalAndCondition': 'Verification_oM.Conditions.LogicalAndCondition',
-            'BH.oM.Verification.Conditions.LogicalOrCondition': 'Verification_oM.Conditions.LogicalOrCondition',
-        },
     }

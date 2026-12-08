@@ -17,8 +17,4 @@ class IRebarIntent(IBHoMObject):
         'namespace': 'BH.oM.Structure.Reinforcement',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.Reinforcement.BarRebarIntent': 'Structure_oM.Reinforcement.BarRebarIntent',
-            'BH.oM.Structure.Reinforcement.PanelRebarIntent': 'Structure_oM.Reinforcement.PanelRebarIntent',
-        },
     }

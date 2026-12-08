@@ -17,7 +17,4 @@ class IVelocityResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.WindSpeedResult': 'Environment_oM.Results.WindSpeedResult',
-        },
     }

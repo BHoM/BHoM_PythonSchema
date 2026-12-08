@@ -21,10 +21,6 @@ class LinkResult(SchemaModel, IStructuralResult):
         'namespace': 'BH.oM.Structure.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Structure.Results.LinkDisplacement': 'Structure_oM.Results.LinkDisplacement',
-            'BH.oM.Structure.Results.LinkForce': 'Structure_oM.Results.LinkForce',
-        },
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')] = Field(description='Id of the general link that this result belongs to. When extracted from an analysis package, the object id will match the format and value used in that particular package.')

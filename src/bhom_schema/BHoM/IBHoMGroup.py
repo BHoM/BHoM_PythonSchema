@@ -16,5 +16,4 @@ class IBHoMGroup(IBHoMObject):
         'namespace': 'BH.oM.Base',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {},
     }

@@ -23,9 +23,6 @@ class MeshElementResult(SchemaModel, ICasedResult, IObjectIdResult, ITimeStepRes
         'namespace': 'BH.oM.Environment.Results.Mesh',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Environment.Results.Illuminance.Lux': 'Environment_oM.Results.Illuminance.Lux',
-        },
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')] = Field(description='ID of the AnalysisGrid that this result belongs to')

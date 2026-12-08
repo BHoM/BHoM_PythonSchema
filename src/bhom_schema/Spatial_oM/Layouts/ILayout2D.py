@@ -17,10 +17,4 @@ class ILayout2D(IBHoMObject):
         'namespace': 'BH.oM.Spatial.Layouts',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Spatial.Layouts.ExplicitLayout': 'Spatial_oM.Layouts.ExplicitLayout',
-            'BH.oM.Spatial.Layouts.LinearLayout': 'Spatial_oM.Layouts.LinearLayout',
-            'BH.oM.Spatial.Layouts.MultiLinearLayout': 'Spatial_oM.Layouts.MultiLinearLayout',
-            'BH.oM.Spatial.Layouts.PerimeterLayout': 'Spatial_oM.Layouts.PerimeterLayout',
-        },
     }

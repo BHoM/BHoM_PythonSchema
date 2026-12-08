@@ -17,15 +17,4 @@ class ITestProperties(IBHoMObject):
         'namespace': 'BH.oM.Ground',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Ground.InSituVaneReferenceProperties': 'Ground_oM.InSituVaneReferenceProperties',
-            'BH.oM.Ground.InSituVaneResultProperties': 'Ground_oM.InSituVaneResultProperties',
-            'BH.oM.Ground.InSituVaneTestProperties': 'Ground_oM.InSituVaneTestProperties',
-            'BH.oM.Ground.SPTReferenceProperties': 'Ground_oM.SPTReferenceProperties',
-            'BH.oM.Ground.SPTResultProperties': 'Ground_oM.SPTResultProperties',
-            'BH.oM.Ground.SPTTestProperties': 'Ground_oM.SPTTestProperties',
-            'BH.oM.Ground.TriaxialReferenceProperties': 'Ground_oM.TriaxialReferenceProperties',
-            'BH.oM.Ground.TriaxialResultProperties': 'Ground_oM.TriaxialResultProperties',
-            'BH.oM.Ground.TriaxialTestProperties': 'Ground_oM.TriaxialTestProperties',
-        },
     }

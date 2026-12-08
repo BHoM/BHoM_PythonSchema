@@ -17,5 +17,4 @@ class IProperty(IObject):
         'namespace': 'BH.oM.Facade',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {},
     }

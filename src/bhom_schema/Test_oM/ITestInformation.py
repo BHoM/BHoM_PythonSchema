@@ -17,8 +17,4 @@ class ITestInformation(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Message': {'type': 'string'}, 'Status': {'type': 'BH.oM.Test.TestStatus'}, 'UTCTime': {'type': 'System.DateTime'}},
-        'implementers': {
-            'BH.oM.Test.Results.EventMessage': 'Test_oM.Results.EventMessage',
-            'BH.oM.Test.Results.TestResult': 'Test_oM.Results.TestResult',
-        },
     }

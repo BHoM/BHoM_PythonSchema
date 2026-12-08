@@ -17,12 +17,4 @@ class IMEPMaterial(IBHoMObject):
         'namespace': 'BH.oM.MEP.System.MaterialFragments',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.MEP.System.MaterialFragments.CableTrayMaterial': 'MEP_oM.System.MaterialFragments.CableTrayMaterial',
-            'BH.oM.MEP.System.MaterialFragments.DuctMaterial': 'MEP_oM.System.MaterialFragments.DuctMaterial',
-            'BH.oM.MEP.System.MaterialFragments.InsulationMaterial': 'MEP_oM.System.MaterialFragments.InsulationMaterial',
-            'BH.oM.MEP.System.MaterialFragments.LiningMaterial': 'MEP_oM.System.MaterialFragments.LiningMaterial',
-            'BH.oM.MEP.System.MaterialFragments.PipeMaterial': 'MEP_oM.System.MaterialFragments.PipeMaterial',
-            'BH.oM.MEP.System.MaterialFragments.WireMaterial': 'MEP_oM.System.MaterialFragments.WireMaterial',
-        },
     }

@@ -17,10 +17,4 @@ class IRepresentationFragment(IFragment):
         'namespace': 'BH.oM.Graphics.Fragments',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Graphics.Fragments.EntityRepresentation': 'Graphics_oM.Fragments.EntityRepresentation',
-            'BH.oM.Graphics.Fragments.GraphRepresentation': 'Graphics_oM.Fragments.GraphRepresentation',
-            'BH.oM.Graphics.Fragments.GroupRepresentation': 'Graphics_oM.Fragments.GroupRepresentation',
-            'BH.oM.Graphics.Fragments.RelationRepresentation': 'Graphics_oM.Fragments.RelationRepresentation',
-        },
     }

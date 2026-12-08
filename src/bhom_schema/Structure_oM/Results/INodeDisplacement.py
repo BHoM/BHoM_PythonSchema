@@ -17,9 +17,4 @@ class INodeDisplacement(IDisplacement):
         'namespace': 'BH.oM.Structure.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.Results.NodeDisplacement': 'Structure_oM.Results.NodeDisplacement',
-            'BH.oM.Structure.Results.NodeModalResults': 'Structure_oM.Results.NodeModalResults',
-            'BH.oM.Structure.Results.NodeModeShape': 'Structure_oM.Results.NodeModeShape',
-        },
     }

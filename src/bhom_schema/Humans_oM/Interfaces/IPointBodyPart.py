@@ -17,13 +17,4 @@ class IPointBodyPart(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'TrackingPoint': {'type': 'BH.oM.Geometry.Point'}},
-        'implementers': {
-            'BH.oM.Humans.BodyParts.Eye': 'Humans_oM.BodyParts.Eye',
-            'BH.oM.Humans.BodyParts.Head': 'Humans_oM.BodyParts.Head',
-            'BH.oM.Humans.BodyParts.LeftHand': 'Humans_oM.BodyParts.LeftHand',
-            'BH.oM.Humans.BodyParts.LeftThumb': 'Humans_oM.BodyParts.LeftThumb',
-            'BH.oM.Humans.BodyParts.PairOfEyes': 'Humans_oM.BodyParts.PairOfEyes',
-            'BH.oM.Humans.BodyParts.RightHand': 'Humans_oM.BodyParts.RightHand',
-            'BH.oM.Humans.BodyParts.RightThumb': 'Humans_oM.BodyParts.RightThumb',
-        },
     }

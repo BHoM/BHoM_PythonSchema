@@ -16,8 +16,4 @@ class IOptimiser(IObject):
         'namespace': 'BH.oM.DeepLearning.Optimisers',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.DeepLearning.Optimisers.Adam': 'DeepLearning_oM.Optimisers.Adam',
-            'BH.oM.DeepLearning.Optimisers.SGD': 'DeepLearning_oM.Optimisers.SGD',
-        },
     }

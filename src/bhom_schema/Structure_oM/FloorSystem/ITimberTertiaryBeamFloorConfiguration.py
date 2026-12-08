@@ -19,7 +19,4 @@ class ITimberTertiaryBeamFloorConfiguration(ITertiaryBeamConfiguration_3[TimberS
         'namespace': 'BH.oM.Structure.FloorSystem',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.FloorSystem.TimberJoistFloor': 'Structure_oM.FloorSystem.TimberJoistFloor',
-        },
     }

@@ -82,22 +82,22 @@ namespace PythonSchemaGeneration
             Func<Type, Type, bool> isCycleRef = CycleDetector.DetectFunction(
                 renderedTypesByModelType.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => (IEnumerable<Type>)kv.Value.References));
 
-            //The interfaces list their implementers, which are exactly the types that are generated
-            HashSet<Type> generated = new HashSet<Type>(renderedTypesByModelType.Where(kv => kv.Value != null).Select(kv => kv.Key));
-
             foreach (Type type in renderedTypesByModelType.Keys.ToList())
             {
                 if (renderedTypesByModelType[type] == null)
                     continue;
 
                 Type self = type;
-                renderedTypesByModelType[type] = emitter.Render(renderedTypesByModelType[type].Model, target => !isCycleRef(self, target), generated);
+                renderedTypesByModelType[type] = emitter.Render(renderedTypesByModelType[type].Model, target => !isCycleRef(self, target));
             }
 
             result.Types = renderedTypesByModelType.Values
                 .Where(rendered => rendered != null)
                 .OrderBy(rendered => rendered.Model.ClrName, StringComparer.Ordinal)
                 .ToList();
+
+            //The registries list the generated classes that JSON can name, so interfaces accept exactly the classes in the package
+            result.RegistryFiles = RegistryWriter.Files(result.Types);
 
             result.CyclicTypes = renderedTypesByModelType.Keys
                 .Count(t => renderedTypesByModelType[t] != null && renderedTypesByModelType[t].References.Any(rendered => rendered != t && isCycleRef(t, rendered)));
@@ -108,7 +108,11 @@ namespace PythonSchemaGeneration
 
             if (options.OutputFolder != null)
             {
-                result.FilesWritten = OutputWriter.Write(options.OutputFolder, result.Types, options.TypeFilter == null, reporter, repoAssemblies);
+                //A run for some types keeps the registry lines of the classes it did not generate
+                if (options.TypeFilter != null)
+                    MergeExistingRegistries(options.OutputFolder, result.RegistryFiles);
+
+                result.FilesWritten = OutputWriter.Write(options.OutputFolder, result.Types, options.TypeFilter == null, reporter, repoAssemblies, result.RegistryFiles);
 
                 //A partial run (--types) does not say what the package is, so it leaves the version file and the other folders alone
                 if (options.TypeFilter == null)
@@ -157,6 +161,20 @@ namespace PythonSchemaGeneration
                     renderedTypesByModelType[type] = null;
                     changed = true;
                 }
+            }
+        }
+
+        /***************************************************/
+
+        [Description("Merges each registry this run built with the registry already in the output folder, keeping the lines of the classes the run did not generate. " +
+            "Run calls it for a run limited by --types, which writes only some classes of a folder.")]
+        private static void MergeExistingRegistries(string packageRoot, Dictionary<string, string> registryFiles)
+        {
+            foreach (string relativePath in registryFiles.Keys.ToList())
+            {
+                string path = Path.Combine(packageRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(path))
+                    registryFiles[relativePath] = RegistryWriter.Merge(File.ReadAllText(path), registryFiles[relativePath]);
             }
         }
 

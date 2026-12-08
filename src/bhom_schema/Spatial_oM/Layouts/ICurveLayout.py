@@ -17,8 +17,4 @@ class ICurveLayout(IBHoMObject):
         'namespace': 'BH.oM.Spatial.Layouts',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Spatial.Layouts.ExplicitCurveLayout': 'Spatial_oM.Layouts.ExplicitCurveLayout',
-            'BH.oM.Spatial.Layouts.OffsetCurveLayout': 'Spatial_oM.Layouts.OffsetCurveLayout',
-        },
     }

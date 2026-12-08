@@ -18,5 +18,4 @@ class IQuantity(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Value': {'type': 'double'}},
-        'implementers': {},
     }

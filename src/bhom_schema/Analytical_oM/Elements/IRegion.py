@@ -20,13 +20,4 @@ class IRegion(IAnalytical, IBHoMObject, IElement2D):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Perimeter': {'type': 'BH.oM.Geometry.ICurve'}},
-        'implementers': {
-            'BH.oM.Architecture.Elements.CeilingTile': 'Architecture_oM.Elements.CeilingTile',
-            'BH.oM.Architecture.Elements.Room': 'Architecture_oM.Elements.Room',
-            'BH.oM.Environment.Elements.Space': 'Environment_oM.Elements.Space',
-            'BH.oM.Environment.Elements.Zone': 'Environment_oM.Elements.Zone',
-            'BH.oM.Structure.Elements.PadFoundation': 'Structure_oM.Elements.PadFoundation',
-            'BH.oM.Structure.Elements.Stem': 'Structure_oM.Elements.Stem',
-            'BH.oM.Structure.Reinforcement.ReinforcementRegion': 'Structure_oM.Reinforcement.ReinforcementRegion',
-        },
     }

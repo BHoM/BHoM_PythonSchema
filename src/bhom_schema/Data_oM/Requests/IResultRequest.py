@@ -17,11 +17,4 @@ class IResultRequest(IRequest):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'ObjectIds': {'type': 'System.Collections.Generic.List<object>'}, 'Cases': {'type': 'System.Collections.Generic.List<object>'}},
-        'implementers': {
-            'BH.oM.Structure.Requests.BarResultRequest': 'Structure_oM.Requests.BarResultRequest',
-            'BH.oM.Structure.Requests.GlobalResultRequest': 'Structure_oM.Requests.GlobalResultRequest',
-            'BH.oM.Structure.Requests.LinkResultRequest': 'Structure_oM.Requests.LinkResultRequest',
-            'BH.oM.Structure.Requests.MeshResultRequest': 'Structure_oM.Requests.MeshResultRequest',
-            'BH.oM.Structure.Requests.NodeResultRequest': 'Structure_oM.Requests.NodeResultRequest',
-        },
     }

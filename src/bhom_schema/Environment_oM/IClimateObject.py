@@ -16,9 +16,4 @@ class IClimateObject(IEnvironmentObject):
         'namespace': 'BH.oM.Environment',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Climate.Location': 'Environment_oM.Climate.Location',
-            'BH.oM.Environment.Climate.Sun': 'Environment_oM.Climate.Sun',
-            'BH.oM.Environment.Climate.Time': 'Environment_oM.Climate.Time',
-        },
     }

@@ -17,10 +17,4 @@ class IBoundary(ICurve):
         'namespace': 'BH.oM.Geometry',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Geometry.BoundaryCurve': 'Geometry_oM.BoundaryCurve',
-            'BH.oM.Geometry.Circle': 'Geometry_oM.Circle',
-            'BH.oM.Geometry.Ellipse': 'Geometry_oM.Ellipse',
-            'BH.oM.Geometry.Polygon': 'Geometry_oM.Polygon',
-        },
     }

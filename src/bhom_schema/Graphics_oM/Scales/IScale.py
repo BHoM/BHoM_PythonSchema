@@ -18,8 +18,4 @@ class IScale(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Name': {'type': 'string'}},
-        'implementers': {
-            'BH.oM.Graphics.Scales.ScaleLinear': 'Graphics_oM.Scales.ScaleLinear',
-            'BH.oM.Graphics.Scales.ScaleOrdinal': 'Graphics_oM.Scales.ScaleOrdinal',
-        },
     }

@@ -19,9 +19,4 @@ class ISteelFrameConfiguration(ISecondaryBeamConfiguration_2[ISteelSection, ISte
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'IntumescentPaintThicknessPrimary': {'type': 'double', 'description': 'Thickness of intumescent paint covering exposed primary beam steelwork. Allowance used for when computing takeoffs of the configuration.'}, 'IntumescentPaintThicknessSecondary': {'type': 'double', 'description': 'Thickness of intumescent paint covering exposed secondary beam steelwork. Allowance used for when computing takeoffs of the configuration.'}, 'IntumescentPaintMaterial': {'type': 'BH.oM.Physical.Materials.Material', 'description': 'Material of the intumescent paint. Used when computing material takeoffs of the configuration.'}},
-        'implementers': {
-            'BH.oM.Structure.FloorSystem.CompositeSteelInfillBeams': 'Structure_oM.FloorSystem.CompositeSteelInfillBeams',
-            'BH.oM.Structure.FloorSystem.FloorConfigurations.HybridTimberOnSteel': 'Structure_oM.FloorSystem.FloorConfigurations.HybridTimberOnSteel',
-            'BH.oM.Structure.FloorSystem.SteelInfillBeams': 'Structure_oM.FloorSystem.SteelInfillBeams',
-        },
     }

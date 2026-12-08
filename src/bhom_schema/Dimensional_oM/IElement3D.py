@@ -17,5 +17,4 @@ class IElement3D(IElement):
         'namespace': 'BH.oM.Dimensional',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {},
     }

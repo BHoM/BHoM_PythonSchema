@@ -18,12 +18,4 @@ class IGeometricalSection(ISectionProperty):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'SectionProfile': {'type': 'BH.oM.Spatial.ShapeProfiles.IProfile', 'description': 'Profile of the section, containing dimensions and section geometry.'}},
-        'implementers': {
-            'BH.oM.Structure.SectionProperties.AluminiumSection': 'Structure_oM.SectionProperties.AluminiumSection',
-            'BH.oM.Structure.SectionProperties.CellularSection': 'Structure_oM.SectionProperties.CellularSection',
-            'BH.oM.Structure.SectionProperties.ConcreteSection': 'Structure_oM.SectionProperties.ConcreteSection',
-            'BH.oM.Structure.SectionProperties.GenericSection': 'Structure_oM.SectionProperties.GenericSection',
-            'BH.oM.Structure.SectionProperties.SteelSection': 'Structure_oM.SectionProperties.SteelSection',
-            'BH.oM.Structure.SectionProperties.TimberSection': 'Structure_oM.SectionProperties.TimberSection',
-        },
     }

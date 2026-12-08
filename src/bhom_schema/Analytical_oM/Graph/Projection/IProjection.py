@@ -17,9 +17,4 @@ class IProjection(IBHoMObject):
         'namespace': 'BH.oM.Analytical.Graph.Projection',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Analytical.Graph.Projection.GeometricProjection': 'Analytical_oM.Graph.Projection.GeometricProjection',
-            'BH.oM.Analytical.Graph.Projection.GraphicalProjection': 'Analytical_oM.Graph.Projection.GraphicalProjection',
-            'BH.oM.Analytical.Graph.Projection.SpatialProjection': 'Analytical_oM.Graph.Projection.SpatialProjection',
-        },
     }

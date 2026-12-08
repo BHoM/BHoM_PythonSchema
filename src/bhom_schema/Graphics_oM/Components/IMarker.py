@@ -17,7 +17,4 @@ class IMarker(IBHoMObject):
         'namespace': 'BH.oM.Graphics.Components',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Graphics.Components.BasicArrowMarker': 'Graphics_oM.Components.BasicArrowMarker',
-        },
     }

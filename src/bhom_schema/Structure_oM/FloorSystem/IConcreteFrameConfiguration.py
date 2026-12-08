@@ -19,11 +19,4 @@ class IConcreteFrameConfiguration(IConcretePrimaryBeamConfiguration, ISecondaryB
         'namespace': 'BH.oM.Structure.FloorSystem',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.FloorSystem.FloorConfigurations.HybridTimberOnConcrete': 'Structure_oM.FloorSystem.FloorConfigurations.HybridTimberOnConcrete',
-            'BH.oM.Structure.FloorSystem.InSituConcreteFrame': 'Structure_oM.FloorSystem.InSituConcreteFrame',
-            'BH.oM.Structure.FloorSystem.PrecastConcreteFrameBiscuit': 'Structure_oM.FloorSystem.PrecastConcreteFrameBiscuit',
-            'BH.oM.Structure.FloorSystem.PrecastConcreteFrameHollow': 'Structure_oM.FloorSystem.PrecastConcreteFrameHollow',
-            'BH.oM.Structure.FloorSystem.PrecastConcreteFrameRibbed': 'Structure_oM.FloorSystem.PrecastConcreteFrameRibbed',
-        },
     }

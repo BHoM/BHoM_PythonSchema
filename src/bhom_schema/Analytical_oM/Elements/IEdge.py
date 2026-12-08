@@ -19,9 +19,4 @@ class IEdge(IAnalytical, IBHoMObject, IElement1D):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Curve': {'type': 'BH.oM.Geometry.ICurve'}},
-        'implementers': {
-            'BH.oM.Environment.Elements.Edge': 'Environment_oM.Elements.Edge',
-            'BH.oM.Facade.Elements.FrameEdge': 'Facade_oM.Elements.FrameEdge',
-            'BH.oM.Structure.Elements.Edge': 'Structure_oM.Elements.Edge',
-        },
     }

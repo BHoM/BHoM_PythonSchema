@@ -17,11 +17,4 @@ class IConditionReportingConfig(IObject):
         'namespace': 'BH.oM.Verification.Reporting',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Verification.Reporting.FormulaConditionReportingConfig': 'Verification_oM.Reporting.FormulaConditionReportingConfig',
-            'BH.oM.Verification.Reporting.LogicalCollectionConditionReportingConfig': 'Verification_oM.Reporting.LogicalCollectionConditionReportingConfig',
-            'BH.oM.Verification.Reporting.NumberConditionReportingConfig': 'Verification_oM.Reporting.NumberConditionReportingConfig',
-            'BH.oM.Verification.Reporting.SingleLogicalConditionReportingConfig': 'Verification_oM.Reporting.SingleLogicalConditionReportingConfig',
-            'BH.oM.Verification.Reporting.ValueConditionReportingConfig': 'Verification_oM.Reporting.ValueConditionReportingConfig',
-        },
     }

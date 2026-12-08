@@ -160,28 +160,37 @@ What the warnings cover today, for all of BHoM/BHoM:
 everything else. Today nothing in BHoM/BHoM is skipped. A second safety net does the same after generation: a generated module that fails to
 import is deleted with the modules that import it, and listed. Hand-written files are never deleted.
 
-### 4.5 Why interfaces list their implementers
+### 4.5 How interfaces find their implementers
 
-A generated interface such as [IBHoMObject.py](../src/bhom_schema/BHoM/IBHoMObject.py) carries a long `implementers` list: 528 entries, each a
-C# class name and the Python file it is in. The list is what lets Python load an interface-typed property from JSON. `_t` names the class,
-the list says which file it is in, and only that one class is imported. In C#, the serialiser finds the type by name in the loaded
-assemblies. Python has nothing to search until a module is imported, and importing all 1,201 modules takes about 11 s.
+To load an interface-typed property from JSON, Python must know which classes implement the interface, and in which file each one is. `_t`
+names the class, and only that one file is imported. In C#, the serialiser finds the type by name in the loaded assemblies. Python has
+nothing to search until a module is imported, and importing all 1,201 modules takes about 11 s.
 
-It is the same rule BHoM_JSONSchema follows: an interface schema lists every implementer as the allowed values of `_t`. That is why
-`IObject.json` is 646 KB. We weighed five options:
+The generator writes this information as text. Each assembly folder gets a `_registry.py` with one line per class: its C# name (the `_t`
+value), its file, and the interfaces and abstract classes it implements. For example, from
+[Geometry_oM/_registry.py](../src/bhom_schema/Geometry_oM/_registry.py):
+
+```python
+'BH.oM.Geometry.Line': ('Geometry_oM.Line', ('BH.oM.Base.IObject', 'BH.oM.Dimensional.IElement', 'BH.oM.Dimensional.IElement1D', 'BH.oM.Geometry.ICurve', 'BH.oM.Geometry.IGeometry')),
+```
+
+An interface therefore accepts the same classes as in BHoM_JSONSchema, where each interface schema lists its implementers as the allowed
+values of `_t`. That is why `IObject.json` is 646 KB.
+
+We weighed six options:
 - a union type of all implementers;
 - an `isinstance` check only;
 - a registry filled as classes are imported;
 - importing the whole package;
-- lists written by the generator.
+- a list of implementers written into each interface (the first design);
+- one generated registry per folder (now).
 
-Only the last met every requirement: loading JSON, importing only what is used, no import cycles, the same result whatever was imported
-before, and the same `_t` values as BHoM_JSONSchema. Its cost is size and noisy diffs, because adding a class changes every interface above
-it. We recommend moving the same information into **one generated registry**, one line per class, as a follow-up. Nothing changes for users,
-and the interface files become as short as their C# originals.
+Only the last two met every requirement: loading JSON, importing only what is used, no import cycles, the same result whatever was imported
+before, and the same `_t` values as BHoM_JSONSchema. We first wrote the lists into the interfaces. `IBHoMObject.py` then carried 528 entries,
+and adding one class changed every interface above it. Since 2026-12-07 the registries hold the same information once per class, and
+`IBHoMObject.py` is 20 lines. A check over all 189 interfaces confirmed that each one accepts exactly the same classes as before.
 
-The options, their pros and cons, and the recommended follow-up are in
-[Interface-Implementers.md](Interface-Implementers.md).
+The options, their pros and cons, and how the registry works are in [Interface-Implementers.md](Interface-Implementers.md).
 
 ## 5. How Databricks users use it
 

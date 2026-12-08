@@ -23,9 +23,6 @@ class BaseComparisonConfig(SchemaModel, IObject):
         'namespace': 'BH.oM.Base',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Base.ComparisonConfig': 'BHoM.ComparisonConfig',
-        },
     }
 
     PropertyExceptions: list[str] = Field(default_factory=list, description='Names of properties you want to disregard in defining the uniqueness of an object. You can specify the property name or the Full Name. Supports * wildcard.\nExamples of valid values: `BHoM_Guid`, `StartNode`, `Bar.StartNode.Position.X`, `Bar.*.Position.Y`. See the wiki for more details.')

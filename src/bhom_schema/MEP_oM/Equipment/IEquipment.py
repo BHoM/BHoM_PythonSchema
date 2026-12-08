@@ -16,10 +16,4 @@ class IEquipment(IBHoMObject):
         'namespace': 'BH.oM.MEP.Equipment',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.MEP.Equipment.AirHandlingUnit': 'MEP_oM.Equipment.AirHandlingUnit',
-            'BH.oM.MEP.Equipment.ElectricalEquipment': 'MEP_oM.Equipment.ElectricalEquipment',
-            'BH.oM.MEP.Equipment.FanCoilUnit': 'MEP_oM.Equipment.FanCoilUnit',
-            'BH.oM.MEP.Equipment.MechanicalEquipment': 'MEP_oM.Equipment.MechanicalEquipment',
-        },
     }

@@ -17,7 +17,4 @@ class IExtraction(IObject):
         'namespace': 'BH.oM.Verification.Extraction',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Verification.Extraction.ConditionBasedFilter': 'Verification_oM.Extraction.ConditionBasedFilter',
-        },
     }

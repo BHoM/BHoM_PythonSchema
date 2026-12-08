@@ -17,8 +17,4 @@ class IRatioResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.HumidityRatioResult': 'Environment_oM.Results.HumidityRatioResult',
-            'BH.oM.Environment.Results.RelativeHumidityResult': 'Environment_oM.Results.RelativeHumidityResult',
-        },
     }

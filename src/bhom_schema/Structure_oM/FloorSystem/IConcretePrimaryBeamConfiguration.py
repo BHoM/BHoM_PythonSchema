@@ -19,16 +19,4 @@ class IConcretePrimaryBeamConfiguration(IPrimaryBeamConfiguration_1[ConcreteSect
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'BeamReinforcement': {'type': 'BH.oM.Structure.FloorSystem.IBeamReinforcement', 'description': 'Reinforcement applied to the beams. Can be left null if more detailed reinforcement is applied to the ConcreteSections of the beams.'}},
-        'implementers': {
-            'BH.oM.Structure.FloorSystem.FloorConfigurations.HybridTimberOnConcrete': 'Structure_oM.FloorSystem.FloorConfigurations.HybridTimberOnConcrete',
-            'BH.oM.Structure.FloorSystem.FloorConfigurations.HybridTimberOnConcreteAndTimber': 'Structure_oM.FloorSystem.FloorConfigurations.HybridTimberOnConcreteAndTimber',
-            'BH.oM.Structure.FloorSystem.InSituConcreteFrame': 'Structure_oM.FloorSystem.InSituConcreteFrame',
-            'BH.oM.Structure.FloorSystem.OneWayBiscuitSlab': 'Structure_oM.FloorSystem.OneWayBiscuitSlab',
-            'BH.oM.Structure.FloorSystem.OneWayHollowcoreSlab': 'Structure_oM.FloorSystem.OneWayHollowcoreSlab',
-            'BH.oM.Structure.FloorSystem.OneWayRCFlatSlab': 'Structure_oM.FloorSystem.OneWayRCFlatSlab',
-            'BH.oM.Structure.FloorSystem.OneWayRCRibbedSlab': 'Structure_oM.FloorSystem.OneWayRCRibbedSlab',
-            'BH.oM.Structure.FloorSystem.PrecastConcreteFrameBiscuit': 'Structure_oM.FloorSystem.PrecastConcreteFrameBiscuit',
-            'BH.oM.Structure.FloorSystem.PrecastConcreteFrameHollow': 'Structure_oM.FloorSystem.PrecastConcreteFrameHollow',
-            'BH.oM.Structure.FloorSystem.PrecastConcreteFrameRibbed': 'Structure_oM.FloorSystem.PrecastConcreteFrameRibbed',
-        },
     }

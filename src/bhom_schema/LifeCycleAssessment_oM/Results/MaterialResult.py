@@ -21,26 +21,6 @@ class MaterialResult(SchemaModel, IEnvironmentalResult):
         'namespace': 'BH.oM.LifeCycleAssessment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.LifeCycleAssessment.Results.AbioticDepletionFossilResourcesMaterialResult': 'LifeCycleAssessment_oM.Results.AbioticDepletionFossilResourcesMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.AbioticDepletionMineralsAndMetalsMaterialResult': 'LifeCycleAssessment_oM.Results.AbioticDepletionMineralsAndMetalsMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.AcidificationMaterialResult': 'LifeCycleAssessment_oM.Results.AcidificationMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.ClimateChangeBiogenicMaterialResult': 'LifeCycleAssessment_oM.Results.ClimateChangeBiogenicMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.ClimateChangeFossilMaterialResult': 'LifeCycleAssessment_oM.Results.ClimateChangeFossilMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.ClimateChangeLandUseMaterialResult': 'LifeCycleAssessment_oM.Results.ClimateChangeLandUseMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.ClimateChangeTotalMaterialResult': 'LifeCycleAssessment_oM.Results.ClimateChangeTotalMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.ClimateChangeTotalNoBiogenicMaterialResult': 'LifeCycleAssessment_oM.Results.ClimateChangeTotalNoBiogenicMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.EutrophicationAquaticFreshwaterMaterialResult': 'LifeCycleAssessment_oM.Results.EutrophicationAquaticFreshwaterMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.EutrophicationAquaticMarineMaterialResult': 'LifeCycleAssessment_oM.Results.EutrophicationAquaticMarineMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.EutrophicationCMLMaterialResult': 'LifeCycleAssessment_oM.Results.EutrophicationCMLMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.EutrophicationTRACIMaterialResult': 'LifeCycleAssessment_oM.Results.EutrophicationTRACIMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.EutrophicationTerrestrialMaterialResult': 'LifeCycleAssessment_oM.Results.EutrophicationTerrestrialMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.OzoneDepletionMaterialResult': 'LifeCycleAssessment_oM.Results.OzoneDepletionMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.PhotochemicalOzoneCreationCMLMaterialResult': 'LifeCycleAssessment_oM.Results.PhotochemicalOzoneCreationCMLMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.PhotochemicalOzoneCreationMaterialResult': 'LifeCycleAssessment_oM.Results.PhotochemicalOzoneCreationMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.PhotochemicalOzoneCreationTRACIMaterialResult': 'LifeCycleAssessment_oM.Results.PhotochemicalOzoneCreationTRACIMaterialResult',
-            'BH.oM.LifeCycleAssessment.Results.WaterDeprivationMaterialResult': 'LifeCycleAssessment_oM.Results.WaterDeprivationMaterialResult',
-        },
     }
 
     MaterialName: str = Field(description='Name of the physical material evaluated.')

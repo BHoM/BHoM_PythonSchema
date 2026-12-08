@@ -16,8 +16,4 @@ class IHollowCoreOpeningProfiles(IBHoMObject):
         'namespace': 'BH.oM.Structure.SurfaceProperties',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.SurfaceProperties.CircularHollowCoreOpeningProfiles': 'Structure_oM.SurfaceProperties.CircularHollowCoreOpeningProfiles',
-            'BH.oM.Structure.SurfaceProperties.ElongatedCircularHollowCoreOpeningProfiles': 'Structure_oM.SurfaceProperties.ElongatedCircularHollowCoreOpeningProfiles',
-        },
     }

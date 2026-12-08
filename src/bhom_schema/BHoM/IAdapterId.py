@@ -17,7 +17,4 @@ class IAdapterId(IFragment):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Id': {'type': 'object', 'description': 'Identifier of the object in the external software.'}},
-        'implementers': {
-            'BH.oM.Test.Adapter.TestAdapterId': 'Test_oM.Adapter.TestAdapterId',
-        },
     }

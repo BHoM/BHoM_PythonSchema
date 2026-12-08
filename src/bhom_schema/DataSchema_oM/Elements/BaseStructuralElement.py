@@ -23,13 +23,6 @@ class BaseStructuralElement(BHoMObject, ABC):
         'namespace': 'BH.oM.DataSchema.Elements',
         'repo': 'BHoM/DataSchema_Toolkit',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.DataSchema.Elements.Beam': 'DataSchema_oM.Elements.Beam',
-            'BH.oM.DataSchema.Elements.Column': 'DataSchema_oM.Elements.Column',
-            'BH.oM.DataSchema.Elements.PileFoundation': 'DataSchema_oM.Elements.PileFoundation',
-            'BH.oM.DataSchema.Elements.Roof': 'DataSchema_oM.Elements.Roof',
-            'BH.oM.DataSchema.Elements.Slab': 'DataSchema_oM.Elements.Slab',
-        },
     }
 
     IsRefurbished: Annotated[bool | None, DisplayText('Refurbishment')] = Field(default=None, description='True when the building retains existing structure (refurbishment or retrofit) rather than being wholly new-build; false when no existing structure is retained. Derivation: Current code: true when more than 10% of all elements have a Phase Demolished value other than none. Edge cases: Retained frames with no modelled demolition currently read as false; 63NBS is the only true value in the dataset. Same value on every subclass for now. Aliases: retrofit, refurb, existing building reuse, retained structure.')

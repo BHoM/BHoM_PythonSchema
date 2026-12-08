@@ -17,7 +17,4 @@ class IValueSource(IObject):
         'namespace': 'BH.oM.Verification.Conditions',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Verification.Conditions.PropertyValueSource': 'Verification_oM.Conditions.PropertyValueSource',
-        },
     }

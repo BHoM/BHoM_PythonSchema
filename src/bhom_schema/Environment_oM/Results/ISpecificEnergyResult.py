@@ -17,7 +17,4 @@ class ISpecificEnergyResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.EnthalpyResult': 'Environment_oM.Results.EnthalpyResult',
-        },
     }

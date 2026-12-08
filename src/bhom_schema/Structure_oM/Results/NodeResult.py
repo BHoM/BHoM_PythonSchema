@@ -23,15 +23,6 @@ class NodeResult(SchemaModel, IObjectResult, IStructuralResult):
         'namespace': 'BH.oM.Structure.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Structure.Results.NodeAcceleration': 'Structure_oM.Results.NodeAcceleration',
-            'BH.oM.Structure.Results.NodeDisplacement': 'Structure_oM.Results.NodeDisplacement',
-            'BH.oM.Structure.Results.NodeModalMass': 'Structure_oM.Results.NodeModalMass',
-            'BH.oM.Structure.Results.NodeModalResults': 'Structure_oM.Results.NodeModalResults',
-            'BH.oM.Structure.Results.NodeModeShape': 'Structure_oM.Results.NodeModeShape',
-            'BH.oM.Structure.Results.NodeReaction': 'Structure_oM.Results.NodeReaction',
-            'BH.oM.Structure.Results.NodeVelocity': 'Structure_oM.Results.NodeVelocity',
-        },
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')] = Field(description='Id of the node that this result belongs to. When extracted from an analysis package, the object id will match the format and value used in that particular package.')

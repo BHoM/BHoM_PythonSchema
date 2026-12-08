@@ -18,8 +18,4 @@ class IBarDisplacement(IDisplacement):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Position': {'type': 'double'}},
-        'implementers': {
-            'BH.oM.Structure.Results.BarDisplacement': 'Structure_oM.Results.BarDisplacement',
-            'BH.oM.Structure.Results.BarModeShape': 'Structure_oM.Results.BarModeShape',
-        },
     }

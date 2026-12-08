@@ -17,7 +17,4 @@ class IProjectionFragment(IFragment):
         'namespace': 'BH.oM.Analytical.Fragments',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Analytical.Fragments.ProjectionFragment': 'Analytical_oM.Fragments.ProjectionFragment',
-        },
     }

@@ -18,11 +18,4 @@ class ITimber(IOrthotropic):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'DensityCharacteristic': {'type': 'double', 'description': 'Characteristic Density. Used to calculate other mechanical properties (not mass). Called ρk in Eurocode.'}},
-        'implementers': {
-            'BH.oM.Structure.MaterialFragments.Glulam': 'Structure_oM.MaterialFragments.Glulam',
-            'BH.oM.Structure.MaterialFragments.LaminatedVeneerLumberCrossbands': 'Structure_oM.MaterialFragments.LaminatedVeneerLumberCrossbands',
-            'BH.oM.Structure.MaterialFragments.LaminatedVeneerLumberParallel': 'Structure_oM.MaterialFragments.LaminatedVeneerLumberParallel',
-            'BH.oM.Structure.MaterialFragments.SawnTimber': 'Structure_oM.MaterialFragments.SawnTimber',
-            'BH.oM.Structure.MaterialFragments.Timber': 'Structure_oM.MaterialFragments.Timber',
-        },
     }

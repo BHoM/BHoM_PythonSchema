@@ -18,7 +18,4 @@ class ISurface(IAnalytical, IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Extents': {'type': 'BH.oM.Geometry.ISurface'}},
-        'implementers': {
-            'BH.oM.Structure.Elements.Surface': 'Structure_oM.Elements.Surface',
-        },
     }

@@ -16,7 +16,4 @@ class IConstruction(IBHoMObject):
         'namespace': 'BH.oM.Physical.Constructions',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Physical.Constructions.Construction': 'Physical_oM.Constructions.Construction',
-        },
     }

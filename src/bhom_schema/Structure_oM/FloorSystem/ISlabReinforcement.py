@@ -17,8 +17,4 @@ class ISlabReinforcement(IObject):
         'namespace': 'BH.oM.Structure.FloorSystem',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.FloorSystem.EstimateSlabReinforcement': 'Structure_oM.FloorSystem.EstimateSlabReinforcement',
-            'BH.oM.Structure.FloorSystem.LayoutSlabReinforcement': 'Structure_oM.FloorSystem.LayoutSlabReinforcement',
-        },
     }

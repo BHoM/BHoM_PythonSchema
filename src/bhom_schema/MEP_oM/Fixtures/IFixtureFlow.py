@@ -17,7 +17,4 @@ class IFixtureFlow(IBHoMObject):
         'namespace': 'BH.oM.MEP.Fixtures',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.MEP.Fixtures.PlumbingFixtureFlow': 'MEP_oM.Fixtures.PlumbingFixtureFlow',
-        },
     }

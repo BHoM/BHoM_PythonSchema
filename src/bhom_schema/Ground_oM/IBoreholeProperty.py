@@ -17,9 +17,4 @@ class IBoreholeProperty(IBHoMObject):
         'namespace': 'BH.oM.Ground',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Ground.BoreholeReference': 'Ground_oM.BoreholeReference',
-            'BH.oM.Ground.Location': 'Ground_oM.Location',
-            'BH.oM.Ground.Methodology': 'Ground_oM.Methodology',
-        },
     }

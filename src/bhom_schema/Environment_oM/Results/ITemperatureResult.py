@@ -17,13 +17,4 @@ class ITemperatureResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.DewPointTemperatureResult': 'Environment_oM.Results.DewPointTemperatureResult',
-            'BH.oM.Environment.Results.DryBulbTemperatureResult': 'Environment_oM.Results.DryBulbTemperatureResult',
-            'BH.oM.Environment.Results.MeanRadiantTemperatureResult': 'Environment_oM.Results.MeanRadiantTemperatureResult',
-            'BH.oM.Environment.Results.SkyTemperatureResult': 'Environment_oM.Results.SkyTemperatureResult',
-            'BH.oM.Environment.Results.SurfaceTemperatureResult': 'Environment_oM.Results.SurfaceTemperatureResult',
-            'BH.oM.Environment.Results.UniversalThermalClimateIndexResult': 'Environment_oM.Results.UniversalThermalClimateIndexResult',
-            'BH.oM.Environment.Results.WetBulbTemperatureResult': 'Environment_oM.Results.WetBulbTemperatureResult',
-        },
     }

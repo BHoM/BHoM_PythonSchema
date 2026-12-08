@@ -17,7 +17,4 @@ class IBeamReinforcement(IObject):
         'namespace': 'BH.oM.Structure.FloorSystem',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.FloorSystem.EstimateBeamReinforcement': 'Structure_oM.FloorSystem.EstimateBeamReinforcement',
-        },
     }

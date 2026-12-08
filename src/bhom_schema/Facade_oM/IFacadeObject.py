@@ -16,9 +16,4 @@ class IFacadeObject(IBHoMObject):
         'namespace': 'BH.oM.Facade',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Facade.Elements.CurtainWall': 'Facade_oM.Elements.CurtainWall',
-            'BH.oM.Facade.Elements.Opening': 'Facade_oM.Elements.Opening',
-            'BH.oM.Facade.Elements.Panel': 'Facade_oM.Elements.Panel',
-        },
     }

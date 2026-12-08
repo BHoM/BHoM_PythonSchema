@@ -16,13 +16,4 @@ class IPart(IBHoMObject):
         'namespace': 'BH.oM.MEP.Equipment.Parts',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.MEP.Equipment.Parts.AirHandlingUnitBase': 'MEP_oM.Equipment.Parts.AirHandlingUnitBase',
-            'BH.oM.MEP.Equipment.Parts.CoolingCoil': 'MEP_oM.Equipment.Parts.CoolingCoil',
-            'BH.oM.MEP.Equipment.Parts.ElectricalConnector': 'MEP_oM.Equipment.Parts.ElectricalConnector',
-            'BH.oM.MEP.Equipment.Parts.EnergyWheel': 'MEP_oM.Equipment.Parts.EnergyWheel',
-            'BH.oM.MEP.Equipment.Parts.Fan': 'MEP_oM.Equipment.Parts.Fan',
-            'BH.oM.MEP.Equipment.Parts.Filter': 'MEP_oM.Equipment.Parts.Filter',
-            'BH.oM.MEP.Equipment.Parts.HeatingCoil': 'MEP_oM.Equipment.Parts.HeatingCoil',
-        },
     }

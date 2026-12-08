@@ -18,8 +18,4 @@ class IBarReinforcement(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Diameter': {'type': 'double', 'description': 'Diameter of a single rebar.'}, 'Material': {'type': 'BH.oM.Structure.MaterialFragments.IMaterialFragment'}, 'StartLocation': {'type': 'double', 'description': 'Normalised length (0 means start, 1 means end) along the element where the rebars start.'}, 'EndLocation': {'type': 'double', 'description': 'Normalised length (0 means start, 1 means end) along the element where the rebars ends.'}},
-        'implementers': {
-            'BH.oM.Structure.Reinforcement.LongitudinalReinforcement': 'Structure_oM.Reinforcement.LongitudinalReinforcement',
-            'BH.oM.Structure.Reinforcement.TransverseReinforcement': 'Structure_oM.Reinforcement.TransverseReinforcement',
-        },
     }

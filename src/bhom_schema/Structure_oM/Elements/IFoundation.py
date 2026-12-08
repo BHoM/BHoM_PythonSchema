@@ -17,9 +17,4 @@ class IFoundation(IBHoMObject):
         'namespace': 'BH.oM.Structure.Elements',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.Elements.PadFoundation': 'Structure_oM.Elements.PadFoundation',
-            'BH.oM.Structure.Elements.Pile': 'Structure_oM.Elements.Pile',
-            'BH.oM.Structure.Elements.PileFoundation': 'Structure_oM.Elements.PileFoundation',
-        },
     }

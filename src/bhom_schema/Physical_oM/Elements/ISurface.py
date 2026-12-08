@@ -19,9 +19,4 @@ class ISurface(IElement2D, IElementM, IPhysical):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Location': {'type': 'BH.oM.Geometry.ISurface'}, 'Construction': {'type': 'BH.oM.Physical.Constructions.IConstruction'}, 'Openings': {'type': 'System.Collections.Generic.List<BH.oM.Physical.Elements.IOpening>'}, 'Offset': {'type': 'BH.oM.Physical.Elements.Offset'}},
-        'implementers': {
-            'BH.oM.Physical.Elements.Floor': 'Physical_oM.Elements.Floor',
-            'BH.oM.Physical.Elements.Roof': 'Physical_oM.Elements.Roof',
-            'BH.oM.Physical.Elements.Wall': 'Physical_oM.Elements.Wall',
-        },
     }

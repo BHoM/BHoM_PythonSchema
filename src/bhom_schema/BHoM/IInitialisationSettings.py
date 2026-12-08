@@ -18,5 +18,4 @@ class IInitialisationSettings(IImmutable):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'InitialisationMethod': {'type': 'string', 'description': "Method used to intialise the toolkit. It has to be written has follows: '<Full namespace>.<Declaring type>.<Method name>'"}, 'InitialisationAssembly': {'type': 'string', 'description': 'Name of the method containing teh initialisation assembly. Only provide the name of the assembly itself, no file path or extension.'}},
-        'implementers': {},
     }

@@ -18,18 +18,4 @@ class IDensityProvider(IMaterialProperties):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Density': {'type': 'double'}},
-        'implementers': {
-            'BH.oM.Environment.MaterialFragments.GasMaterial': 'Environment_oM.MaterialFragments.GasMaterial',
-            'BH.oM.Environment.MaterialFragments.SolidMaterial': 'Environment_oM.MaterialFragments.SolidMaterial',
-            'BH.oM.Structure.MaterialFragments.Aluminium': 'Structure_oM.MaterialFragments.Aluminium',
-            'BH.oM.Structure.MaterialFragments.Concrete': 'Structure_oM.MaterialFragments.Concrete',
-            'BH.oM.Structure.MaterialFragments.GenericIsotropicMaterial': 'Structure_oM.MaterialFragments.GenericIsotropicMaterial',
-            'BH.oM.Structure.MaterialFragments.GenericOrthotropicMaterial': 'Structure_oM.MaterialFragments.GenericOrthotropicMaterial',
-            'BH.oM.Structure.MaterialFragments.Glulam': 'Structure_oM.MaterialFragments.Glulam',
-            'BH.oM.Structure.MaterialFragments.LaminatedVeneerLumberCrossbands': 'Structure_oM.MaterialFragments.LaminatedVeneerLumberCrossbands',
-            'BH.oM.Structure.MaterialFragments.LaminatedVeneerLumberParallel': 'Structure_oM.MaterialFragments.LaminatedVeneerLumberParallel',
-            'BH.oM.Structure.MaterialFragments.SawnTimber': 'Structure_oM.MaterialFragments.SawnTimber',
-            'BH.oM.Structure.MaterialFragments.Steel': 'Structure_oM.MaterialFragments.Steel',
-            'BH.oM.Structure.MaterialFragments.Timber': 'Structure_oM.MaterialFragments.Timber',
-        },
     }

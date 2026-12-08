@@ -183,8 +183,9 @@ adapter file, so replacing a reference later is a one-file change.
 - File per type: `bhom_schema/<Assembly>/<namespace path>/<Type>.py`, class names unchanged except where unavoidable
   (`Output_1`).
 - Concrete classes: Pydantic models inheriting from the support base class and from their interfaces.
-- Interfaces: plain `ABC` marker classes. Abstract classes: model + `ABC`. Their `__bhom__` marker lists the generated classes that implement them
-  (`implementers`: C# name to module path), which are the `_t` values a field of that type accepts.
+- Interfaces: plain `ABC` marker classes. Abstract classes: model + `ABC`. The generated classes that implement them, which are the `_t` values a
+  field of that type accepts, are found in the `_registry.py` of each assembly folder: one line per concrete class, with its module path and the
+  interfaces and abstract classes it implements.
 - Fields typed with an interface or abstract class are written `Polymorphic[X]`; base classes stay plain.
 - Enums: `BHoMEnum` subclasses (`BHoMFlags` for [Flags] enums), written and read by member name; `None` member emitted as `None_` with the real name kept
   in the metadata. Delegate fields are left out of the JSON Schema (`SkipJsonSchema`).
