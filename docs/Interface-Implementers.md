@@ -10,7 +10,8 @@
 - **Since 2026-12-07 the package uses option F instead:** one generated `_registry.py` per assembly folder, with one line per class. The
   interface files are back to a few lines. Users see no difference: every interface accepts exactly the same classes, in the same order.
 
-Section 4 compares the options we considered, and section 6 describes the registry as it is implemented.
+Section 4 compares the options we considered, and section 6 describes the registry as it is implemented. Section 7 answers a related question: why an
+interface's own properties are kept in its `__bhom__` marker rather than written as fields.
 
 ## 1. From lists in the interfaces to one registry per folder
 
@@ -349,3 +350,82 @@ without importing any class.
 
 `registered_classes()` already maps every `_t` to its class's file. That makes a `load(json)` possible: it would load a BHoM object without
 the caller knowing its class, like C#'s `FromJson`. It is not built yet.
+
+## 7. Why an interface's own properties are in `__bhom__` too
+
+**Question:** `BHoMObject` declares `BHoM_Guid`, `Name`, `Fragments`, `Tags` and `CustomData` as fields. `IBHoMObject` declares the same
+five properties in C#, but in Python they are only text in its `__bhom__` marker. Why not write them as fields, like `BHoMObject`?
+
+```python
+# BHoM/IBHoMObject.py: the C# interface's properties, kept as text
+class IBHoMObject(IObject):
+    __bhom__: ClassVar[dict[str, Any]] = {
+        'clr_name': 'BH.oM.Base.IBHoMObject',
+        'kind': 'interface',
+        'properties': {'BHoM_Guid': {'type': 'System.Guid'}, 'Name': {'type': 'string'}, ...},
+    }
+
+# BHoM/BHoMObject.py: the class that stores them
+class BHoMObject(SchemaModel, IBHoMObject):
+    BHoM_Guid: UUID = Field(default_factory=uuid4)
+    Name: str = ''
+    ...
+```
+
+**Short answer:** a C# interface property is a promise that an implementer provides a value. It stores nothing. In Pydantic, an annotation
+on a class is a stored field that every subclass inherits. Writing the interface's properties as annotations would turn the promise into
+storage, and the Python classes would stop matching C# and BHoM_JSONSchema.
+
+### What would go wrong if they were fields
+
+1. **Every implementer would get the interface's properties as fields.** Pydantic collects annotations from every base class, including a
+   plain `ABC` that is not a model. For `BHoMObject` this changes nothing, because it already has the five fields. But C# lets a class
+   provide an interface property in other ways:
+   - computed from other properties (`public double Length => ...`);
+   - as an explicit implementation (`ICurve IElement1D.Curve`), which is not a public property of the class;
+   - read-only, set by a constructor.
+
+   In each case the Python class would gain a field that C# never writes to JSON. The JSON, the JSON Schema and the constructor would then
+   differ from C#: a value could even become required that C# never asks for.
+2. **The interface would decide the fields' order and types.** Pydantic orders inherited fields by the Python base classes, not by the C#
+   class. Two interfaces declaring the same property with different types, or a class narrowing a type, would make the fields conflict.
+3. **Interfaces would import their property types, and that creates import cycles.** Classes import the interfaces they implement; an
+   interface imports little more than the interfaces it inherits from ([Gotcha 6](CSharp-to-Python-Gotchas.md#6-interfaces-and-the-mro-error)). A field
+   `Fragments` on `IBHoMObject` would import `FragmentSet`, then `IFragment` and what they use, and some of those paths lead back to
+   classes that import `IBHoMObject`. Today the generator only *mentions* those types: it generates them without importing them.
+4. **The marker keeps what a Python annotation loses.** It holds the C# type (`System.Guid`, `HashSet<string>`) and the description of
+   each property. `py2cs` and the manifest read it to draft the C# interface back. `py2cs` drafts each property as `{ get; }`, the one form
+   that every implementer can satisfy, including immutable classes.
+
+The interface still behaves as in C#. `isinstance(line, ICurve)` is true for every implementer. A field typed with the interface accepts
+any implementer, and loads the class that `_t` names (section 2).
+
+### What it costs
+
+Only static type checking. If a variable is typed `IBHoMObject`, Pyright and the editor do not know that it has a `Name`, and flag
+`x.Name` as an error. At run time it works, because the value is always an object of a real class such as `BHoMObject`. In a notebook,
+autocomplete on a live object works too.
+
+### If we want to remove that cost
+
+The members could be declared for type checkers only, inside `if TYPE_CHECKING:`, as read-only properties, with the marker kept as the
+source of truth:
+
+```python
+class IBHoMObject(IObject):
+    __bhom__: ClassVar[dict[str, Any]] = {...}
+
+    if TYPE_CHECKING:
+        @property
+        def Name(self) -> str: ...
+```
+
+Python skips that block when it runs, so Pydantic never sees the members, nothing is imported and nothing changes at run time. A read-only
+property matches the `{ get; }` that `py2cs` drafts. Plain abstract properties, not hidden from Python, would probably not work: the
+Pydantic field in `BHoMObject` would not count as implementing them, and `BHoMObject()` would fail with "Can't instantiate abstract
+class".
+
+This has not been tried. Before we adopt it, we would check that:
+- Pyright accepts every implementer's field in place of the interface's read-only property, across all 189 interfaces;
+- the type checking of the package does not become noticeably slower;
+- `py2cs` reads the new block without drafting it twice.

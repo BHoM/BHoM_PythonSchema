@@ -192,6 +192,24 @@ and adding one class changed every interface above it. Since 2026-12-07 the regi
 
 The options, their pros and cons, and how the registry works are in [Interface-Implementers.md](Interface-Implementers.md).
 
+### 4.6 Why an interface's properties are kept as text
+
+`BHoMObject` declares `Name`, `Tags` and its other properties as Python fields. `IBHoMObject` declares the same properties in C#, but in
+Python they are only listed in its `__bhom__` marker, with their C# types and descriptions. This is deliberate:
+
+- **A C# interface property stores nothing; a Python annotation is a stored field.** Pydantic would give the interface's properties to
+  every class that implements it, as fields. A class that computes the property, or implements it explicitly, would gain a field that C#
+  never writes to JSON, so the JSON and the JSON Schema would no longer match BHoM_JSONSchema.
+- **The interface would decide the fields' order and types**, instead of the C# class.
+- **Interfaces would have to import the types of their properties**, which creates import cycles. Today those types are generated
+  without being imported.
+- **The marker keeps what Python would lose:** the exact C# type (`System.Guid`, `HashSet<string>`) and the description, which the
+  Python → C# drafter uses to write the interface back as `{ get; }` properties.
+
+The cost is static type checking only: Pyright does not know that a value typed `IBHoMObject` has a `Name`. At run time the value is
+always a real class, so it works. Declaring the properties for type checkers only is possible and is described, untested, in
+[Interface-Implementers.md, section 7](Interface-Implementers.md#7-why-an-interfaces-own-properties-are-in-__bhom__-too).
+
 ## 5. How Databricks users use it
 
 The user guides go into detail:
@@ -336,5 +354,6 @@ needed.
 | Dependency on JSONSchema_Toolkit | The generator calls `IsInOrg` and `RelativeSchemaId` | Keeps the two repositories consistent. A change to those methods affects both, which we think is right |
 | Other toolkits' oMs | Only three repositories are converted today | Adding one is one line in two text files. Its owner decides whether it also gets linked pull requests (a third file) |
 | Versioning | Old Python data after a breaking C# change | Releases follow BHoM versions, and breaking changes are listed. Python has no equivalent of Versioning_Toolkit yet: an upgrade of old JSON goes through C# BHoM |
+| Interface properties in Python | A value typed with an interface, such as `IBHoMObject`, has no properties for Pyright, because they are kept in `__bhom__` (section 4.6) | Accepted for now: it works at run time. Declaring them for type checkers only is to be tried |
 | Attribute classes | Not converted | They describe C# code, not data. The same rule as for any non-data type |
 | The 94 `Any` types | Some properties are not type-checked in Python | They are .NET types like `IComparable` or `System.Type` that have no meaning in a data table. The C# type is kept in the metadata |
