@@ -24,4 +24,3 @@ class Project(BHoMObject):
     }
 
     Number: Annotated[str, DisplayText('Project number')] = Field(default='', description='Buro Happold job number identifying the project. Not nullable. Derivation: Not read from the model. Aliases: job number, project code.')
-    MarketingProjectDescription: Annotated[str, DisplayText('Marketing Project Description')] = Field(default='', description='Long-form marketing narrative describing the project, its scope and Buro Happolds role; free text that can run to several paragraphs and may be null. Example: Buro Happold was appointed to manage the Environmental Impact Assessment (EIA) process and prepare the Environmental Statement (ES) for 101 Prince of Wales Drive. The development provides over 800 homes alongside commercial, financial and education spaces across 12 buildings.')
