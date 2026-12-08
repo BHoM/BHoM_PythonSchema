@@ -182,13 +182,13 @@ We weighed six options:
 - an `isinstance` check only;
 - a registry filled as classes are imported;
 - importing the whole package;
-- a list of implementers written into each interface (the first design);
-- one generated registry per folder (now).
+- a list of implementers written into each interface;
+- one generated registry per folder (chosen).
 
-Only the last two met every requirement: loading JSON, importing only what is used, no import cycles, the same result whatever was imported
-before, and the same `_t` values as BHoM_JSONSchema. We first wrote the lists into the interfaces. `IBHoMObject.py` then carried 528 entries,
-and adding one class changed every interface above it. Since 2026-12-07 the registries hold the same information once per class, and
-`IBHoMObject.py` is 20 lines. A check over all 189 interfaces confirmed that each one accepts exactly the same classes as before.
+Only the last two meet every requirement: loading JSON, importing only what is used, no import cycles, the same result whatever was imported
+before, and the same `_t` values as BHoM_JSONSchema. A list in each interface would write every class into every interface above it:
+`IBHoMObject.py` would carry 528 entries, and adding one class would change every interface above it. The registries hold the same
+information once per class, so `IBHoMObject.py` is 20 lines and adding a class changes one line.
 
 The options, their pros and cons, and how the registry works are in [Interface-Implementers.md](Interface-Implementers.md).
 
@@ -208,7 +208,7 @@ Python they are only listed in its `__bhom__` marker, with their C# types and de
 
 The cost is static type checking only: Pyright does not know that a value typed `IBHoMObject` has a `Name`. At run time the value is
 always a real class, so it works. Declaring the properties for type checkers only is possible and is described, untested, in
-[Interface-Implementers.md, section 7](Interface-Implementers.md#7-why-an-interfaces-own-properties-are-in-__bhom__-too).
+[Interface-Implementers.md, section 5](Interface-Implementers.md#5-why-an-interfaces-own-properties-are-in-__bhom__-too).
 
 ## 5. How Databricks users use it
 
@@ -303,7 +303,7 @@ What a C# reviewer should know:
 - Existing C# files are changed **member by member** by a small Roslyn-based patcher. Only the properties that changed are touched, and
   formatting, comments and attributes elsewhere are kept. A new class is written in the BHoM style, with `[Description]` attributes and
   quantity attributes.
-- The Python pull request **cannot be merged before** the C# one: the alignment check fails until the merged C# produces the same Python.
+- The Python pull request **cannot be merged before** the C# one: the alignment check stays pending until the merged C# produces the same Python, and a required pending check blocks the merge.
 - It only happens in repositories listed in [Linked-PR-repositories.txt](../Linked-PR-repositories.txt), and only through a GitHub App
   installed on those repositories. Today the list holds CSharpSchema_Test (made for testing) and DataSchema_Toolkit.
   **BHoM/BHoM is converted but is not listed**: a Python change to a BHoM/BHoM class raises nothing, and the run asks for the C# change to be

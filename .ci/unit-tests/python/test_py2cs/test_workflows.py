@@ -266,17 +266,36 @@ def test_the_release_and_the_generation_build_clean():
         text = (WORKFLOWS / name).read_text(encoding="utf-8")
         assert "bhom-assemblies" not in text and "actions/cache" not in text and "-CacheFolder" not in text, name
 
-def test_the_alignment_check_is_its_own_job_with_a_name_that_says_what_is_pending():
-    """Checks that the C# alignment runs as its own job of pr-checks, named after the linked C# PR, using the shared assemblies action and explaining a failure in the job summary, and that the main job no longer runs align.
+def test_the_alignment_check_is_its_own_job_that_reports_a_c_sharp_alignment_status():
+    """Checks that the C# alignment runs as its own job of pr-checks, using the shared assemblies action, that it reports its result as the commit status
+    "C# alignment" with a job summary, and that the main job no longer runs align.
 
-    Protects the pull request page from showing an unexplained failure while the C# pull request is still open.
+    Protects the pull request page from showing an unexplained result while the C# pull request is still open.
     """
     jobs = load("pr-checks.yml")["jobs"]
-    assert "linked C# PR" in jobs["alignment"]["name"]
-    assert any(s.get("uses") == "./.github/actions/bhom-assemblies" for s in jobs["alignment"]["steps"])
-    assert any(s.get("name") == "Explain the failure" and "GITHUB_STEP_SUMMARY" in s["run"] for s in jobs["alignment"]["steps"])
+    alignment = jobs["alignment"]
+    assert alignment["permissions"] == {"contents": "read", "statuses": "write"}
+    assert any(s.get("uses") == "./.github/actions/bhom-assemblies" for s in alignment["steps"])
+    report = next(s for s in alignment["steps"] if s.get("name") == "Report the C# alignment")
+    assert "context='C# alignment'" in report["run"] and "GITHUB_STEP_SUMMARY" in report["run"]
     assert not any("align" in s.get("run", "") for s in jobs["checks"]["steps"])
     assert any("py2cs check" in s.get("run", "") for s in jobs["checks"]["steps"])
+
+def test_the_alignment_is_pending_while_a_linked_c_sharp_pull_request_is_open():
+    """Checks that a failed align does not fail the job by itself, that the open linked C# pull requests are looked up only after a failure, and that
+    the report is pending while one is open and fails the job only when none is.
+
+    Protects authors from a failure email for a Python PR whose C# PR is simply not merged yet, while a real difference still fails.
+    """
+    steps = {s.get("name"): s for s in load("pr-checks.yml")["jobs"]["alignment"]["steps"]}
+    align = steps["py2cs align"]
+    assert align["continue-on-error"] is True
+    linked = steps["Find the linked C# pull requests that are still open"]
+    assert linked["if"] == "steps.align.outcome == 'failure'"
+    assert "Linked-PR-repositories.txt" in linked["run"] and "state=open" in linked["run"] and "python-schema/pr-$env:PYTHON_PR" in linked["run"]
+    report = steps["Report the C# alignment"]["run"]
+    assert report.index("$env:OPEN -eq 'true'") < report.index("$state = 'pending'") < report.index("$state = 'failure'")
+    assert "if ($state -eq 'failure')" in report and report.rstrip().endswith("}") and "exit 1" in report.split("if ($state -eq 'failure')")[1]
 
 
 def test_the_included_repositories_file_is_tidy():
