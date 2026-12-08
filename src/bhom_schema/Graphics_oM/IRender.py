@@ -18,10 +18,4 @@ class IRender(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Colour': {'type': 'System.Drawing.Color'}},
-        'implementers': {
-            'BH.oM.Graphics.RenderCurve': 'Graphics_oM.RenderCurve',
-            'BH.oM.Graphics.RenderGeometry': 'Graphics_oM.RenderGeometry',
-            'BH.oM.Graphics.RenderPoint': 'Graphics_oM.RenderPoint',
-            'BH.oM.Graphics.RenderText': 'Graphics_oM.RenderText',
-        },
     }

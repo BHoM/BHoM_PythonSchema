@@ -17,5 +17,4 @@ class IEnum(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Value': {'type': 'string'}, 'Description': {'type': 'string'}},
-        'implementers': {},
     }

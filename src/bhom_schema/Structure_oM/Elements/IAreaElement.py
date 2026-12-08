@@ -19,10 +19,4 @@ class IAreaElement(IBHoMObject, IElementM):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Property': {'type': 'BH.oM.Structure.SurfaceProperties.ISurfaceProperty', 'description': 'Defines the thickness property and material of the Element.'}},
-        'implementers': {
-            'BH.oM.Structure.Elements.FEMesh': 'Structure_oM.Elements.FEMesh',
-            'BH.oM.Structure.Elements.PadFoundation': 'Structure_oM.Elements.PadFoundation',
-            'BH.oM.Structure.Elements.Panel': 'Structure_oM.Elements.Panel',
-            'BH.oM.Structure.Elements.Surface': 'Structure_oM.Elements.Surface',
-        },
     }

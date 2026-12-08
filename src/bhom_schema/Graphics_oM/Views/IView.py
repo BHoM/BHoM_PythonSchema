@@ -17,8 +17,4 @@ class IView(IBHoMObject):
         'namespace': 'BH.oM.Graphics.Views',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Graphics.Views.DependencyChart': 'Graphics_oM.Views.DependencyChart',
-            'BH.oM.Graphics.Views.ViewConfig': 'Graphics_oM.Views.ViewConfig',
-        },
     }

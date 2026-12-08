@@ -17,7 +17,4 @@ class ISystemType(IBHoMObject):
         'namespace': 'BH.oM.MEP.System',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.MEP.System.MechanicalSystem': 'MEP_oM.System.MechanicalSystem',
-        },
     }

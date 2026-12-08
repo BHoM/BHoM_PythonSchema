@@ -14,7 +14,9 @@ from typing import Any, ClassVar
 import pytest
 from pydantic import ValidationError
 
+import bhom_schema._support.polymorphic as polymorphic
 from bhom_schema._support import BHoMEnum, BHoMFlags, Polymorphic, SchemaModel
+from bhom_schema._support.polymorphic import implementers_of
 
 class ICurve(ABC):
     """A stand-in interface with two implementers."""
@@ -177,6 +179,16 @@ def test_an_interface_with_no_implementers_accepts_objects_only():
     """Checks that an interface the generator found no implementer for refuses JSON, with a clear message, instead of failing in some other way."""
     with pytest.raises(ValidationError, match="is not a class of INothing"):
         Edge.model_validate({"Curve": {"_t": "BH.oM.Geometry.Arc"}, "Never": {"_t": "BH.oM.Geometry.Arc"}})
+
+def test_an_interface_without_a_list_finds_its_implementers_in_the_registries(monkeypatch: pytest.MonkeyPatch):
+    """Checks that an interface whose marker lists no implementers gets them from the registries of the package, and that a list written in a marker wins.
+
+    Protects the registries that replaced the lists in the generated interfaces, and the hand-written markers that still carry a list.
+    """
+    registries = {"BH.oM.Geometry.INothing": {"BH.oM.Geometry.Line": "TestAsm.Line"}, "BH.oM.Geometry.ICurve": {"BH.oM.Geometry.Arc": "TestAsm.Arc"}}
+    monkeypatch.setattr(polymorphic, "_implementers_by_interface", lambda: registries)
+    assert implementers_of(INothing) == {"BH.oM.Geometry.Line": "TestAsm.Line"}
+    assert list(implementers_of(ICurve)) == ["BH.oM.Geometry.Line", "BH.oM.Geometry.Arc"]
 
 def test_the_json_schema_of_an_interface_field_is_the_one_of_bhom_json_schema():
     """Checks that the field's schema requires `_t`, lists the implementers as its allowed values, and picks each class with an if/then rule."""

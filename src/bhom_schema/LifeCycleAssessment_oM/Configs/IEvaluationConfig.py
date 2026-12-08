@@ -17,8 +17,4 @@ class IEvaluationConfig(IBHoMObject):
         'namespace': 'BH.oM.LifeCycleAssessment.Configs',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.LifeCycleAssessment.Configs.GlobalEmissionFactors': 'LifeCycleAssessment_oM.Configs.GlobalEmissionFactors',
-            'BH.oM.LifeCycleAssessment.Configs.IStructEEvaluationConfig': 'LifeCycleAssessment_oM.Configs.IStructEEvaluationConfig',
-        },
     }

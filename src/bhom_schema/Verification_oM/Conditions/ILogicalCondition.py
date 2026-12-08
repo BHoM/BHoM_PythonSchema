@@ -17,9 +17,4 @@ class ILogicalCondition(ICondition):
         'namespace': 'BH.oM.Verification.Conditions',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Verification.Conditions.LogicalAndCondition': 'Verification_oM.Conditions.LogicalAndCondition',
-            'BH.oM.Verification.Conditions.LogicalNotCondition': 'Verification_oM.Conditions.LogicalNotCondition',
-            'BH.oM.Verification.Conditions.LogicalOrCondition': 'Verification_oM.Conditions.LogicalOrCondition',
-        },
     }

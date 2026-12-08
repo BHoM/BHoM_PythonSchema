@@ -18,7 +18,4 @@ class ISolid(IElementM, IPhysical):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Geometry': {'type': 'System.Collections.Generic.List<BH.oM.Geometry.ISolid>'}},
-        'implementers': {
-            'BH.oM.Physical.Elements.SolidBulk': 'Physical_oM.Elements.SolidBulk',
-        },
     }

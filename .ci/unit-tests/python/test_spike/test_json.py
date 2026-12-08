@@ -76,7 +76,7 @@ def test_a_curve_saved_as_an_interface_value_loads_as_its_class():
     """Checks the interface rule on real types: JSON saved from a Line names its class in `_t`, and the ICurve interface field of Edge loads a Line."""
     Line, Point = cls("Geometry_oM.Line"), cls("Geometry_oM.Point")
     line = Line(Start=Point(X=1), End=Point(X=2))
-    assert "BH.oM.Geometry.Line" in cls("Geometry_oM.ICurve").__bhom__["implementers"]
+    assert "BH.oM.Geometry.Line" in importlib.import_module("bhom_schema._support.polymorphic").implementers_of(cls("Geometry_oM.ICurve"))
     assert type(Line.model_validate_json(line.model_dump_json())) is Line
 
 @needs_clone

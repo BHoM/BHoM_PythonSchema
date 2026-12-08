@@ -17,12 +17,4 @@ class ISolid(IGeometry):
         'namespace': 'BH.oM.Geometry',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Geometry.BoundaryRepresentation': 'Geometry_oM.BoundaryRepresentation',
-            'BH.oM.Geometry.Cone': 'Geometry_oM.Cone',
-            'BH.oM.Geometry.Cuboid': 'Geometry_oM.Cuboid',
-            'BH.oM.Geometry.Cylinder': 'Geometry_oM.Cylinder',
-            'BH.oM.Geometry.Sphere': 'Geometry_oM.Sphere',
-            'BH.oM.Geometry.Torus': 'Geometry_oM.Torus',
-        },
     }

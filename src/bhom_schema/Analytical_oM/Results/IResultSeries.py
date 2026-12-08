@@ -19,7 +19,4 @@ class IResultSeries(IResult):
         'namespace': 'BH.oM.Analytical.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Lighting.Results.Illuminance.Lux': 'Lighting_oM.Results.Illuminance.Lux',
-        },
     }

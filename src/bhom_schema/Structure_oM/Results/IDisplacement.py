@@ -18,12 +18,4 @@ class IDisplacement(IResultItem, IStructuralResult):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'UX': {'type': 'double'}, 'UY': {'type': 'double'}, 'UZ': {'type': 'double'}, 'RX': {'type': 'double'}, 'RY': {'type': 'double'}, 'RZ': {'type': 'double'}},
-        'implementers': {
-            'BH.oM.Structure.Results.BarDeformation': 'Structure_oM.Results.BarDeformation',
-            'BH.oM.Structure.Results.BarDisplacement': 'Structure_oM.Results.BarDisplacement',
-            'BH.oM.Structure.Results.BarModeShape': 'Structure_oM.Results.BarModeShape',
-            'BH.oM.Structure.Results.NodeDisplacement': 'Structure_oM.Results.NodeDisplacement',
-            'BH.oM.Structure.Results.NodeModalResults': 'Structure_oM.Results.NodeModalResults',
-            'BH.oM.Structure.Results.NodeModeShape': 'Structure_oM.Results.NodeModeShape',
-        },
     }

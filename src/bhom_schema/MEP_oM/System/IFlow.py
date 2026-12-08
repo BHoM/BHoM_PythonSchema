@@ -20,10 +20,4 @@ class IFlow(IBHoMObject, IElement1D, IElementM):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'StartPoint': {'type': 'BH.oM.Geometry.Point', 'description': 'The point at which the Flow Object begins.'}, 'EndPoint': {'type': 'BH.oM.Geometry.Point', 'description': 'The point at which the Flow Object ends.'}},
-        'implementers': {
-            'BH.oM.MEP.System.CableTray': 'MEP_oM.System.CableTray',
-            'BH.oM.MEP.System.Duct': 'MEP_oM.System.Duct',
-            'BH.oM.MEP.System.Pipe': 'MEP_oM.System.Pipe',
-            'BH.oM.MEP.System.WireSegment': 'MEP_oM.System.WireSegment',
-        },
     }

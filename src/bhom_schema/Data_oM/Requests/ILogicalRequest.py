@@ -16,9 +16,4 @@ class ILogicalRequest(IRequest):
         'namespace': 'BH.oM.Data.Requests',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Data.Requests.LogicalAndRequest': 'Data_oM.Requests.LogicalAndRequest',
-            'BH.oM.Data.Requests.LogicalNotRequest': 'Data_oM.Requests.LogicalNotRequest',
-            'BH.oM.Data.Requests.LogicalOrRequest': 'Data_oM.Requests.LogicalOrRequest',
-        },
     }

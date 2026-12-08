@@ -17,9 +17,4 @@ class ICellularOpening(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'WidthWebPost': {'type': 'double', 'description': 'Clear distance between openings.'}, 'Spacing': {'type': 'double', 'description': 'Centre to centre distance between openings.'}},
-        'implementers': {
-            'BH.oM.Spatial.ShapeProfiles.CellularOpenings.CircularCellularOpening': 'Spatial_oM.ShapeProfiles.CellularOpenings.CircularCellularOpening',
-            'BH.oM.Spatial.ShapeProfiles.CellularOpenings.HexagonalCellularOpening': 'Spatial_oM.ShapeProfiles.CellularOpenings.HexagonalCellularOpening',
-            'BH.oM.Spatial.ShapeProfiles.CellularOpenings.SinusoidalCellularOpening': 'Spatial_oM.ShapeProfiles.CellularOpenings.SinusoidalCellularOpening',
-        },
     }

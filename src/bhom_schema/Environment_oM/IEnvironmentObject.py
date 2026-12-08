@@ -16,18 +16,4 @@ class IEnvironmentObject(IBHoMObject):
         'namespace': 'BH.oM.Environment',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Climate.Location': 'Environment_oM.Climate.Location',
-            'BH.oM.Environment.Climate.Sun': 'Environment_oM.Climate.Sun',
-            'BH.oM.Environment.Climate.Time': 'Environment_oM.Climate.Time',
-            'BH.oM.Environment.Elements.BoundaryZone': 'Environment_oM.Elements.BoundaryZone',
-            'BH.oM.Environment.Elements.Building': 'Environment_oM.Elements.Building',
-            'BH.oM.Environment.Elements.Edge': 'Environment_oM.Elements.Edge',
-            'BH.oM.Environment.Elements.Mesh': 'Environment_oM.Elements.Mesh',
-            'BH.oM.Environment.Elements.Opening': 'Environment_oM.Elements.Opening',
-            'BH.oM.Environment.Elements.Panel': 'Environment_oM.Elements.Panel',
-            'BH.oM.Environment.Elements.Space': 'Environment_oM.Elements.Space',
-            'BH.oM.Environment.SpaceCriteria.Profile': 'Environment_oM.SpaceCriteria.Profile',
-            'BH.oM.Environment.SpaceCriteria.Thermostat': 'Environment_oM.SpaceCriteria.Thermostat',
-        },
     }

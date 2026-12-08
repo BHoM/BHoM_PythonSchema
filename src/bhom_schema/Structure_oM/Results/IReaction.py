@@ -18,8 +18,4 @@ class IReaction(IResultItem, IStructuralResult):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'FX': {'type': 'double'}, 'FY': {'type': 'double'}, 'FZ': {'type': 'double'}, 'MX': {'type': 'double'}, 'MY': {'type': 'double'}, 'MZ': {'type': 'double'}},
-        'implementers': {
-            'BH.oM.Structure.Results.GlobalReactions': 'Structure_oM.Results.GlobalReactions',
-            'BH.oM.Structure.Results.NodeReaction': 'Structure_oM.Results.NodeReaction',
-        },
     }

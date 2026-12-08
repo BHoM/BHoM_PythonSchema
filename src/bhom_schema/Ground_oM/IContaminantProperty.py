@@ -17,11 +17,4 @@ class IContaminantProperty(IBHoMObject):
         'namespace': 'BH.oM.Ground',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Ground.AnalysisProperties': 'Ground_oM.AnalysisProperties',
-            'BH.oM.Ground.ContaminantReference': 'Ground_oM.ContaminantReference',
-            'BH.oM.Ground.DetectionProperties': 'Ground_oM.DetectionProperties',
-            'BH.oM.Ground.ResultProperties': 'Ground_oM.ResultProperties',
-            'BH.oM.Ground.TestProperties': 'Ground_oM.TestProperties',
-        },
     }

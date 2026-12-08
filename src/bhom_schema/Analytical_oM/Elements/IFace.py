@@ -18,7 +18,4 @@ class IFace(IAnalytical, IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'NodeListIndices': {'type': 'System.Collections.Generic.List<int>'}},
-        'implementers': {
-            'BH.oM.Structure.Elements.FEMeshFace': 'Structure_oM.Elements.FEMeshFace',
-        },
     }

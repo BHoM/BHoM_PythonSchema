@@ -16,7 +16,4 @@ class ISpecification(IObject):
         'namespace': 'BH.oM.Base',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Verification.Specifications.Specification': 'Verification_oM.Specifications.Specification',
-        },
     }

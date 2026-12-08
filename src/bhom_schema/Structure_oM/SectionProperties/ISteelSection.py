@@ -18,8 +18,4 @@ class ISteelSection(IGeometricalSection):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Fabrication': {'type': 'BH.oM.Structure.SectionProperties.SteelFabrication', 'description': 'The fabrication method used for the section.'}, 'PlateRestraint': {'type': 'BH.oM.Structure.SectionProperties.SteelPlateRestraint', 'description': 'Defines whether any of the plates of the section have any external restraint, from for example a connecting slab.'}},
-        'implementers': {
-            'BH.oM.Structure.SectionProperties.CellularSection': 'Structure_oM.SectionProperties.CellularSection',
-            'BH.oM.Structure.SectionProperties.SteelSection': 'Structure_oM.SectionProperties.SteelSection',
-        },
     }

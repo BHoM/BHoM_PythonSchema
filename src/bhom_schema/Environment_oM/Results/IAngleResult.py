@@ -17,7 +17,4 @@ class IAngleResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.WindDirectionResult': 'Environment_oM.Results.WindDirectionResult',
-        },
     }

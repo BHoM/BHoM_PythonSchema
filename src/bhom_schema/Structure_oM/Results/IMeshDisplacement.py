@@ -19,8 +19,4 @@ class IMeshDisplacement(IResultItem, IStructuralResult):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'UXX': {'type': 'double'}, 'UYY': {'type': 'double'}, 'UZZ': {'type': 'double'}, 'RXX': {'type': 'double'}, 'RYY': {'type': 'double'}, 'RZZ': {'type': 'double'}, 'NodeId': {'type': 'System.IComparable'}, 'Orientation': {'type': 'BH.oM.Geometry.Basis'}},
-        'implementers': {
-            'BH.oM.Structure.Results.MeshDisplacement': 'Structure_oM.Results.MeshDisplacement',
-            'BH.oM.Structure.Results.MeshModeShape': 'Structure_oM.Results.MeshModeShape',
-        },
     }

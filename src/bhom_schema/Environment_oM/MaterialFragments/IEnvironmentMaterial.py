@@ -18,8 +18,4 @@ class IEnvironmentMaterial(IFragment, IDensityProvider):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Conductivity': {'type': 'double'}, 'SpecificHeat': {'type': 'double'}, 'VapourResistivity': {'type': 'double'}, 'Description': {'type': 'string'}, 'Roughness': {'type': 'BH.oM.Environment.MaterialFragments.Roughness', 'description': 'Required for some calculations, such as determining the convective heat transfer coefficient. Use Roughness enum'}, 'Refraction': {'type': 'double'}},
-        'implementers': {
-            'BH.oM.Environment.MaterialFragments.GasMaterial': 'Environment_oM.MaterialFragments.GasMaterial',
-            'BH.oM.Environment.MaterialFragments.SolidMaterial': 'Environment_oM.MaterialFragments.SolidMaterial',
-        },
     }

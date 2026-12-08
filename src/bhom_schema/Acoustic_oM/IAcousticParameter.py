@@ -17,10 +17,4 @@ class IAcousticParameter(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Value': {'type': 'double'}, 'ReceiverID': {'type': 'int'}, 'SpeakerID': {'type': 'int'}, 'Frequency': {'type': 'BH.oM.Acoustic.Frequency'}},
-        'implementers': {
-            'BH.oM.Acoustic.RT60': 'Acoustic_oM.RT60',
-            'BH.oM.Acoustic.Rasti': 'Acoustic_oM.Rasti',
-            'BH.oM.Acoustic.SnRatio': 'Acoustic_oM.SnRatio',
-            'BH.oM.Acoustic.SoundLevel': 'Acoustic_oM.SoundLevel',
-        },
     }

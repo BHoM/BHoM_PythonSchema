@@ -17,17 +17,4 @@ class ICondition(IObject):
         'namespace': 'BH.oM.Verification.Conditions',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Verification.Conditions.FormulaCondition': 'Verification_oM.Conditions.FormulaCondition',
-            'BH.oM.Verification.Conditions.HasId': 'Verification_oM.Conditions.HasId',
-            'BH.oM.Verification.Conditions.HasValue': 'Verification_oM.Conditions.HasValue',
-            'BH.oM.Verification.Conditions.IsInDomain': 'Verification_oM.Conditions.IsInDomain',
-            'BH.oM.Verification.Conditions.IsInSet': 'Verification_oM.Conditions.IsInSet',
-            'BH.oM.Verification.Conditions.IsNotNull': 'Verification_oM.Conditions.IsNotNull',
-            'BH.oM.Verification.Conditions.IsOfType': 'Verification_oM.Conditions.IsOfType',
-            'BH.oM.Verification.Conditions.LogicalAndCondition': 'Verification_oM.Conditions.LogicalAndCondition',
-            'BH.oM.Verification.Conditions.LogicalNotCondition': 'Verification_oM.Conditions.LogicalNotCondition',
-            'BH.oM.Verification.Conditions.LogicalOrCondition': 'Verification_oM.Conditions.LogicalOrCondition',
-            'BH.oM.Verification.Conditions.ValueCondition': 'Verification_oM.Conditions.ValueCondition',
-        },
     }

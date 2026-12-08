@@ -17,7 +17,4 @@ class IEnergyPerUnitTimeResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.PowerResult': 'Environment_oM.Results.PowerResult',
-        },
     }

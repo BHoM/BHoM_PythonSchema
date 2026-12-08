@@ -19,8 +19,4 @@ class IInsulationMaterial(IFragment, IMaterialProperties):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'RValue': {'type': 'double', 'description': 'RValue is the measure of the resistance of conductive heat loss by the insulation material.'}, 'KValue': {'type': 'double', 'description': "KValue is the measure of the insulation material's ability to conduct heat (W/m*K), the lower the KValue the better the ability to conduct heat."}},
-        'implementers': {
-            'BH.oM.MEP.System.MaterialFragments.InsulationMaterial': 'MEP_oM.System.MaterialFragments.InsulationMaterial',
-            'BH.oM.MEP.System.MaterialFragments.LiningMaterial': 'MEP_oM.System.MaterialFragments.LiningMaterial',
-        },
     }

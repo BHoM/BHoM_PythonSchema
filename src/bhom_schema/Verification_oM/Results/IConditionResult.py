@@ -18,12 +18,4 @@ class IConditionResult(IImmutable):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Passed': {'type': 'bool?', 'description': 'Information whether the object passed or failed the condition. Null means inconclusive result.'}},
-        'implementers': {
-            'BH.oM.Verification.Results.FormulaConditionResult': 'Verification_oM.Results.FormulaConditionResult',
-            'BH.oM.Verification.Results.IsNotNullResult': 'Verification_oM.Results.IsNotNullResult',
-            'BH.oM.Verification.Results.IsOfTypeResult': 'Verification_oM.Results.IsOfTypeResult',
-            'BH.oM.Verification.Results.LogicalCollectionConditionResult': 'Verification_oM.Results.LogicalCollectionConditionResult',
-            'BH.oM.Verification.Results.SingleLogicalConditionResult': 'Verification_oM.Results.SingleLogicalConditionResult',
-            'BH.oM.Verification.Results.ValueConditionResult': 'Verification_oM.Results.ValueConditionResult',
-        },
     }

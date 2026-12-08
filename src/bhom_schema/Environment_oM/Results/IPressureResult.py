@@ -17,7 +17,4 @@ class IPressureResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.AtmosphericPressureResult': 'Environment_oM.Results.AtmosphericPressureResult',
-        },
     }

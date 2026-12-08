@@ -18,7 +18,4 @@ class IPropertyDifference(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Name': {'type': 'string', 'description': 'The human-friendly name associated with this property difference. This may differ from the actual property name: see `FullName`.'}, 'Description': {'type': 'string', 'description': 'A human-friendly description associated with this property difference.'}, 'PastValue': {'type': 'object', 'description': 'The older value of this property (associated with the past version of the object).'}, 'FollowingValue': {'type': 'object', 'description': 'The newer value of this property (associated with the following version of the object).'}, 'FullName': {'type': 'string', 'description': "Actual Full Name of the object's property whose value is different."}},
-        'implementers': {
-            'BH.oM.Diffing.PropertyDifference': 'Diffing_oM.PropertyDifference',
-        },
     }

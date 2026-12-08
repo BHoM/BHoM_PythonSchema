@@ -18,12 +18,4 @@ class IOrthotropic(IMaterialFragment):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'YoungsModulus': {'type': 'BH.oM.Geometry.Vector', 'description': 'Modulus of elasticity of the material. Ratio between axial stress and axial strain.'}, 'PoissonsRatio': {'type': 'BH.oM.Geometry.Vector', 'description': 'Ratio between axial and transverse strain.'}, 'ThermalExpansionCoeff': {'type': 'BH.oM.Geometry.Vector', 'description': 'The strain induced in the material per unit change of temperature.'}, 'ShearModulus': {'type': 'BH.oM.Geometry.Vector', 'description': 'The shear modulus or modulus of rigidity. Defined as the ratio between shear stress and shear strain.'}},
-        'implementers': {
-            'BH.oM.Structure.MaterialFragments.GenericOrthotropicMaterial': 'Structure_oM.MaterialFragments.GenericOrthotropicMaterial',
-            'BH.oM.Structure.MaterialFragments.Glulam': 'Structure_oM.MaterialFragments.Glulam',
-            'BH.oM.Structure.MaterialFragments.LaminatedVeneerLumberCrossbands': 'Structure_oM.MaterialFragments.LaminatedVeneerLumberCrossbands',
-            'BH.oM.Structure.MaterialFragments.LaminatedVeneerLumberParallel': 'Structure_oM.MaterialFragments.LaminatedVeneerLumberParallel',
-            'BH.oM.Structure.MaterialFragments.SawnTimber': 'Structure_oM.MaterialFragments.SawnTimber',
-            'BH.oM.Structure.MaterialFragments.Timber': 'Structure_oM.MaterialFragments.Timber',
-        },
     }

@@ -28,7 +28,7 @@ The rest of this guide describes a run over every installed assembly. The weekly
 
 ## 1. Read this first: what a real run does
 
-- It writes about 2,000 files into `src/bhom_schema` (one `.py` per C# type plus `__init__.py` files). The folder
+- It writes about 2,000 files into `src/bhom_schema` (one `.py` per C# type, plus `__init__.py` files and one `_registry.py` per assembly folder, which lists its classes for the interface fields). The folder
   `src/bhom_schema/_support` and the file `src/bhom_schema/__init__.py` are hand-written and are never touched.
 - On every run it **deletes** generated files of the assemblies it wrote that are no longer generated, so removing a C# type
   removes its Python file. Anything you hand-edit inside a generated folder is lost; never edit generated files.

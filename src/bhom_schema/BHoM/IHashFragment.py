@@ -18,8 +18,4 @@ class IHashFragment(IFragment):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Hash': {'type': 'string', 'description': 'Hash of the parent BHoMObject.'}},
-        'implementers': {
-            'BH.oM.Base.HashFragment': 'BHoM.HashFragment',
-            'BH.oM.Diffing.RevisionFragment': 'Diffing_oM.RevisionFragment',
-        },
     }

@@ -18,7 +18,4 @@ class IConditionBasedFilter(IExtraction):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Condition': {'type': 'BH.oM.Verification.Conditions.ICondition', 'description': 'Filtering condition to be met for objects to be returned.'}},
-        'implementers': {
-            'BH.oM.Verification.Extraction.ConditionBasedFilter': 'Verification_oM.Extraction.ConditionBasedFilter',
-        },
     }

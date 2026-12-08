@@ -25,14 +25,6 @@ class MeshElementResult(SchemaModel, IMeshElementResult, IStructuralResult):
         'namespace': 'BH.oM.Structure.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Structure.Results.MeshDisplacement': 'Structure_oM.Results.MeshDisplacement',
-            'BH.oM.Structure.Results.MeshForce': 'Structure_oM.Results.MeshForce',
-            'BH.oM.Structure.Results.MeshModeShape': 'Structure_oM.Results.MeshModeShape',
-            'BH.oM.Structure.Results.MeshRequiredArea': 'Structure_oM.Results.MeshRequiredArea',
-            'BH.oM.Structure.Results.MeshStress': 'Structure_oM.Results.MeshStress',
-            'BH.oM.Structure.Results.MeshVonMises': 'Structure_oM.Results.MeshVonMises',
-        },
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')] = Field(description='Id of the FEMesh/Panel that this result belongs to. When extracted from an analysis package, the object id will match the format and value used in that particular package.')

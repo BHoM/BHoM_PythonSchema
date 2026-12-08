@@ -16,7 +16,4 @@ class IFramingElementProperty(IBHoMObject):
         'namespace': 'BH.oM.Physical.FramingProperties',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Physical.FramingProperties.ConstantFramingProperty': 'Physical_oM.FramingProperties.ConstantFramingProperty',
-        },
     }

@@ -18,7 +18,4 @@ class IRequirement(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Clause': {'type': 'string', 'description': 'Human readable identifier to reference the Requirement.'}, 'Source': {'type': 'BH.oM.Data.Library.Source', 'description': 'Source material for this Requirement. E.g. Codes, best practices, guidelines, etc.'}, 'Comment': {'type': 'string', 'description': 'Any additional notes.'}, 'FailureMessage': {'type': 'string', 'description': 'General, human-readable message explaining what does the failure mean to the user.'}, 'Severity': {'type': 'BH.oM.Verification.FailureSeverity', 'description': 'Severity of Requirement failure, originating from the concept that not all conditions are necessarily errors.'}},
-        'implementers': {
-            'BH.oM.Verification.Requirements.Requirement': 'Verification_oM.Requirements.Requirement',
-        },
     }

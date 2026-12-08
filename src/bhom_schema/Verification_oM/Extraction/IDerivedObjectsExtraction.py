@@ -17,5 +17,4 @@ class IDerivedObjectsExtraction(IExtraction):
         'namespace': 'BH.oM.Verification.Extraction',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {},
     }

@@ -17,8 +17,4 @@ class IPolyline(ICurve):
         'namespace': 'BH.oM.Geometry',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Geometry.Polygon': 'Geometry_oM.Polygon',
-            'BH.oM.Geometry.Polyline': 'Geometry_oM.Polyline',
-        },
     }

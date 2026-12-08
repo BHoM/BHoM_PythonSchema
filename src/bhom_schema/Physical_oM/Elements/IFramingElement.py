@@ -19,11 +19,4 @@ class IFramingElement(IElement1D, IElementM, IPhysical):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Location': {'type': 'BH.oM.Geometry.ICurve'}, 'Property': {'type': 'BH.oM.Physical.FramingProperties.IFramingElementProperty'}},
-        'implementers': {
-            'BH.oM.Physical.Elements.Beam': 'Physical_oM.Elements.Beam',
-            'BH.oM.Physical.Elements.Bracing': 'Physical_oM.Elements.Bracing',
-            'BH.oM.Physical.Elements.Cable': 'Physical_oM.Elements.Cable',
-            'BH.oM.Physical.Elements.Column': 'Physical_oM.Elements.Column',
-            'BH.oM.Physical.Elements.Pile': 'Physical_oM.Elements.Pile',
-        },
     }

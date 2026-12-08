@@ -17,9 +17,4 @@ class ITransportFactors(IBHoMObject):
         'namespace': 'BH.oM.LifeCycleAssessment.MaterialFragments.Transport',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.LifeCycleAssessment.MaterialFragments.Transport.DistanceTransportModeScenario': 'LifeCycleAssessment_oM.MaterialFragments.Transport.DistanceTransportModeScenario',
-            'BH.oM.LifeCycleAssessment.MaterialFragments.Transport.FullTransportScenario': 'LifeCycleAssessment_oM.MaterialFragments.Transport.FullTransportScenario',
-            'BH.oM.LifeCycleAssessment.MaterialFragments.Transport.SingleTransportModeImpact': 'LifeCycleAssessment_oM.MaterialFragments.Transport.SingleTransportModeImpact',
-        },
     }

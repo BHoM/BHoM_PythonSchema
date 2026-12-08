@@ -18,9 +18,4 @@ class ITest(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Id': {'type': 'string', 'description': 'Location identifier relating the borehole to the test(LOCA_ID).'}, 'Top': {'type': 'double', 'description': 'Depth to the top of the sample, measured from the top of the borehole (ISPT_TOP, IVAN_DEPTH, SAMP_TOP).'}, 'Properties': {'type': 'System.Collections.Generic.List<BH.oM.Ground.ITestProperties>', 'description': 'A list of different properties including references and results.'}},
-        'implementers': {
-            'BH.oM.Ground.InSituVane': 'Ground_oM.InSituVane',
-            'BH.oM.Ground.SPT': 'Ground_oM.SPT',
-            'BH.oM.Ground.Triaxial': 'Ground_oM.Triaxial',
-        },
     }

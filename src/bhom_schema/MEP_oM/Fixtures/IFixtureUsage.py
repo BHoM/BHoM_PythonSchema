@@ -18,8 +18,4 @@ class IFixtureUsage(IBHoMObject, IImmutable):
         'namespace': 'BH.oM.MEP.Fixtures',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.MEP.Fixtures.CommercialFixtureUsage': 'MEP_oM.Fixtures.CommercialFixtureUsage',
-            'BH.oM.MEP.Fixtures.ResidentialFixtureUsage': 'MEP_oM.Fixtures.ResidentialFixtureUsage',
-        },
     }

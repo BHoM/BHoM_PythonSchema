@@ -16,8 +16,4 @@ class IShape(IObject):
         'namespace': 'BH.oM.DeepLearning',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.DeepLearning.Shape2d': 'DeepLearning_oM.Shape2d',
-            'BH.oM.DeepLearning.Shape3d': 'DeepLearning_oM.Shape3d',
-        },
     }

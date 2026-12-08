@@ -22,12 +22,6 @@ class StructuralGlobalResult(SchemaModel, IResultItem, IStructuralResult):
         'namespace': 'BH.oM.Structure.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Structure.Results.GlobalReactions': 'Structure_oM.Results.GlobalReactions',
-            'BH.oM.Structure.Results.ModalDynamics': 'Structure_oM.Results.ModalDynamics',
-            'BH.oM.Structure.Results.ModalMassAndFrequency': 'Structure_oM.Results.ModalMassAndFrequency',
-            'BH.oM.Structure.Results.StoreyDrift': 'Structure_oM.Results.StoreyDrift',
-        },
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')] = Field(description='Id of the structure. Unused for many results.')

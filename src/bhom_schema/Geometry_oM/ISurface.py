@@ -17,12 +17,4 @@ class ISurface(IGeometry):
         'namespace': 'BH.oM.Geometry',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Geometry.Extrusion': 'Geometry_oM.Extrusion',
-            'BH.oM.Geometry.Loft': 'Geometry_oM.Loft',
-            'BH.oM.Geometry.NurbsSurface': 'Geometry_oM.NurbsSurface',
-            'BH.oM.Geometry.Pipe': 'Geometry_oM.Pipe',
-            'BH.oM.Geometry.PlanarSurface': 'Geometry_oM.PlanarSurface',
-            'BH.oM.Geometry.PolySurface': 'Geometry_oM.PolySurface',
-        },
     }

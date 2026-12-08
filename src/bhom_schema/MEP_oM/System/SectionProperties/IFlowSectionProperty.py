@@ -16,9 +16,4 @@ class IFlowSectionProperty(IBHoMObject):
         'namespace': 'BH.oM.MEP.System.SectionProperties',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.MEP.System.SectionProperties.DuctSectionProperty': 'MEP_oM.System.SectionProperties.DuctSectionProperty',
-            'BH.oM.MEP.System.SectionProperties.PipeSectionProperty': 'MEP_oM.System.SectionProperties.PipeSectionProperty',
-            'BH.oM.MEP.System.SectionProperties.WireSectionProperty': 'MEP_oM.System.SectionProperties.WireSectionProperty',
-        },
     }

@@ -17,7 +17,4 @@ class IDynamicPropertyProvider(IDynamicObject):
         'namespace': 'BH.oM.Base',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Base.CustomObject': 'BHoM.CustomObject',
-        },
     }

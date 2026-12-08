@@ -17,8 +17,4 @@ class IGradient(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Markers': {'type': 'System.Collections.Generic.SortedDictionary<decimal, System.Drawing.Color>', 'description': "A SortedDictionary of 'Color's using a 'decimal' between 0 and 1 as Key. Used to get a 'Color' from a value between 0 and 1"}},
-        'implementers': {
-            'BH.oM.Graphics.Gradient': 'Graphics_oM.Gradient',
-            'BH.oM.Graphics.SteppedGradient': 'Graphics_oM.SteppedGradient',
-        },
     }

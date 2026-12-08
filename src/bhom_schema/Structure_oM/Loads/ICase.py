@@ -18,9 +18,4 @@ class ICase(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'Number': {'type': 'int', 'description': 'Unique numeric identifier of the case.'}},
-        'implementers': {
-            'BH.oM.Structure.Loads.LoadCombination': 'Structure_oM.Loads.LoadCombination',
-            'BH.oM.Structure.Loads.Loadcase': 'Structure_oM.Loads.Loadcase',
-            'BH.oM.Structure.Loads.TimeHistoryLoadcase': 'Structure_oM.Loads.TimeHistoryLoadcase',
-        },
     }

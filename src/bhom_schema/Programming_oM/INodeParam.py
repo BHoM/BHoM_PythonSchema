@@ -18,8 +18,4 @@ class INodeParam(IObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'DataType': {'type': 'System.Type'}, 'Description': {'type': 'string'}, 'Name': {'type': 'string'}, 'BHoM_Guid': {'type': 'System.Guid'}},
-        'implementers': {
-            'BH.oM.Programming.DataParam': 'Programming_oM.DataParam',
-            'BH.oM.Programming.ReceiverParam': 'Programming_oM.ReceiverParam',
-        },
     }

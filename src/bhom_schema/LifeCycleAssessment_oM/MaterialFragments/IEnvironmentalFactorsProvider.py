@@ -17,8 +17,4 @@ class IEnvironmentalFactorsProvider(IMaterialProperties):
         'namespace': 'BH.oM.LifeCycleAssessment.MaterialFragments',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.LifeCycleAssessment.MaterialFragments.CombinedLifeCycleAssessmentFactors': 'LifeCycleAssessment_oM.MaterialFragments.CombinedLifeCycleAssessmentFactors',
-            'BH.oM.LifeCycleAssessment.MaterialFragments.EnvironmentalProductDeclaration': 'LifeCycleAssessment_oM.MaterialFragments.EnvironmentalProductDeclaration',
-        },
     }

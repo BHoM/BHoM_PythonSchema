@@ -39,8 +39,8 @@ def test_a_module_that_does_not_import_fails(tmp_path: Path, capsys: pytest.Capt
     assert "error: import failed" in capsys.readouterr().out
 
 def test_skip_failing_deletes_generated_modules_that_do_not_import_and_their_users(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """Checks that `verify --skip-failing` deletes a generated module that does not import and the generated module that imports it, leaves their classes out
-    of the comparison with the C# manifest, and passes.
+    """Checks that `verify --skip-failing` deletes a generated module that does not import and the generated module that imports it, removes its line from
+    the registry of its folder, leaves their classes out of the comparison with the C# manifest, and passes.
 
     Protects the rule of the weekly generation that a class that cannot be converted is left out instead of stopping the whole package.
     """
@@ -51,11 +51,14 @@ def test_skip_failing_deletes_generated_modules_that_do_not_import_and_their_use
     scalars.write_text(header + "from bhom_schema.Nowhere import Missing\n" + scalars.read_text(encoding="utf-8").split("\n", 1)[1], encoding="utf-8")
     users = [p for p in package.rglob("*.py") if p != scalars and "import Scalars" in p.read_text(encoding="utf-8")]
     manifest = OUTPUT / "fixtures" / "manifest.json"
+    registry = package / "FixtureAlpha_oM" / "_registry.py"
+    assert "'FixtureAlpha_oM.Scalars'" in registry.read_text(encoding="utf-8")
 
     assert main(["verify", "--package", str(package), "--manifest", str(manifest), "--skip-failing"]) == 0
     out = capsys.readouterr().out
     assert "skipped: BH.oM.FixtureAlpha.Scalars" in out and "0 problems" in out
     assert not scalars.exists() and not any(p.exists() for p in users)
+    assert "'FixtureAlpha_oM.Scalars'" not in registry.read_text(encoding="utf-8")
 
 def test_skip_failing_never_deletes_a_hand_written_module(tmp_path: Path):
     """Checks that `verify --skip-failing` leaves a hand-written module that does not import in place, so it is still reported and the check fails.

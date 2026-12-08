@@ -12,10 +12,12 @@ namespace PythonSchemaGeneration.Emission
 
         /***************************************************/
 
-        [Description("Writes the rendered modules (and empty __init__.py files for their folders) under the package root, skipping files whose text is unchanged, "
-            + "and returns the number of files written. With cleanRedundant it first deletes stale .py files in the folders of the written assemblies (only "
-            + "those in cleanAssemblies when given), so the hand-written support package is never touched. The generator's last file-writing stage.")]
-        public static int Write(string packageRoot, IEnumerable<RenderedType> rendered, bool cleanRedundant, Reporter reporter, ISet<string> cleanAssemblies = null)
+        [Description("Writes the rendered modules (and empty __init__.py files for their folders) under the package root, with the other generated files given by "
+            + "relative path (the registries), skipping files whose text is unchanged, and returns the number of files written. With cleanRedundant it first deletes "
+            + "stale .py files in the folders of the written assemblies (only those in cleanAssemblies when given), so the hand-written support package is never "
+            + "touched. The generator's last file-writing stage.")]
+        public static int Write(string packageRoot, IEnumerable<RenderedType> rendered, bool cleanRedundant, Reporter reporter, ISet<string> cleanAssemblies = null,
+            IDictionary<string, string> otherFiles = null)
         {
             Dictionary<string, string> fileTextByPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, string> typeByPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -40,6 +42,9 @@ namespace PythonSchemaGeneration.Emission
                         fileTextByPath[init] = "";
                 }
             }
+
+            foreach (KeyValuePair<string, string> file in otherFiles ?? new Dictionary<string, string>())
+                fileTextByPath[file.Key] = file.Value;
 
             //File names ignore upper and lower case on Windows, so one of the two classes would silently be lost
             if (clashes.Count > 0)

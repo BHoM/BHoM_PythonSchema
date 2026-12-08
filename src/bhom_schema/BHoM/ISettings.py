@@ -17,7 +17,4 @@ class ISettings(IObject):
         'namespace': 'BH.oM.Base',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Data.Library.LibrarySettings': 'Data_oM.Library.LibrarySettings',
-        },
     }

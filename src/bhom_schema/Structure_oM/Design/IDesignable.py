@@ -16,7 +16,4 @@ class IDesignable(IObject):
         'namespace': 'BH.oM.Structure.Design',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.Design.StructuralLayout': 'Structure_oM.Design.StructuralLayout',
-        },
     }

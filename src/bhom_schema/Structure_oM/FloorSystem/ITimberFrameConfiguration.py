@@ -19,9 +19,4 @@ class ITimberFrameConfiguration(ITimberPrimaryBeamConfiguration, ITimberSecondar
         'namespace': 'BH.oM.Structure.FloorSystem',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Structure.FloorSystem.FloorConfigurations.HybridConcreteOnTimber': 'Structure_oM.FloorSystem.FloorConfigurations.HybridConcreteOnTimber',
-            'BH.oM.Structure.FloorSystem.TimberInfillBeams': 'Structure_oM.FloorSystem.TimberInfillBeams',
-            'BH.oM.Structure.FloorSystem.TimberJoistFloor': 'Structure_oM.FloorSystem.TimberJoistFloor',
-        },
     }

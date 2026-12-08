@@ -68,7 +68,7 @@ sys.path.insert(0, str(root))
 failures = []
 count = 0
 for path in sorted((root / "bhom_schema").rglob("*.py")):
-    if path.name in ("__init__.py", "_version.py") or "_support" in path.parts or "tables" in path.parts or "mapping" in path.parts:
+    if path.name in ("__init__.py", "_version.py", "_registry.py") or "_support" in path.parts or "tables" in path.parts or "mapping" in path.parts:
         continue
     count += 1
     module = ".".join(path.relative_to(root).with_suffix("").parts)
@@ -114,10 +114,27 @@ def skip_failing_modules(package: Path) -> dict[str, str]:
             marker = find_marker(ast.parse(path.read_text(encoding="utf-8")))
             skipped[str(marker["clr_name"]) if marker else module] = failure
             path.unlink()
+            drop_from_registry(package, module)
             deleted = True
 
         if not deleted:
             return skipped
+
+def drop_from_registry(package: Path, module: str) -> None:
+    """Removes the line of a deleted class from the `_registry.py` of its assembly folder, so no interface field offers a class whose module is gone.
+
+    `skip_failing_modules` calls it for every module it deletes; a module with no registry line (an interface, an enum) changes nothing.
+    """
+    parts = module.split(".")
+    registry = package / parts[1] / "_registry.py"
+    if len(parts) < 3 or not registry.is_file():
+        return
+
+    entry = f": ({'.'.join(parts[1:])!r}, "
+    lines = registry.read_text(encoding="utf-8").splitlines(keepends=True)
+    kept = [line for line in lines if entry not in line]
+    if len(kept) != len(lines):
+        registry.write_text("".join(kept), encoding="utf-8", newline="\n")
 
 def verify_package(package: Path, manifest: Path | None = None, skipped: frozenset[str] = frozenset()) -> tuple[int, list[str]]:
     """Checks a generated package: imports every module, and compares what py2cs reads back from the files with the C# manifest, leaving out the skipped C# classes.

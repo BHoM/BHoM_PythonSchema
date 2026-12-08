@@ -18,8 +18,4 @@ class IValueConditionReportingConfig(IConditionReportingConfig):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'ValueSourceLabelOverride': {'type': 'string'}},
-        'implementers': {
-            'BH.oM.Verification.Reporting.NumberConditionReportingConfig': 'Verification_oM.Reporting.NumberConditionReportingConfig',
-            'BH.oM.Verification.Reporting.ValueConditionReportingConfig': 'Verification_oM.Reporting.ValueConditionReportingConfig',
-        },
     }

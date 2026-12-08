@@ -17,10 +17,4 @@ class IEnergyPerUnitAreaResult(IAnalysisResult):
         'namespace': 'BH.oM.Environment.Results',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.Results.DiffuseHorizontalRadiationResult': 'Environment_oM.Results.DiffuseHorizontalRadiationResult',
-            'BH.oM.Environment.Results.DirectNormalRadiationResult': 'Environment_oM.Results.DirectNormalRadiationResult',
-            'BH.oM.Environment.Results.GlobalHorizontalRadiationResult': 'Environment_oM.Results.GlobalHorizontalRadiationResult',
-            'BH.oM.Environment.Results.InsolationResult': 'Environment_oM.Results.InsolationResult',
-        },
     }

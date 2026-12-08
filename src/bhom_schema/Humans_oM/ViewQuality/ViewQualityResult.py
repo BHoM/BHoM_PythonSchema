@@ -20,11 +20,6 @@ class ViewQualityResult(SchemaModel, ICasedResult, IObjectIdResult, ITimeStepRes
         'namespace': 'BH.oM.Humans.ViewQuality',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {
-            'BH.oM.Humans.ViewQuality.Avalue': 'Humans_oM.ViewQuality.Avalue',
-            'BH.oM.Humans.ViewQuality.Cvalue': 'Humans_oM.ViewQuality.Cvalue',
-            'BH.oM.Humans.ViewQuality.Evalue': 'Humans_oM.ViewQuality.Evalue',
-        },
     }
 
     ObjectId: Annotated[Any, ClrType('System.IComparable')]

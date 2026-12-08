@@ -18,8 +18,4 @@ class IReinforcingBar(IBHoMObject):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'CentreCurve': {'type': 'BH.oM.Geometry.ICurve', 'description': 'Centreline of the reinforcement bar in three-dimensional space. When the BendRadius is sufficient for any kinks in the rebar, this can be defined as a polyline, ommiting any arcs in corners.'}, 'Diameter': {'type': 'double'}, 'Material': {'type': 'BH.oM.Physical.Materials.Material'}, 'BendRadius': {'type': 'double', 'description': 'Bend radius used for any discontinuities in the CentreCurve.'}},
-        'implementers': {
-            'BH.oM.Physical.Reinforcement.PrimaryReinforcingBar': 'Physical_oM.Reinforcement.PrimaryReinforcingBar',
-            'BH.oM.Physical.Reinforcement.Stirrup': 'Physical_oM.Reinforcement.Stirrup',
-        },
     }

@@ -305,6 +305,21 @@ def test_a_line_is_accepted_as_a_geometry_and_as_a_curve_but_a_point_is_not_a_cu
         GeometryHolder.model_validate({"Curves": [{"_t": "BH.oM.FixtureAlpha.PointLike"}]})
 
 
+def test_the_interfaces_find_their_implementers_in_the_registries():
+    """Checks that a generated interface lists no implementers in its marker, and that `implementers_of` finds them in the `_registry.py` of the assembly folders.
+
+    Protects the registries that replaced the lists of implementers in the interfaces.
+    """
+    polymorphic = load("bhom_schema._support.polymorphic")
+    ICurveLike = cls("FixtureAlpha_oM.ICurveLike")
+    assert "implementers" not in ICurveLike.__bhom__
+    assert polymorphic.implementers_of(ICurveLike) == {"BH.oM.FixtureAlpha.LineLike": "FixtureAlpha_oM.LineLike"}
+
+    location, interfaces = polymorphic.registered_classes()["BH.oM.FixtureAlpha.PointLike"]
+    assert location == "FixtureAlpha_oM.PointLike"
+    assert "BH.oM.FixtureAlpha.IGeometryLike" in interfaces and "BH.oM.FixtureAlpha.ICurveLike" not in interfaces
+
+
 def test_the_error_for_an_interface_value_names_the_real_problem():
     """Checks that a LineLike whose `Infinite` has the wrong type reports that field, not a failure for every class the interface could be."""
     GeometryHolder = cls("FixtureAlpha_oM.GeometryHolder")

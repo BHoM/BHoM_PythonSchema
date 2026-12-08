@@ -16,12 +16,4 @@ class IGain(IBHoMObject):
         'namespace': 'BH.oM.Environment.SpaceCriteria',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Environment.SpaceCriteria.Equipment': 'Environment_oM.SpaceCriteria.Equipment',
-            'BH.oM.Environment.SpaceCriteria.Infiltration': 'Environment_oM.SpaceCriteria.Infiltration',
-            'BH.oM.Environment.SpaceCriteria.Lighting': 'Environment_oM.SpaceCriteria.Lighting',
-            'BH.oM.Environment.SpaceCriteria.People': 'Environment_oM.SpaceCriteria.People',
-            'BH.oM.Environment.SpaceCriteria.Plug': 'Environment_oM.SpaceCriteria.Plug',
-            'BH.oM.Environment.SpaceCriteria.Pollutant': 'Environment_oM.SpaceCriteria.Pollutant',
-        },
     }

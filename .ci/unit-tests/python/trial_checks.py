@@ -17,7 +17,7 @@ def import_all(base: Path) -> list[str]:
     sys.path.insert(0, str(base))
     failures: list[str] = []
     for path in sorted((base / "bhom_schema").rglob("*.py")):
-        if path.name in ("__init__.py", "_version.py") or "_support" in path.parts:
+        if path.name in ("__init__.py", "_version.py", "_registry.py") or "_support" in path.parts:
             continue
 
         module = ".".join(path.relative_to(base).with_suffix("").parts)
@@ -33,7 +33,7 @@ def type_names(root: Path, folders: list[str], suffix: str) -> set[str]:
     found: set[str] = set()
     for folder in folders:
         for file in (root / folder).rglob("*" + suffix):
-            if file.name != "__init__.py":
+            if file.name not in ("__init__.py", "_registry.py"):
                 found.add("/".join(file.relative_to(root).parts)[: -len(suffix)].replace("`", "_"))
 
     return found

@@ -18,10 +18,4 @@ class IIsotropic(IMaterialFragment):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'YoungsModulus': {'type': 'double', 'description': 'Modulus of elasticity of the material. Ratio between axial stress and axial strain.'}, 'PoissonsRatio': {'type': 'double', 'description': 'Ratio between axial and transverse strain. Used together with YoungsModulus to derive the ShearModulus for isotropic materials.'}, 'ThermalExpansionCoeff': {'type': 'double', 'description': 'The strain induced in the material per unit change of temperature.'}},
-        'implementers': {
-            'BH.oM.Structure.MaterialFragments.Aluminium': 'Structure_oM.MaterialFragments.Aluminium',
-            'BH.oM.Structure.MaterialFragments.Concrete': 'Structure_oM.MaterialFragments.Concrete',
-            'BH.oM.Structure.MaterialFragments.GenericIsotropicMaterial': 'Structure_oM.MaterialFragments.GenericIsotropicMaterial',
-            'BH.oM.Structure.MaterialFragments.Steel': 'Structure_oM.MaterialFragments.Steel',
-        },
     }

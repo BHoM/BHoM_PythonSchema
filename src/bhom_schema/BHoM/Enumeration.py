@@ -19,7 +19,6 @@ class Enumeration(SchemaModel, IEnum, IImmutable):
         'namespace': 'BH.oM.Base',
         'repo': 'BHoM/BHoM',
         'kind': 'abstract',
-        'implementers': {},
     }
 
     Value: str

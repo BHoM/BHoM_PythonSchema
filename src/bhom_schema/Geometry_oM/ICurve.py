@@ -18,15 +18,4 @@ class ICurve(IElement1D, IGeometry):
         'namespace': 'BH.oM.Geometry',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Geometry.Arc': 'Geometry_oM.Arc',
-            'BH.oM.Geometry.BoundaryCurve': 'Geometry_oM.BoundaryCurve',
-            'BH.oM.Geometry.Circle': 'Geometry_oM.Circle',
-            'BH.oM.Geometry.Ellipse': 'Geometry_oM.Ellipse',
-            'BH.oM.Geometry.Line': 'Geometry_oM.Line',
-            'BH.oM.Geometry.NurbsCurve': 'Geometry_oM.NurbsCurve',
-            'BH.oM.Geometry.PolyCurve': 'Geometry_oM.PolyCurve',
-            'BH.oM.Geometry.Polygon': 'Geometry_oM.Polygon',
-            'BH.oM.Geometry.Polyline': 'Geometry_oM.Polyline',
-        },
     }

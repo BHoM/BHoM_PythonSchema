@@ -18,10 +18,4 @@ class IValueCondition(ICondition):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'ValueSource': {'type': 'BH.oM.Verification.Conditions.IValueSource', 'description': 'Object defining how to extract a value from an object.'}},
-        'implementers': {
-            'BH.oM.Verification.Conditions.HasValue': 'Verification_oM.Conditions.HasValue',
-            'BH.oM.Verification.Conditions.IsInDomain': 'Verification_oM.Conditions.IsInDomain',
-            'BH.oM.Verification.Conditions.IsInSet': 'Verification_oM.Conditions.IsInSet',
-            'BH.oM.Verification.Conditions.ValueCondition': 'Verification_oM.Conditions.ValueCondition',
-        },
     }

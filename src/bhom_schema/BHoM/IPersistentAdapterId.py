@@ -18,5 +18,4 @@ class IPersistentAdapterId(IFragment):
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
         'properties': {'PersistentId': {'type': 'object', 'description': "Persistent identifier of the object in the external software, imported through an Adapter.'Persistent' means that the identifier must be: globally unique and referring to exactly one object in the external software; generated once upon object creation in the external software; never changing throughout the life of the object in the external software.If all these requirements are satisfied, the PersistentId imported from the external software can be used for Diffing purposes."}},
-        'implementers': {},
     }

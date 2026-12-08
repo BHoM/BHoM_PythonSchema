@@ -17,8 +17,4 @@ class IComponent(IBHoMObject):
         'namespace': 'BH.oM.Graphics.Components',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Graphics.Components.Boxes': 'Graphics_oM.Components.Boxes',
-            'BH.oM.Graphics.Components.Links': 'Graphics_oM.Components.Links',
-        },
     }

@@ -16,9 +16,4 @@ class IHumanRole(IObject):
         'namespace': 'BH.oM.Humans',
         'repo': 'BHoM/BHoM',
         'kind': 'interface',
-        'implementers': {
-            'BH.oM.Humans.Employee': 'Humans_oM.Employee',
-            'BH.oM.Humans.Skeleton': 'Humans_oM.Skeleton',
-            'BH.oM.Humans.ViewQuality.Spectator': 'Humans_oM.ViewQuality.Spectator',
-        },
     }
