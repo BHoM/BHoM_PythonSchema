@@ -191,8 +191,7 @@ Within a few minutes a **comment appears on your PR** with a link to the **C# dr
 - A new property changes **only the lines of that property**; a new class gives **one new file**.
 - The property name matches what you wrote, and your description text is there.
 
-On your PR, the check **C# alignment** stays **pending** (a yellow dot) while the C# draft is open. That is expected: it turns green once the
-C# is merged (section 8). Pushing more commits to your branch **updates the same C# draft**; you never raise it yourself. No comment after ten minutes? Ask [Viet](#7-get-the-c-pull-request-approved).
+Pushing more commits to your branch **updates the same C# draft**; you never raise it yourself. No comment after ten minutes? Ask [Viet](#7-get-the-c-pull-request-approved).
 
 ## 7. Get the C# pull request approved
 
@@ -211,7 +210,7 @@ A reviewer **may change the C#** (a different default, a better description). Th
 
 **Never merge the Python PR before its C# PR.** Once the C# PR is **merged**:
 
-1. On your Python PR, open **Checks** and click **Re-run all jobs**, so that it picks up the merge. Nothing does that for you. **C# alignment** then turns from pending to green.
+1. On your Python PR, open **Checks** and click **Re-run all jobs**, so that it picks up the merge. Nothing does that for you.
 2. If a check then shows differences, it lists them (the **first value is from the C#, the second from your PR**). Edit your Python to match what was merged and push.
 3. Tick the checklist in your PR description, ask Viet to **approve**, and **merge** the PR into `develop` (or merge it yourself if you have the rights).
 
@@ -268,7 +267,7 @@ A plain `write gold` only adds rows that are not in gold yet, and [leaves the ro
 |---|---|
 | A red cross on your PR, with `has no description` or a similar message | Open it and read the message: it names the file and the property. Add a docstring to the class, or `Field(description=...)` and a default to the property, then push |
 | No comment with a C# link | The PR is from a fork, or changes nothing in `src/bhom_schema`. Ask Viet |
-| **C# alignment** stays pending, or turns red, after the C# merged | You did not re-run the checks ([section 8](#8-merge-the-python-pull-request)), or the merged C# differs from your Python. Re-run, then read the differences (first value C#, second yours) |
+| The checks stay red after the C# merged | You did not re-run them ([section 8](#8-merge-the-python-pull-request)), or the merged C# differs from your Python. Re-run, then read the differences (first value C#, second yours) |
 | The C# draft looks wrong | It is drafted from your Python. Fix the Python and push; the draft is updated. Reviewers may also edit it directly |
 | The C# PR was closed unmerged | Close your Python PR with a comment, or the next weekly generation will undo your change |
 | The new property is not found after the merge | Your package build is older than the merge. Wait a few minutes, then update the package again ([section 10](#10-update-the-package-in-your-notebook)) |

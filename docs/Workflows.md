@@ -30,7 +30,7 @@ BHoM_Engine and JSONSchema_Toolkit are only cloned and built (read only) because
 │ on every PR to develop       │              │ on a PR that changes src/bhom_schema            │
 │ build, NUnit, pytest,        │              │                                                 │
 │ Pyright; py2cs check;        │              │ one job: raise or update the draft, and add     │
-│ C# alignment status (own job,│              │ a comment on the Python PR with its link        │
+│ C# alignment (own job,       │              │ a comment on the Python PR with its link        │
 │ after the tests)             │              │                                                 │
 │ writes only the build cache  │              │ PR closed:  linked-csharp-pr-close.yml          │
 │ of its own PR                │              │                                                 │
@@ -71,7 +71,7 @@ draft is merged → the next **generation** brings the Python back in line → *
 | Workflow | When | What it does |
 |---|---|---|
 | [python-schema-generation.yml](../.github/workflows/python-schema-generation.yml) | Every Saturday at 4 AM UTC, and by hand | Clones and builds the C# repositories, generates `src/bhom_schema` from the C#, checks it, and commits it straight to `develop`. Not a pull request. A class that cannot be converted, or does not import, is skipped with the classes that use it; if another check fails, nothing is committed |
-| [pr-checks.yml](../.github/workflows/pr-checks.yml) | Every pull request to `develop` | Two jobs. **Build and tests**: installs the built assemblies of the repositories in `Included-repositories.txt` (the shared action `.github/actions/bhom-assemblies` keeps a build cache with one entry per repository, keyed by its commit, its dependencies' keys and the build tools, so only a changed repository and what depends on it are rebuilt), clones BHoM_JSONSchema read only as the test oracle for the JSON, runs `run-all.ps1` (build, NUnit, pytest, Pyright) and, for a PR that changes `src/bhom_schema`, `py2cs check`. **C# alignment run**: after the first job (so a changed C# repository is built once), and even when its tests fail; for such a PR, builds the generator and runs `py2cs align`, then posts the commit status **C# alignment**: green when the classes match the merged C# (or none changed), **pending** while they differ and a linked C# pull request is still open, red when they differ and none is open. Only red fails the job, so an open C# pull request sends nobody a failure email. See "The alignment check" |
+| [pr-checks.yml](../.github/workflows/pr-checks.yml) | Every pull request to `develop` | Two jobs. **Build and tests**: installs the built assemblies of the repositories in `Included-repositories.txt` (the shared action `.github/actions/bhom-assemblies` keeps a build cache with one entry per repository, keyed by its commit, its dependencies' keys and the build tools, so only a changed repository and what depends on it are rebuilt), clones BHoM_JSONSchema read only as the test oracle for the JSON, runs `run-all.ps1` (build, NUnit, pytest, Pyright) and, for a PR that changes `src/bhom_schema`, `py2cs check`. **C# alignment (fails until the linked C# PR is merged)**: after the first job (so a changed C# repository is built once), and even when its tests fail; for such a PR, builds the generator and runs `py2cs align`; when it fails it explains in the job summary that the linked C# pull request has to be merged first, then the job re-run |
 | [build-cache.yml](../.github/workflows/build-cache.yml) | After every run of `pr-checks.yml` from this repository, and by hand on `develop` | A cache saved by a pull request is only visible to that pull request. **Does develop need a refresh?** (ubuntu, a few seconds) plans the build and looks for the current state among the caches of `develop`. When it is missing, **Build and save on develop** clones and builds the changed repositories from `develop`, never from the pull request, and saves the cache where every pull request can read it |
 | [linked-csharp-pr.yml](../.github/workflows/linked-csharp-pr.yml) | A pull request that changes `src/bhom_schema`, and by hand | One job, **Raise or update draft**: finds the C# repositories the change touches, raises or updates a linked **draft** pull request in each, and comments on the Python PR with its link. A class removed in Python is removed from its C# file (the file is deleted when nothing meaningful is left), so a removal-only change gets a draft too. The shared action `.github/actions/linked-pr-context` does the finding |
 | [linked-csharp-pr-close.yml](../.github/workflows/linked-csharp-pr-close.yml) | A Python pull request that changes `src/bhom_schema` is closed, and by hand | Closes the linked C# draft with a comment when the Python PR was closed unmerged, or only comments when it was merged. A separate workflow so that nothing of it shows on an open pull request |
@@ -124,7 +124,7 @@ sequenceDiagram
     participant T as TestPyPI
     A->>PY: 1-2. Open Python PR #42 (NumberOfLifts on Building)
     PY->>CS: linked-csharp-pr.yml opens draft C# PR "Python schema #42: Building"
-    PY-->>A: Build and tests green, C# alignment pending, comment links the draft
+    PY-->>A: Build and tests green, C# alignment red (expected), comment links the draft
     A->>CS: 3. Ask for a review
     CS->>CS: reviewed, ready for review, merged into develop
     A->>PY: 4. Re-run all jobs on #42
@@ -153,7 +153,7 @@ $env:PYTHONPATH = ".ci/generation"
 | Workflow | What happens | Expected result |
 |---|---|---|
 | `pr-checks.yml`, job **Build and tests** | Builds, runs every test, and runs `py2cs check` on the changed classes | Green |
-| `pr-checks.yml`, job **C# alignment run** | Builds `DataSchema_Toolkit` from its `develop`, generates `Building` from it and compares it with the pull request | The job is green, and the status **C# alignment** is **pending** (yellow): the C# has no `NumberOfLifts` yet and its pull request is open. No failure email is sent |
+| `pr-checks.yml`, job **C# alignment** | Builds `DataSchema_Toolkit` from its `develop`, generates `Building` from it and compares it with the pull request | **Red, on purpose**: the C# has no `NumberOfLifts` yet. The job summary says so |
 | `linked-csharp-pr.yml` | Drafts the C# change in `DataSchema_oM/Building.cs`, pushes it to the branch `python-schema/pr-42` of `DataSchema_Toolkit`, opens a **draft** pull request titled `Python schema #42: Building`, and comments on #42 with its link | A comment "Draft C# pull request: ..." on #42 |
 
 Every new commit pushed to the branch runs both workflows again and updates the same C# draft.
@@ -162,9 +162,9 @@ Every new commit pushed to the branch runs both workflows again and updates the 
 example a better description), marks the draft ready for review, lets the repository's own checks run, and merges it into `develop`.
 Nothing tells this repository that the merge happened.
 
-**4. Re-run the checks of the Python pull request.** On #42, open **Checks** and click **Re-run all jobs**. The alignment now builds
-the merged C# and the status **C# alignment** turns green. If the reviewer changed the C#, it turns red and the log lists the differences
-(the first value is the C#, the second the pull request): copy the change into the Python and push, which runs the checks again.
+**4. Re-run the checks of the Python pull request.** On #42, open **Checks** and click **Re-run all jobs**. **C# alignment** now builds
+the merged C# and passes. If the reviewer changed the C#, it fails and lists the differences (the first value is the C#, the second
+the pull request): copy the change into the Python and push, which runs the checks again.
 
 **5. Merge the Python pull request into `develop`.** `linked-csharp-pr-close.yml` then adds a comment to the merged C# pull request.
 When a Python pull request is closed without merging, it closes the C# draft instead.
@@ -247,40 +247,16 @@ A publisher is bound to one workflow file, so both are needed. After the first u
 
 ## When is a Python pull request ready?
 
-A Python PR is a proposal: it is ready once its linked C# pull request is merged. The status **C# alignment**, posted by `pr-checks.yml`, is
-the check for that. It is pending until the Python equals what the C# `develop` generates, and green after. Nothing tells this repository when
-a C# PR is merged, so after the merge **re-run the checks by hand** (Re-run all jobs on the PR page). The comment that `linked-csharp-pr.yml`
-leaves on the Python PR links the C# draft. To stop a Python PR being merged first, make the status **C# alignment** a required check on
-`develop` (Settings, Branches). A pending required check blocks the merge just as a failed one does. Require the status, not the job
-**PR / C# alignment run**, which is green while it waits.
+A Python PR is a proposal: it is ready once its linked C# pull request is merged. The **C# alignment** job of `pr-checks.yml` is the check for
+that. It fails until the Python equals what the C# `develop` generates, and passes after. Nothing tells this repository when a C# PR is merged,
+so after the merge **re-run that job by hand** (Re-run jobs on the PR page). The comment that `linked-csharp-pr.yml` leaves on the Python PR links
+the C# draft. To stop a Python PR being merged first, make **PR / C# alignment** a required check on `develop` (Settings, Branches).
 
 ## The alignment check
 
 `pr-checks.yml` runs `py2cs align` for a PR that changes `src/bhom_schema`. It generates the Python for the changed classes from
-the C# `develop` branches it has just built, and compares it with the PR. Then it posts the commit status **C# alignment**:
-
-```mermaid
-flowchart TD
-    S["A push to a Python PR"] --> C{"Does it change<br/>src/bhom_schema?"}
-    C -- "no" --> G1["Status green"]
-    C -- "yes" --> A{"py2cs align:<br/>do the classes match<br/>the merged C#?"}
-    A -- "yes" --> G2["Status green"]
-    A -- "no" --> O{"Is a linked C# PR<br/>still open?"}
-    O -- "yes" --> P["Status pending, job green<br/>(no email)"]
-    O -- "no" --> R["Status red, job red<br/>(email: a real difference)"]
-    P -. "C# PR merged,<br/>Re-run all jobs" .-> S
-```
-
-
-| `py2cs align` | A linked C# pull request (`python-schema/pr-<N>` in a repository of `Linked-PR-repositories.txt`) | Status | Job |
-|---|---|---|---|
-| No class changed, or the classes match | Not looked up | Green | Green |
-| The classes differ | At least one is still open | **Pending**: "waiting for the linked C# pull request to be merged" | Green, so no failure email |
-| The classes differ | None is open (merged, closed, or never raised, as for a class of BHoM/BHoM) | Red | **Red**, with the differences in the log |
-
-A difference is expected while the C# pull request is open, because the rule is that a Python PR is a proposal and is only merged after
-its C# PR. After the C# PR is merged, re-run the checks. The job summary says which case applied and links the open C# pull requests.
-A pull request from a fork gets a read-only token, so it posts no status; its job is red on any difference, as forks get no linked pull request.
+the C# `develop` branches it has just built, and compares it with the PR. So it fails until the linked C# PR is merged, which is the
+rule: a Python PR is a proposal and is only merged after its C# PR. After the C# PR is merged, re-run the workflow.
 
 ## Safety
 
