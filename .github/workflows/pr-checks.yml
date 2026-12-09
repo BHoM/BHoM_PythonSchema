@@ -71,18 +71,14 @@ jobs:
         shell: pwsh
         run: .venv\Scripts\python -m py2cs check --root src/bhom_schema --base-root "$env:RUNNER_TEMP/base/src/bhom_schema"
 
-  # Its own job, so that the pull request page names what is pending. The Python PR is a proposal: the assemblies built here come from the C#
-  # develop branches, so the Python only aligns once the linked C# pull request is merged. Until then the job posts a pending "C# alignment"
-  # status and succeeds, so nobody is emailed about a failure they cannot fix yet. After the C# merge, re-run this job.
+  # Its own job, so that the pull request page names what is pending. The Python PR is a proposal: this only passes once the linked C# pull
+  # request is merged, because the assemblies built here come from the C# develop branches. After that merge, re-run this job.
   # It waits for the first job, which saves the build cache, so that a change in a C# repository is built once; it runs even when the tests fail.
   alignment:
-    name: C# alignment run
+    name: C# alignment (fails until the linked C# PR is merged)
     needs: checks
     if: ${{ !cancelled() }}
     runs-on: windows-latest
-    permissions:
-      contents: read
-      statuses: write
     env:
       PYTHONPATH: ${{ github.workspace }}/.ci/generation
 
@@ -126,11 +122,9 @@ jobs:
         shell: pwsh
         run: git worktree add "$env:RUNNER_TEMP/base" ${{ github.event.pull_request.base.sha }}
 
-      # A difference is only a failure once no linked C# pull request is open; the last step decides
       - name: py2cs align
         id: align
         if: steps.changed.outputs.classes == 'true'
-        continue-on-error: true
         shell: pwsh
         run: |
           .venv\Scripts\python -m py2cs align `
@@ -138,83 +132,17 @@ jobs:
             --head-root src/bhom_schema `
             --assemblies "$env:ProgramData\BHoM\Assemblies"
 
-      # The C# repositories are public, so the run's own token can read their pull requests
-      - name: Find the linked C# pull requests that are still open
-        id: linked
-        if: steps.align.outcome == 'failure'
+      - name: Explain the failure
+        if: failure() && steps.align.conclusion == 'failure'
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PYTHON_PR: ${{ github.event.pull_request.number }}
         run: |
-          $links = @()
-          $repos = Get-Content Linked-PR-repositories.txt | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
-          foreach ($repo in $repos) {
-            $owner = $repo.Split('/')[0]
-            $found = gh api "repos/$repo/pulls?state=open&head=${owner}:python-schema/pr-$env:PYTHON_PR" --jq '.[].html_url'
-            if ($LASTEXITCODE -ne 0) {
-              Write-Warning "Could not read the pull requests of $repo"
-              continue
-            }
-
-            $links += @($found | Where-Object { $_ })
-          }
-
-          "open=$([bool]$links)".ToLower() | Out-File $env:GITHUB_OUTPUT -Append
-          "links=$($links -join ' ')" | Out-File $env:GITHUB_OUTPUT -Append
-          exit 0
-
-      - name: Report the C# alignment
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHANGED: ${{ steps.changed.outputs.classes }}
-          ALIGN: ${{ steps.align.outcome }}
-          OPEN: ${{ steps.linked.outputs.open }}
-          LINKS: ${{ steps.linked.outputs.links }}
-          # A pull request from a fork gets a read-only token, which cannot post a status
-          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-        run: |
-          $run = "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          if ($env:CHANGED -ne 'true') {
-            $state = 'success'; $text = 'No class changed'
-          }
-          elseif ($env:ALIGN -eq 'success') {
-            $state = 'success'; $text = 'The changed classes match the merged C#'
-          }
-          elseif ($env:OPEN -eq 'true') {
-            $state = 'pending'; $text = 'Waiting for the linked C# pull request to be merged, then re-run the checks'
-          }
-          else {
-            $state = 'failure'; $text = 'The changed classes differ from the merged C#'
-          }
-
-          if ($env:SAME_REPO -eq 'true') {
-            gh api "repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}" -f state=$state -f context='C# alignment' -f description=$text -f target_url=$run | Out-Null
-          }
-
-          if ($state -eq 'pending') {
-            $list = ($env:LINKS -split ' ' | ForEach-Object { "- $_" }) -join "`n"
-            @"
-          ## C# alignment: waiting for the C# pull request
-
-          The classes changed in this pull request are not in the merged C# yet, which is expected while the linked C# pull request is open:
-
-          $list
-
-          1. Get the linked C# pull request reviewed and merged in its own repository.
-          2. On this pull request, open **Checks** and click **Re-run all jobs**. The **C# alignment** status then turns green.
-          "@ | Out-File $env:GITHUB_STEP_SUMMARY -Append
-          }
-
-          if ($state -eq 'failure') {
-            @'
+          @'
           ## C# alignment failed
 
-          The classes changed in this pull request are compared with the Python that the generator writes from the **merged C#**. They differ, and no linked C# pull request is open.
+          The classes changed in this pull request are compared with the Python that the generator writes from the **merged C#**. They differ, which usually means the linked C# pull request is not merged yet.
 
-          The differences are listed in the log of the step `py2cs align` (the first value is the C#, the second this pull request). Either the C# review changed the class (copy that change into the Python), the C# change was made by hand and is not merged yet, or the generator and py2cs disagree (a bug to fix in this repository).
+          1. Open the linked draft pull request (the comment on this pull request links it) and merge it in the C# repository.
+          2. Re-run this job. It should then pass.
+
+          If the C# is already merged and it still fails, the differences are listed in the log of the step `py2cs align`: either the C# review changed the class (copy that change into the Python), or the generator and py2cs disagree (a bug to fix in this repository).
           '@ | Out-File $env:GITHUB_STEP_SUMMARY -Append
-            exit 1
-          }

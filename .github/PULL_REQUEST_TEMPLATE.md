@@ -12,4 +12,4 @@ Closes #
 - [ ] It only **adds** things. A rename, a removal or a type change was agreed with the maintainers first, because old BHoM files may stop opening
 - [ ] Link to the C# draft PR, from the comment posted on this PR: 
 - [ ] The C# PR is **merged**. If it was closed without merging, close this PR with a comment saying why
-- [ ] After that merge, I clicked **Checks** → **Re-run all jobs**, and the checks are **green** (**C# alignment** is pending until then)
+- [ ] After that merge, I clicked **Checks** → **Re-run all jobs**, and the checks are **green**

@@ -303,7 +303,7 @@ What a C# reviewer should know:
 - Existing C# files are changed **member by member** by a small Roslyn-based patcher. Only the properties that changed are touched, and
   formatting, comments and attributes elsewhere are kept. A new class is written in the BHoM style, with `[Description]` attributes and
   quantity attributes.
-- The Python pull request **cannot be merged before** the C# one: the alignment check stays pending until the merged C# produces the same Python, and a required pending check blocks the merge.
+- The Python pull request **cannot be merged before** the C# one: the alignment check fails until the merged C# produces the same Python.
 - It only happens in repositories listed in [Linked-PR-repositories.txt](../Linked-PR-repositories.txt), and only through a GitHub App
   installed on those repositories. Today the list holds CSharpSchema_Test (made for testing) and DataSchema_Toolkit.
   **BHoM/BHoM is converted but is not listed**: a Python change to a BHoM/BHoM class raises nothing, and the run asks for the C# change to be
