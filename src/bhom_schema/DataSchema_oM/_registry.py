@@ -16,6 +16,8 @@ CLASSES: dict[str, tuple[str, tuple[str, ...]]] = {
     'BH.oM.DataSchema.Elements.Slab': ('DataSchema_oM.Elements.Slab', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject', 'BH.oM.DataSchema.Elements.BaseStructuralElement')),
     'BH.oM.DataSchema.Grid': ('DataSchema_oM.Grid', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject')),
     'BH.oM.DataSchema.Project': ('DataSchema_oM.Project', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject')),
+    'BH.oM.DataSchema.ProjectDiscipline': ('DataSchema_oM.ProjectDiscipline', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject')),
+    'BH.oM.DataSchema.Relationships.Delivered_By': ('DataSchema_oM.Relationships.Delivered_By', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject')),
     'BH.oM.DataSchema.Storey': ('DataSchema_oM.Storey', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject')),
     'BH.oM.DataSchema.Systems.GravityStructuralSystem': ('DataSchema_oM.Systems.GravityStructuralSystem', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject')),
     'BH.oM.DataSchema.Systems.LateralStructuralSystem': ('DataSchema_oM.Systems.LateralStructuralSystem', ('BH.oM.Base.IBHoMObject', 'BH.oM.Base.IObject')),

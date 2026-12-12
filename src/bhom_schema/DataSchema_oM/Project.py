@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any, ClassVar
 
 from pydantic import Field
 
@@ -16,6 +16,14 @@ from bhom_schema._support import DisplayText
 
 class Project(BHoMObject):
     """A Buro Happold project, identified by its job number. The project name is the inherited Name property."""
+    __bhom__: ClassVar[dict[str, Any]] = {
+        'clr_name': 'BH.oM.DataSchema.Project',
+        'assembly': 'DataSchema_oM',
+        'namespace': 'BH.oM.DataSchema',
+        'repo': 'BHoM/DataSchema_Toolkit',
+        'kind': 'class',
+    }
+
     Number: Annotated[str, DisplayText('Project number')] = Field(default='', description='Buro Happold job number identifying the project. Not nullable. Derivation: Not read from the model. Aliases: job number, project code.')
     ProjectCode: Annotated[str, DisplayText('Project Code')] = Field(default='', description='Zero-padded numeric project code. Primary key of this table and of Project nodes in the Graph DB; join key to OpenAsset project_code and other project datasets. Example: 0044732.')
     ProjectName: Annotated[str, DisplayText('Project Name')] = Field(default='', description='Project display name. Example: Pitlochry Festival Theatre - Master.')
