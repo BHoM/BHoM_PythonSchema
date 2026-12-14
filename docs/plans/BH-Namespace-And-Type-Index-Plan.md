@@ -254,7 +254,14 @@ It reads every index file once, the same way `registered_classes()` reads the re
 `py2cs` currently has to *infer* a marker for a class added by hand (`infer_marker` in `reader.py`). It guesses the namespace from the class's sibling files and from the assembly's namespace prefix. With namespace folders this gets simpler:
 
 - **Namespace and C# name:** read from the file's path, with no guessing. `src/BH/oM/Structure/Elements/Truss.py` is `BH.oM.Structure.Elements.Truss`.
-- **Assembly:** the assembly that already owns that namespace, by the longest namespace prefix any assembly has a class under. A namespace owned by two assemblies (none today) is ambiguous, and `py2cs` refuses the class with a message asking for the assembly. A command-line option or a PR label could supply it. A hand-written marker block would bring back what this plan removes.
+- **Assembly:** the assembly that owns the class's namespace, or the longest prefix of it. The generator refuses a namespace owned by two assemblies, so an existing namespace always has exactly one owner.
+  - **A new namespace below an existing one** (`BH.oM.Structure.Elements.Trusses`) goes to the owner of the longest prefix (`Structure_oM`). The draft C# PR states the guess. If it is wrong, the reviewer moves the class to the right C# project. The Python does not change, so the alignment check still passes; the next generator run records the real assembly in the index.
+  - **A namespace with no owned prefix** (a new `BH.oM.Foo`) cannot be guessed. The developer adds the PR label `assembly:<Assembly>`, for example `assembly:Structure_oM`.
+    - The label applies to every class of the PR that has no guess, so classes for two new assemblies go in two PRs.
+    - The workflows read it and pass it to `py2cs`.
+    - Without it, `py2cs check` fails with a message naming the label to add, and no draft C# PR is raised.
+    - The assembly must be one the index knows, in a repository listed in `Linked-PR-repositories.txt`; otherwise the check fails and says so.
+  - A hand-written marker block would bring back what this plan removes, so it is not an option.
 - **Repository:** the assembly's `REPO`.
 - **Kind:** `infer_kind` already works it out from the bases.
 
@@ -378,7 +385,7 @@ These were agreed:
 
 - `reader.py`:
   - Path-based C# names, with C# types taken from the index or the defaults, in place of markers and `ClrType`.
-  - `infer_marker` shrinks to the assembly lookup.
+  - `infer_marker` shrinks to the assembly lookup: the namespace owner, the longest prefix, or the `assembly:<Assembly>` label passed in by the workflow (`--assembly`).
   - The old-layout reader is kept for the rollout (Part 4).
 - `csharp.py`, `plan.py`, `patch.py`: the best-match rules. The draft pull request's description lists the fields given a default type.
 - `diff.py`, `compare.py`: compare Python types; `same_collections` comes from the shared table.
@@ -430,6 +437,10 @@ Each of these merges on its own. None of them changes the generated tree, so the
    - Add `py2cs migrate-layout <root>`: a deterministic conversion of an old-layout tree to the new one (move files, rewrite imports, drop markers and `ClrType`). It is used to check the switch, and by anyone who has to rebase an open Python PR across it.
 4. Workflows: give every command a package root that can be either layout. Add `src/BH/**` and `src/bhom_schema/_index/**` to the path filters. They match nothing yet, so this is harmless.
 5. A guard in `linked-csharp-pr.yml`: when the C#-name manifests of base and head are equal, raise nothing. Also skip the run when the PR has the label `layout-migration`. Both are tested with `MockGitHub` in `py2cs`.
+6. The `assembly:<Assembly>` label:
+   - `pr-checks.yml` reads it from the PR and passes it to `py2cs check`. `.github/actions/linked-pr-context` does the same for `py2cs repos` and `py2cs plan` in `linked-csharp-pr.yml`.
+   - `linked-csharp-pr.yml` also runs on the PR `labeled` and `unlabeled` events, so adding the label re-plans without a new commit.
+   - A small script creates one label per assembly from the type index (`gh label create`, run by a maintainer), and the generation workflow reports assemblies with no label.
 
 ### Phase 1: freeze (the day of the switch)
 
@@ -501,19 +512,17 @@ Disable the scheduled workflows again and `git revert -m 1 <merge commit>`. Beca
 ## Decided
 
 - **Import form:** only `from BH.oM.Structure.Elements.Bar import Bar`, with no `__init__.py` under `BH` (Part 1).
+- **Namespace packages:** `BH`, `BH.oM` and every folder below them stay PEP 420 namespace packages, open to other wheels. The test and `py2cs verify` check that guard against two merged copies (Part 1).
 - **pythonnet:** no host runs it in the same process as this package.
-
-## Open questions
-
-1. With no `__init__.py`, `BH` and `BH.oM` are namespace packages, open to other wheels. Keep that, or add a single `BH/__init__.py` so this wheel alone owns `BH`?
-2. When `py2cs` cannot tell which assembly owns a namespace, should the developer give the assembly by a command-line option or by a PR label?
+- **Assembly of a class `py2cs` cannot place:** given by the PR label `assembly:<Assembly>`, not by a command-line option, because the workflows are where it is needed (Part 2, Phase 0.6).
+- **Field types:** plain Python types, C# types by best match, and the five decisions in Part 3.
 
 ## Steps
 
 1. Phase 0.1: runtime `clr_name`, `type_info`, `clr_types` and the integer range check, with the marker fallback; move the callers.
 2. Phase 0.2: generator writes the type index, including field C# types.
 3. Phase 0.3: `py2cs` reads both layouts; best-match rules; `migrate-layout`.
-4. Phase 0.4 and 0.5: workflow roots and path filters; the C# PR guard.
+4. Phase 0.4 to 0.6: workflow roots and path filters; the C# PR guard; the `assembly:<Assembly>` label.
 5. Phase 1: freeze.
 6. Phase 2: generator namespace layout, no markers, no `ClrType`, no `__init__.py` under `BH`, clash checks; the two-commit switch PR with its checks.
 7. Phase 3: alpha, generation no-op, Databricks check, re-enable schedules.
