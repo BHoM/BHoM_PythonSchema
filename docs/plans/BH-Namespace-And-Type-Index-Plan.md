@@ -16,7 +16,6 @@ class Polygon(SchemaModel, IImmutable, IBoundary, IPolyline):
 
 # proposed
 from BH.oM.Structure.Elements.Bar import Bar
-from BH.oM.Structure.Elements import Bar          # closest to C#'s `using BH.oM.Structure.Elements;`
 
 class Polygon(SchemaModel, IImmutable, IBoundary, IPolyline):
     Vertices: list[Point] = Field(...)
@@ -88,18 +87,15 @@ The generator writes each class to the folder of its C# namespace, one module pe
 
 ```
 src/
-  BH/                          no __init__.py (namespace package, see below)
-    oM/                        no __init__.py
+  BH/                          no __init__.py anywhere under BH (see below)
+    oM/
       Base/
-        __init__.py
         BHoMObject.py
         IObject.py
         ...
       Structure/
-        __init__.py
         IProperty.py
         Elements/
-          __init__.py
           Bar.py               class Bar
           Node.py
       Analytical/Elements/ILink_1.py   class ILink_1[TNode]  ->  BH.oM.Analytical.Elements.ILink`1
@@ -140,51 +136,40 @@ I read the markers of all 1,200 classes and checked what moving to namespace fol
 
 So the layout works for today's classes as it stands. As more repositories are added these could stop being true, so the generator checks them on every run and **fails** on a clash (see "What changes where").
 
-### `from BH.oM.Structure.Elements import Bar` too
+### One import form, and no `__init__.py` files
 
-The C# way to name a type is by its namespace, so it is worth offering. There is a catch. When Python imports the module `BH.oM.Structure.Elements.Bar`, it sets the attribute `Bar` of the package `BH.oM.Structure.Elements` to the **module**. After that, `from BH.oM.Structure.Elements import Bar` returns the module, not the class.
-
-Each namespace `__init__.py` gets around this. It lists the classes of the folder, loads a class only when it is asked for (PEP 562 `__getattr__`), and swaps the module for its class when the import system sets the attribute:
+Users import a class from its own module:
 
 ```python
-"""Classes of the C# namespace BH.oM.Structure.Elements."""
-import importlib
-import sys
-import types
-from typing import TYPE_CHECKING
-if TYPE_CHECKING:
-    from BH.oM.Structure.Elements.Bar import Bar as Bar
-    from BH.oM.Structure.Elements.Node import Node as Node
-__all__ = ["Bar", "Node"]
-class _Namespace(types.ModuleType):
-    def __setattr__(self, name: str, value: object) -> None:
-        if name in __all__ and isinstance(value, types.ModuleType):
-            value = getattr(value, name)
-        super().__setattr__(name, value)
-def __getattr__(name: str) -> object:
-    if name not in __all__:
-        raise AttributeError(name)
-    importlib.import_module(f"{__name__}.{name}")
-    return globals()[name]
-sys.modules[__name__].__class__ = _Namespace
+from BH.oM.Structure.Elements.Bar import Bar
 ```
 
-The body is the same in every folder, so the generator writes only `__all__` and the `TYPE_CHECKING` imports, and calls a helper in `bhom_schema._support`. The `TYPE_CHECKING` imports let pyright and IDE completion see the classes without loading them at runtime.
+`from BH.oM.Structure.Elements import Bar` is not offered. Supporting it would need generated code in every folder's `__init__.py` to hand back the class instead of the module.
 
-I tried this in a scratch package. Both import forms return the same class object in either order, and `BH` loads as a namespace package. Remaining side effects:
+With only the per-module form, no folder under `BH` needs an `__init__.py`. Every folder is a [PEP 420](https://peps.python.org/pep-0420/) namespace package. The generator writes no `__init__.py` under `BH`, and today's empty ones go away. I tried this in a scratch tree:
 
-- `import BH.oM.Structure.Elements.Bar as m` now binds the class, not the module. Nobody should need the module.
-- Each namespace `__init__.py` must stay generated and in step with its folder. The generator writes both, and a test compares them.
+- The import works.
+- pyright 1.1.414 checks a file that uses it with no errors.
+- setuptools (`namespaces = true`, the default) finds every folder, so the wheel contains them all.
 
-If this is judged too clever, drop it. `from BH.oM.Structure.Elements.Bar import Bar` works without any of it.
+What it changes:
+
+- **Walking the package with `pkgutil` finds nothing.** `pkgutil.walk_packages` only reports folders that have an `__init__.py`, so it returns an empty list for `BH`. `mapping/catalog.py` uses it today to list the classes; it lists them from the type index instead, which also avoids importing every module. `polymorphic.py` already moves to the index (Part 2), and the file-based readers in `py2cs` and the tests use `rglob` and need no change.
+- **Two copies of `BH` merge.** Python joins the `BH` folders of every `sys.path` entry into one package. If an old and a new copy of `BH` are both on the path, a class missing from the first is silently loaded from the second. With regular packages, the first copy hides the rest instead. Where this matters:
+  - The tests put a freshly generated tree in front of the installed package (`.ci/unit-tests/python/support.py`). That helper changes to make the generated `src` the only `BH` on the path.
+  - A test checks that every module under `BH` loads from the same root as `bhom_schema`.
+  - `py2cs verify` checks the same in CI.
+- **A wrong import fails late.** `from BH.oM.Structure.Elements import Bar` does not raise an error; it gives the module `Bar`. The mistake shows when the module is called (`'module' object is not callable`). The guides show only the per-module form.
+- **The first import of a module is slightly slower.** Python searches every `sys.path` entry for each folder level. This happens once per folder and is not noticeable beside importing pydantic.
+- **The wheel must not pick up `__pycache__` folders.** A `__pycache__` folder now looks like a namespace package to setuptools. Add `exclude = ["*.__pycache__"]`. CI builds from a clean checkout, so this only matters for local builds.
 
 ### Does `BH` have to be globally unique?
 
 Not in a registered sense. PyPI only registers **distribution** names (`bhom-schema`, which does not change). Import names such as `BH` are not registered anywhere. `BH` only has to be unique **within one Python environment**:
 
-- **Another distribution that also installs a top-level `BH`.** pip does not warn when this happens; the last install silently overwrites shared files. No such package is known, and `BH` is specific to BHoM.
-- **pythonnet with BHoM's .NET assemblies loaded in the same process.** pythonnet exposes .NET namespaces as Python modules, so `import BH` could reach either our package or the .NET namespace, depending on the order of `sys.meta_path`. This does not arise on Databricks. Check it before supporting a host that runs both.
-- **Room for other packages under `BH`.** `BH/` and `BH/oM/` have no `__init__.py`, which makes them [PEP 420](https://peps.python.org/pep-0420/) namespace packages. A future package, such as a private toolkit's oM, can then add `BH/oM/<Toolkit>/` from its own wheel, much as C# namespaces span several DLLs. A regular `BH/__init__.py` would make our wheel the sole owner of `BH` and block this.
+- **Another distribution that also installs a top-level `BH`.** pip does not warn when this happens. No such package is known, and `BH` is specific to BHoM. As namespace packages, the two would merge rather than overwrite each other, unless both ship the same file.
+- **pythonnet.** pythonnet also exposes BHoM's .NET `BH` namespaces as Python modules, but no host runs it in the same process as this package, so the two never meet.
+- **Room for other packages under `BH`.** Because the folders are namespace packages, a future package, such as a private toolkit's oM, can add `BH/oM/<Toolkit>/` from its own wheel, much as C# namespaces span several DLLs.
 
 Linters that want lowercase module names (PEP 8, ruff `N999`) will flag `BH`. Every generated module is already PascalCase, so the project already ignores that rule for them.
 
@@ -261,7 +246,8 @@ It reads every index file once, the same way `registered_classes()` reads the re
 | `_support/polymorphic.py` | `__bhom__["clr_name"]`, `implementers`, walks `bhom_schema/*/_registry.py` | `clr_name(cls)`, walks `bhom_schema/_index/*.py`, loads classes by the C# name |
 | `_support/enums.py` | `__bhom__["renamed_members"]` | `type_info(cls).details` |
 | `tables/sql.py` | `__bhom__["clr_name"]` | `clr_name(model)` |
-| `tables/columns.py`, `mapping/catalog.py` | `__bhom__["kind"]` | `type_info(cls).kind` |
+| `tables/columns.py` | `__bhom__["kind"]` | `type_info(cls).kind` |
+| `mapping/catalog.py` | `__bhom__["kind"]`, and `pkgutil.walk_packages` to find the classes | The classes and their kind from the type index; `pkgutil` cannot walk folders without `__init__.py` |
 
 ### A hand-written class (`py2cs`)
 
@@ -372,7 +358,7 @@ These were agreed:
   - Imports point to `BH...`.
   - Keep `actualClrName`, the field's real C# type, for the index.
 - `Emission/RegistryWriter.cs`: becomes the index writer (`_index/<Assembly>.py` with `REPO`, `TYPES`, `DETAILS` including `fields`), carrying over `Merge`.
-- New: write each namespace folder's `__init__.py` (`__all__` and `TYPE_CHECKING` imports). Write no `__init__.py` in `BH/` and `BH/oM/`.
+- Write no `__init__.py` under `BH`. `OutputWriter` stops writing the empty `__init__.py` files it writes for each folder today.
 - New checks, which fail the run: a namespace owned by more than one assembly, a class that clashes with a sub-namespace, a case-only clash, a keyword in a namespace part, a duplicate C# name.
 - `Emission/OutputWriter.cs`:
   - The output root becomes `src`, written to `src/BH` and `src/bhom_schema/_index`.
@@ -386,7 +372,7 @@ These were agreed:
 - New `_support/clr_types.py`: the Python-to-C# defaults and the "fits" table of Part 3, plus integer ranges.
 - `SchemaModel`: cached `clr_name`, and the integer range check.
 - The callers listed in Part 2 and Part 3.
-- `pyproject.toml`: `[tool.setuptools.packages.find]` already finds namespace packages by default (`namespaces = true`). Add `include = ["BH*", "bhom_schema*"]` so nothing else in `src` is packaged, and check that the wheel contains `BH/oM/...`.
+- `pyproject.toml`: `[tool.setuptools.packages.find]` already finds namespace packages by default (`namespaces = true`). Add `include = ["BH*", "bhom_schema*"]` so nothing else in `src` is packaged, and `exclude = ["*.__pycache__"]`. Check that the wheel contains `BH/oM/...`.
 
 **`py2cs`**
 
@@ -400,11 +386,12 @@ These were agreed:
 
 **Tests, fixtures, docs**
 
-- Golden files under `.ci/unit-tests/golden` lose their markers and `ClrType`, and move to namespace folders. Add a golden `_index/FixtureAlpha_oM.py` and one namespace `__init__.py`.
+- Golden files under `.ci/unit-tests/golden` lose their markers and `ClrType`, and move to namespace folders. Add a golden `_index/FixtureAlpha_oM.py`.
+- `.ci/unit-tests/python/support.py` makes the generated `src` the only `BH` on the path. Today it puts the generated package first on `bhom_schema.__path__`.
 - New tests:
-  - Both import forms give the same class, in either order.
   - `clr_name` matches the manifest for every class.
-  - Every index entry imports, and every namespace `__init__.py` lists exactly the classes in its folder.
+  - Every index entry imports.
+  - There is no `__init__.py` under `BH`, and every module under `BH` loads from the same root as `bhom_schema`.
   - The best-match rules, with a case for each row of the two tables.
   - The integer range check.
 - User guides (`User-Guide-2-Extending-The-Schema.md` no longer mentions `ClrType`), `.github/PULL_REQUEST_TEMPLATE.md`, `databricks/genie-code/skills/bhom-mapping` (`schema_overview("bhom_schema.Structure_oM")`, `class: bhom_schema.DataSchema_oM...`), `Interface-Implementers.md`, `templates/NewClass.py`.
@@ -465,8 +452,8 @@ The branch is cut from develop after Phase 0. It has the label `layout-migration
 
 1. **A pure move:** `git mv` of every generated file to its namespace folder, with contents unchanged. Git then records each move as a rename at 100% similarity, so `git log --follow` and `git blame` still reach the history from before the switch. A squash would merge the move with the edits, and small files whose contents changed would lose their history.
 2. **The regenerated tree and everything that reads it:**
-   - The output of the new generator: no markers, no `ClrType`, `BH` imports, namespace `__init__.py`, `_index`.
-   - The per-folder `_registry.py` files deleted.
+   - The output of the new generator: no markers, no `ClrType`, `BH` imports, `_index`.
+   - The per-folder `_registry.py` and empty `__init__.py` files deleted.
    - The workflows: `--output src`, `git add src/BH src/bhom_schema/_index`, and the path filters without the old folders.
    - The guides, the PR template and the Databricks skill.
 
@@ -480,7 +467,7 @@ Checks on the PR; all must pass before merge:
 | JSON written by the base package and by the head package is identical for every fixture, and for every example in BHoM_JSONSchema | `_t`, `k`/`v` pairs and enums are unchanged |
 | `tables.sql` DDL is identical for every class between base and head | `BIGINT`, `FLOAT`, element types and `bhom.type` come out the same from the index as they did from `ClrType` |
 | `py2cs verify` against the C# manifest; pytest; pyright | Every module imports, and the Python reads back as the C# says |
-| `python -m build`, then a clean virtual environment with the wheel: both import forms, a `Bar` JSON round trip, `schema_overview()` | The wheel ships `BH` and `bhom_schema/_index` |
+| `python -m build`, then a clean virtual environment with the wheel: `from BH.oM.Structure.Elements.Bar import Bar`, a `Bar` JSON round trip, `schema_overview()` | The wheel ships `BH` and `bhom_schema/_index` |
 | A `linked-csharp-pr.yml` dry run (`workflow_dispatch`, `dry_run: true`) for the PR | It plans no C# change |
 
 ### Phase 3: after the merge
@@ -511,12 +498,15 @@ Disable the scheduled workflows again and `git revert -m 1 <merge commit>`. Beca
 - Remove `migrate-layout` once no open PR needs it.
 - An import shim for `bhom_schema.<Assembly>_oM...` paths is not planned. Add one only if users outside this repository report notebooks that still use them.
 
+## Decided
+
+- **Import form:** only `from BH.oM.Structure.Elements.Bar import Bar`, with no `__init__.py` under `BH` (Part 1).
+- **pythonnet:** no host runs it in the same process as this package.
+
 ## Open questions
 
-1. Offer `from BH.oM.Structure.Elements import Bar` (with the module-swap helper), or only the per-module form?
-2. Keep `BH` and `BH.oM` as namespace packages (open to other wheels) or make them regular packages (ours alone)?
-3. Is there any host where `BH` from pythonnet and this package would share a process?
-4. When `py2cs` cannot tell which assembly owns a namespace, should the developer give the assembly by a command-line option or by a PR label?
+1. With no `__init__.py`, `BH` and `BH.oM` are namespace packages, open to other wheels. Keep that, or add a single `BH/__init__.py` so this wheel alone owns `BH`?
+2. When `py2cs` cannot tell which assembly owns a namespace, should the developer give the assembly by a command-line option or by a PR label?
 
 ## Steps
 
@@ -525,9 +515,9 @@ Disable the scheduled workflows again and `git revert -m 1 <merge commit>`. Beca
 3. Phase 0.3: `py2cs` reads both layouts; best-match rules; `migrate-layout`.
 4. Phase 0.4 and 0.5: workflow roots and path filters; the C# PR guard.
 5. Phase 1: freeze.
-6. Phase 2: generator namespace layout, no markers, no `ClrType`, namespace `__init__.py`, clash checks; the two-commit switch PR with its checks.
+6. Phase 2: generator namespace layout, no markers, no `ClrType`, no `__init__.py` under `BH`, clash checks; the two-commit switch PR with its checks.
 7. Phase 3: alpha, generation no-op, Databricks check, re-enable schedules.
 8. Test build, at the end of every phase that changes code:
    - `dotnet build .ci/generation/PythonSchemaGeneration.sln -c Release` and `dotnet test .ci/generation/PythonSchemaGeneration.sln -c Release`
    - `pytest` and `pyright`
-   - `python -m build`, then install the wheel in a clean virtual environment and run both import forms, a JSON round trip of a `Bar` with an interface field, and `bhom_schema.mapping.schema_overview()`
+   - `python -m build`, then install the wheel in a clean virtual environment and run `from BH.oM.Structure.Elements.Bar import Bar`, a JSON round trip of a `Bar` with an interface field, and `bhom_schema.mapping.schema_overview()`
