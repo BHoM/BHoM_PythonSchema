@@ -16,6 +16,7 @@ from py2cs.check import check_package
 from py2cs.ci import affected_repos, load_allowed, make_client, manual_repos, skip_failing_modules, verify_package
 from py2cs.csharp import emit_new
 from py2cs.diff import diff_manifests
+from py2cs.layout import layout_of
 from py2cs.migrate import MigrationError, migrate_layout
 from py2cs.model import dump_manifest
 from py2cs.notes import render_notes
@@ -179,7 +180,7 @@ def run(args: argparse.Namespace) -> int:
         return 1 if migration.left else 0
 
     if args.command == "alpha-version":
-        version_file = args.package / "_version.py"
+        version_file = layout_of(args.package).package / "_version.py"
         version = alpha_version(read_bhom_version(version_file), args.tags)
         if args.stamp:
             stamp_version_file(version_file, version)

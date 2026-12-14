@@ -35,6 +35,20 @@ class Layout:
     namespaced: bool
 
     @property
+    def package(self) -> Path:
+        """Returns the `bhom_schema` folder, which holds the support package, `_version.py` and the type index in both layouts."""
+        return self.root / ROOT_PACKAGE if self.namespaced else self.root
+
+    @property
+    def import_root(self) -> Path:
+        """Returns the folder to put on `sys.path` so the class modules and `bhom_schema` import from this package."""
+        return self.root if self.namespaced else self.root.parent
+
+    def class_modules(self) -> list[str]:
+        """Lists the dotted module names of the class files, sorted as the files are."""
+        return [self.module_of(path) for path in self.class_files()]
+
+    @property
     def index_folder(self) -> Path:
         """Returns the folder of the type index, `bhom_schema/_index`."""
         return self.root / ROOT_PACKAGE / INDEX_FOLDER if self.namespaced else self.root / INDEX_FOLDER
