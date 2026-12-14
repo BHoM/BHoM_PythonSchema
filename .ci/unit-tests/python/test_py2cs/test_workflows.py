@@ -75,6 +75,18 @@ def test_every_workflow_that_watches_the_classes_watches_both_layouts():
     for name in ("python-schema-generation.yml", "release.yml"):
         assert "git add --all -- src\n" in (WORKFLOWS / name).read_text(encoding="utf-8").replace("\r\n", "\n")
 
+def test_the_pull_request_labels_reach_py2cs_repos():
+    """Checks that the shared action reads the labels of the Python pull request and passes them to `py2cs repos`, which names no repository for the
+    label layout-migration. Both linked-PR workflows get their repositories from it, so neither raises nor closes anything for that pull request.
+
+    Protects the C# repositories from the switch pull request.
+    """
+    action = yaml.safe_load((REPO / ".github" / "actions" / "linked-pr-context" / "action.yml").read_text(encoding="utf-8"))
+    steps = {step.get("id"): step for step in action["runs"]["steps"]}
+    assert "labels=" in steps["pr"]["run"] and ".labels[].name" in steps["pr"]["run"]
+    assert steps["repos"]["env"]["LABELS"] == "${{ steps.pr.outputs.labels }}"
+    assert '--labels "$LABELS"' in steps["repos"]["run"]
+
 def test_the_weekly_generation_commits_directly_and_is_not_a_pull_request():
     """Checks that the generation workflow runs on schedule or on demand and pushes straight to develop without opening a PR.
 

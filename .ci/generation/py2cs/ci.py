@@ -40,6 +40,25 @@ def is_manual(info: TypeInfo, manual: frozenset[str]) -> bool:
     """Tells whether a class names, in its marker, a repository whose C# changes are made by hand. Used by `affected_repos` and `make_plan`."""
     return info.repo is not None and info.repo.lower() in manual
 
+# The label of the pull request that moves the classes to the namespace layout: it changes no C#, so it raises no linked pull request
+LAYOUT_MIGRATION_LABEL = "layout-migration"
+
+def same_csharp(base: Manifest, head: Manifest) -> bool:
+    """Tells whether two manifests describe the same C#: the same classes, with the same bases, fields and members. Where the files are does not count,
+    so moving the classes to another layout is no change."""
+    return set(base) == set(head) and compare_manifests(base, head, allow_extra=False, ignore=frozenset({"path"})) == []
+
+def linked_pr_skip(base: Manifest, head: Manifest, labels: list[str]) -> str | None:
+    """Returns why a Python pull request raises no linked C# pull request at all, or None when it may: it has the `layout-migration` label, or its base and
+    head describe the same C#. The `repos` command prints no repository then, so the linked-PR workflows do nothing."""
+    if LAYOUT_MIGRATION_LABEL in labels:
+        return f"the pull request has the label {LAYOUT_MIGRATION_LABEL}, so no linked C# pull request is raised"
+
+    if same_csharp(base, head):
+        return "the C# is the same before and after the change (only where the files are differs), so no linked C# pull request is raised"
+
+    return None
+
 def affected_repos(base: Manifest, head: Manifest, listing: Listing | None, manual: frozenset[str] = frozenset(), notes: list[str] | None = None) -> tuple[list[str], list[str]]:
     """Lists the C# repositories that own the classes a Python change adds, removes or modifies, and the classes whose repository cannot be resolved or is not allowed.
     A class of a manual repository is left out, and a note saying so is added to notes.

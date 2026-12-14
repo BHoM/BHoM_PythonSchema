@@ -13,7 +13,7 @@ from pathlib import Path
 from py2cs.alpha import alpha_version, read_bhom_version, stamp_version_file
 from py2cs.align import AlignError, align, changed_types, generate
 from py2cs.check import check_package
-from py2cs.ci import affected_repos, load_allowed, make_client, manual_repos, skip_failing_modules, verify_package
+from py2cs.ci import affected_repos, linked_pr_skip, load_allowed, make_client, manual_repos, skip_failing_modules, verify_package
 from py2cs.csharp import emit_new
 from py2cs.diff import diff_manifests
 from py2cs.layout import layout_of
@@ -63,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--head-root", required=True, type=Path)
     p.add_argument("--allowed-repos", type=Path, help="text file with the repositories C# pull requests may be raised in")
     p.add_argument("--converted-repos", type=Path, help="text file with the converted repositories; a class of one not in --allowed-repos is left out with a note")
+    p.add_argument("--labels", default="", help="the labels of the Python pull request, comma-separated; layout-migration means no repository")
 
     p = sub.add_parser("plan", help="draft the C# files for a diff; never writes into the C# checkouts")
     p.add_argument("--base-root", required=True, type=Path)
@@ -261,7 +262,14 @@ def run(args: argparse.Namespace) -> int:
         listing = load_allowed(args.allowed_repos) if args.allowed_repos else None
         manual = manual_repos(load_allowed(args.converted_repos), listing) if args.converted_repos else frozenset[str]()
         notes: list[str] = []
-        repos, problems = affected_repos(read_package(args.base_root), read_package(args.head_root), listing, manual, notes)
+        base, head = read_package(args.base_root), read_package(args.head_root)
+        skip = linked_pr_skip(base, head, [label.strip() for label in args.labels.split(",") if label.strip()])
+        if skip is not None:
+            print(f"note: {skip}", file=sys.stderr)
+            print(json.dumps([]))
+            return 0
+
+        repos, problems = affected_repos(base, head, listing, manual, notes)
         for note in notes:
             print(f"note: {note}", file=sys.stderr)
         for problem in problems:

@@ -450,6 +450,10 @@ Each of these merges on its own. None of them changes the generated tree, so the
      - The change checks in `pr-checks.yml` diff `src/bhom_schema` and `src/BH`.
      - The generation and release commits stage `src` as a whole (`git add --all -- src`), so new files under `src/BH` and deleted assembly folders are committed too.
 5. A guard in `linked-csharp-pr.yml`: when the C#-name manifests of base and head are equal, raise nothing. Also skip the run when the PR has the label `layout-migration`. Both are tested with `MockGitHub` in `py2cs`.
+   - Done this way: both guards are in `py2cs repos`, which the shared action `linked-pr-context` runs for both linked-PR workflows.
+     - When base and head describe the same C# (`same_csharp`: the same classes, bases, fields and members, wherever the files are), it names no repository.
+     - It also names none when `--labels` holds `layout-migration`. The action passes the pull request's labels.
+     - With no repository named, the workflow neither raises nor closes a draft, and a note on the run says why.
 6. The `assembly:<Assembly>` label:
    - `pr-checks.yml` reads it from the PR and passes it to `py2cs check`. `.github/actions/linked-pr-context` does the same for `py2cs repos` and `py2cs plan` in `linked-csharp-pr.yml`.
    - `linked-csharp-pr.yml` also runs on the PR `labeled` and `unlabeled` events, so adding the label re-plans without a new commit.
