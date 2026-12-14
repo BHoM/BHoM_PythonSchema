@@ -18,6 +18,7 @@ from functools import cache
 from pydantic import BaseModel
 
 from bhom_schema._support import DisplayText, Quantity
+from bhom_schema._support.type_info import field_markers, kind_of
 from bhom_schema.tables.columns import UnmappedType, bare, column_type, describe
 from bhom_schema.tables.enums import names_of
 
@@ -161,7 +162,7 @@ def properties_of(model: type[BaseModel]) -> list[PropertyEntry]:
             continue
 
         try:
-            sql_type = column_type(info.annotation, info.metadata)
+            sql_type = column_type(info.annotation, field_markers(model, name))
         except UnmappedType:
             continue
 
@@ -193,7 +194,7 @@ def schema_classes(package: str = DEFAULT_PACKAGE) -> tuple[type[BaseModel], ...
             if not (isinstance(value, type) and issubclass(value, BaseModel)) or value.__module__ != module.__name__ or value in classes:
                 continue
 
-            if getattr(value, "__bhom__", {}).get("kind") != "class" or value.__name__.startswith(DEMO_PREFIX):
+            if kind_of(value) != "class" or value.__name__.startswith(DEMO_PREFIX):
                 continue
 
             classes.append(value)

@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -69,3 +70,39 @@ def run_pyright(root: Path, include: str = "bhom_schema") -> subprocess.Complete
         [sys.executable, "-m", "pyright", "--pythonpath", sys.executable],
         cwd=root, capture_output=True, text=True, timeout=600,
     )
+
+def type_info_problems(package: Path, manifest: Any) -> list[str]:
+    """Imports every generated class of a package and lists where `type_info` disagrees with a manifest: C# name, namespace, assembly, repository, kind or a field's C# type.
+
+    The manifest is the C# one the generator wrote, or the one py2cs reads from the Python, so the runtime is checked against both. Interface members are not fields, so they are skipped.
+    """
+    from pydantic import BaseModel
+    from bhom_schema._support.type_info import type_info
+    problems: list[str] = []
+    for name in module_names(package):
+        cls = getattr(importlib.import_module(name), name.rsplit(".", 1)[-1], None)
+        if not isinstance(cls, type):
+            continue
+
+        info = type_info(cls)
+        expected = manifest.get(info.clr_name)
+        if expected is None:
+            problems.append(f"{name}: {info.clr_name} is not in the manifest")
+            continue
+
+        for label, actual, wanted in (("namespace", info.namespace, expected.namespace), ("assembly", info.assembly, expected.assembly), ("repo", info.repo, expected.repo), ("kind", info.kind, expected.kind)):
+            if actual != wanted:
+                problems.append(f"{info.clr_name}: {label} is {actual}, the manifest says {wanted}")
+
+        if not issubclass(cls, BaseModel):
+            continue
+
+        fields = cls.model_fields
+        for prop in expected.properties:
+            field_name = prop.py_name or prop.name
+            if field_name not in fields:
+                problems.append(f"{info.clr_name}: no field {field_name}")
+            elif info.field_type(field_name) != prop.clr_type:
+                problems.append(f"{info.clr_name}.{field_name}: {info.field_type(field_name)}, the manifest says {prop.clr_type}")
+
+    return problems

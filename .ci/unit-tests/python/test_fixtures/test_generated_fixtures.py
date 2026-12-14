@@ -11,7 +11,8 @@ from uuid import UUID
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from support import module_names, run_pyright
+from py2cs.model import load_manifest
+from support import OUTPUT, module_names, run_pyright, type_info_problems
 
 
 def load(module: str) -> Any:
@@ -345,3 +346,12 @@ def test_generated_enums_are_written_by_name_and_read_from_names():
     again = Holder.model_validate_json(beam.model_dump_json())
     assert again.Support is SupportKind.None_ and again.Flags == Options.A | Options.B
     assert Holder.model_validate({"Support": {"_t": "System.Enum", "Value": "None"}}).Support is SupportKind.None_
+
+
+def test_type_info_agrees_with_the_csharp_manifest(fixtures_package):
+    """Checks every generated class against the manifest the generator wrote from C# reflection: C# name, namespace, assembly, repository, kind and the C# type of every field.
+
+    The type index will replace the markers these facts come from today, so this is what it must keep giving.
+    """
+    problems = type_info_problems(fixtures_package, load_manifest(OUTPUT / "fixtures" / "manifest.json"))
+    assert not problems, "\n".join(problems[:30])

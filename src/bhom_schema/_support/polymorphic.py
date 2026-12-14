@@ -18,6 +18,8 @@ from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import PydanticCustomError, core_schema
 
+from bhom_schema._support.type_info import type_info
+
 ROOT_PACKAGE = "bhom_schema"
 REGISTRY_MODULE = "_registry"
 # How many interface descriptions are being written at this moment on this thread; see PolymorphicMarker.__get_pydantic_json_schema__
@@ -58,11 +60,11 @@ def implementers_of(interface: type) -> dict[str, str]:
     `Polymorphic` reads it to know which `_t` values an interface field accepts; an interface with no implementer accepts no JSON, only objects. An
     `implementers` entry written in the marker itself, by hand or by an older generator, is used instead of the registries.
     """
-    marker: dict[str, Any] = getattr(interface, "__bhom__", {})
-    if "implementers" in marker:
-        return dict(marker["implementers"])
+    info = type_info(interface)
+    if "implementers" in info.details:
+        return dict(info.details["implementers"])
 
-    return dict(_implementers_by_interface().get(str(marker.get("clr_name", "")), {}))
+    return dict(_implementers_by_interface().get(info.clr_name, {}))
 
 def load_class(location: str) -> type:
     """Imports the module of an implementing class and returns the class; the location is the module path below bhom_schema, optionally followed by :ClassName.

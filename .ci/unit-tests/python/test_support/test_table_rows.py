@@ -176,13 +176,17 @@ def test_a_value_that_does_not_fit_raises_a_validation_error():
 def test_to_row_refuses_what_the_column_cannot_hold():
     """Checks the refusals: an int outside 32 bits for an INT column, one outside 64 for BIGINT, and a datetime with a time zone.
 
-    Protects the write from failing late, inside Spark, with a message that names no field.
+    Protects the write from failing late, inside Spark, with a message that names no field. The classes refuse such integers themselves, so the objects
+    are built without validation, as `model_construct` or code that skips validation could.
     """
+    with pytest.raises(ValidationError, match="Count is 9223372036854775808, which does not fit its C# type long"):
+        Beam(Start=PointLike(), Count=2 ** 63)
+
     with pytest.raises(ValueError, match=r"Count is 9223372036854775808, which does not fit its BIGINT column"):
-        to_row(Beam(Start=PointLike(), Count=2 ** 63), fields={**BASE_SKIPPED, "Start": Struct()})
+        to_row(Beam.model_construct(Start=PointLike(), Count=2 ** 63), fields={**BASE_SKIPPED, "Start": Struct()})
 
     with pytest.raises(ValueError, match="OptionalCount is 3000000000, which does not fit its INT column"):
-        to_row(Collections(OptionalCount=3_000_000_000), fields={**BASE_SKIPPED, "Points": Skip(), "ByPoint": Skip(), "Pair": Skip(), "Anything": Skip()})
+        to_row(Collections.model_construct(OptionalCount=3_000_000_000), fields={**BASE_SKIPPED, "Points": Skip(), "ByPoint": Skip(), "Pair": Skip(), "Anything": Skip()})
 
     with pytest.raises(ValueError, match="Fixed is a datetime with a time zone"):
         to_row(Scalars(Fixed=datetime(2020, 1, 1, tzinfo=timezone.utc)), fields={**BASE_SKIPPED, "Colour": Skip(), "TypeRef": Skip(), "Callback": Skip()})

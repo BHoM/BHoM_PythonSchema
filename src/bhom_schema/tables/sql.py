@@ -7,6 +7,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel
 
+from bhom_schema._support.type_info import clr_name
 from bhom_schema._version import __version__
 from bhom_schema.tables.check import TableCheck
 from bhom_schema.tables.columns import KEY_COLUMN, ColumnInfo, override_types, quote, require_decided
@@ -54,7 +55,6 @@ def create_table_sql(
     """
     columns = override_types(model, require_decided(model, fields, key), types)
     definitions = ",\n".join("  " + column_definition(column, nullable=column.nullable) for column in columns if column.type is not None)
-    clr_name = getattr(model, "__bhom__", {}).get("clr_name", model.__name__)
     lines = [
         f"{'CREATE OR REPLACE TABLE' if replace else 'CREATE TABLE IF NOT EXISTS'} {quote_table(table)} (",
         definitions,
@@ -65,7 +65,7 @@ def create_table_sql(
     if comment:
         lines.append(f"COMMENT {literal(comment)}")
 
-    lines.append(f"TBLPROPERTIES ('bhom.type' = {literal(str(clr_name))}, 'bhom.schema_version' = {literal(__version__)})")
+    lines.append(f"TBLPROPERTIES ('bhom.type' = {literal(clr_name(model))}, 'bhom.schema_version' = {literal(__version__)})")
     return "\n".join(lines)
 
 def add_columns_sql(check: TableCheck, table: str) -> str | None:

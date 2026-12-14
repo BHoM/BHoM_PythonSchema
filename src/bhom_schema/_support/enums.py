@@ -14,16 +14,18 @@ from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import PydanticCustomError, core_schema
 
+from bhom_schema._support.type_info import type_info
+
 class NamedMembers:
     """Mixin that gives a generated enum its BHoM JSON behaviour: names in and out, and the matching Pydantic schema and JSON Schema."""
 
     @classmethod
     def bhom_members(cls) -> dict[str, Any]:
-        """Maps each member name as C# spells it to the member; `None_` is "None", from the renamed members of the marker.
+        """Maps each member name as C# spells it to the member; `None_` is "None", from the renamed members the type index or the marker records.
 
         Used to read names from JSON and to list the allowed names in the JSON Schema. Aliases (a named combination of flags) are included.
         """
-        renamed: dict[str, str] = getattr(cls, "__bhom__", {}).get("renamed_members", {})
+        renamed: dict[str, str] = type_info(cls).details.get("renamed_members", {})
         members: dict[str, Any] = getattr(cls, "__members__")
         return {renamed.get(name, name): member for name, member in members.items()}
 
