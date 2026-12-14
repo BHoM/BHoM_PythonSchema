@@ -58,7 +58,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           $base = "${{ github.event.pull_request.base.sha }}"
-          $changed = git diff --name-only $base HEAD -- src/bhom_schema
+          $changed = git diff --name-only $base HEAD -- src/bhom_schema src/BH
           "classes=$([bool]$changed)".ToLower() | Out-File $env:GITHUB_OUTPUT -Append
 
       - name: Get the classes before the change
@@ -99,7 +99,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           $base = "${{ github.event.pull_request.base.sha }}"
-          $changed = git diff --name-only $base HEAD -- src/bhom_schema
+          $changed = git diff --name-only $base HEAD -- src/bhom_schema src/BH
           "classes=$([bool]$changed)".ToLower() | Out-File $env:GITHUB_OUTPUT -Append
 
       - name: Install the built BHoM assemblies

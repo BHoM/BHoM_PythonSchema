@@ -141,7 +141,8 @@ jobs:
           # Generated files are written with LF line endings; keep them as they are
           git config core.autocrlf false
           git checkout -b "v${{ inputs.version }}"
-          git add src/bhom_schema
+          # All of src: the classes are in src/bhom_schema today and in src/BH once they are laid out by namespace
+          git add --all -- src
           git commit --allow-empty -m "Release v${{ inputs.version }}.0" -m "Generated from the BHoM ${{ inputs.version }} oM."
           git tag "v${{ inputs.version }}.0"
           git push origin "v${{ inputs.version }}" "v${{ inputs.version }}.0"

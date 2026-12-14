@@ -8,6 +8,8 @@ on:
     types: [closed]
     paths:
       - 'src/bhom_schema/**'
+      # The classes in the namespace layout (BH/oM/...); the type index is under src/bhom_schema
+      - 'src/BH/**'
   workflow_dispatch:
     inputs:
       pr_number:

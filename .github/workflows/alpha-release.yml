@@ -12,6 +12,8 @@ on:
     branches: [develop]
     paths:
       - 'src/bhom_schema/**'
+      # The classes in the namespace layout (BH/oM/...); the type index is under src/bhom_schema
+      - 'src/BH/**'
       - 'pyproject.toml'
   # The weekly generation pushes with the workflow token, which starts no workflow, so a daily run picks that up
   schedule:

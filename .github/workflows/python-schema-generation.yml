@@ -99,7 +99,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # Generated files are written with LF line endings; keep them as they are
           git config core.autocrlf false
-          git add src/bhom_schema
+          # All of src: the classes are in src/bhom_schema today and in src/BH once they are laid out by namespace
+          git add --all -- src
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) {
             Write-Host "No changes: the Python already matches the C#."
