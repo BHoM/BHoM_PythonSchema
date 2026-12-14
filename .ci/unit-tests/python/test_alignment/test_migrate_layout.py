@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from py2cs.__main__ import main
+from py2cs.ci import verify_package
 from py2cs.compare import compare_manifests
 from py2cs.layout import read_index
 from py2cs.migrate import MigrationError, ancestors_from_bases, migrate_layout
@@ -129,3 +130,34 @@ def read_index_registries(package: Path) -> dict[str, tuple[str, tuple[str, ...]
         found.update(index_values(registry.read_text(encoding="utf-8")).get("CLASSES", {}))
 
     return found
+
+def test_verify_and_skip_failing_work_in_the_namespace_layout(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Checks `py2cs verify` on a migrated package, given as `bhom_schema` or as the folder holding it: every class module under BH is imported. Then
+    `--skip-failing` deletes a module that does not import, with its lines in the type index, and the package passes.
+
+    Protects the generation and release workflows, which keep passing `src/bhom_schema`, across the switch.
+    """
+    package = copy_package(require_output("fixtures"), tmp_path)
+    migrate_layout(package)
+    count, problems = verify_package(package)
+    assert count == len(list((tmp_path / "BH").rglob("*.py"))) and problems == []
+    assert verify_package(tmp_path)[0] == count
+
+    scalars = tmp_path / "BH" / "oM" / "FixtureAlpha" / "Scalars.py"
+    lines = scalars.read_text(encoding="utf-8").split("\n", 1)
+    scalars.write_text(lines[0] + "\nfrom BH.oM.Nowhere import Missing\n" + lines[1], encoding="utf-8")
+    assert any("BH.oM.FixtureAlpha.Scalars" in p for p in verify_package(package)[1])
+
+    assert main(["verify", "--package", str(package), "--skip-failing"]) == 0
+    assert "skipped: BH.oM.FixtureAlpha.Scalars" in capsys.readouterr().out
+    assert not scalars.exists()
+    index = (package / "_index" / "FixtureAlpha_oM.py").read_text(encoding="utf-8")
+    assert "'BH.oM.FixtureAlpha.Scalars'" not in index and "'BH.oM.FixtureAlpha.Beam'" in index
+
+def test_the_alpha_version_reads_the_version_file_from_either_root(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Checks that `py2cs alpha-version` finds `bhom_schema/_version.py` whether it is given the `bhom_schema` folder or the folder that holds BH."""
+    package = copy_package(require_output("fixtures"), tmp_path)
+    migrate_layout(package)
+    for root in (package, tmp_path):
+        assert main(["alpha-version", "--package", str(root)]) == 0
+        assert capsys.readouterr().out.strip().split(".0a")[0] in (package / "_version.py").read_text(encoding="utf-8")

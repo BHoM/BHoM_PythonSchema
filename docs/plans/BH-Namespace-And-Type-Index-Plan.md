@@ -442,6 +442,13 @@ Each of these merges on its own. None of them changes the generated tree, so the
      - `migrate-layout` writes the type index from the markers, in the same text as the generator. A marker's `notes` also become comments above the class. The blank line after the marker goes with it, and an interface left with no body gets `pass`.
      - Checked on the fixture, spike and committed packages: each migrated tree reads back as the same manifest, imports, and passes pyright in strict mode. Its index is byte for byte the one the generator writes.
 4. Workflows: give every command a package root that can be either layout. Add `src/BH/**` and `src/bhom_schema/_index/**` to the path filters. They match nothing yet, so this is harmless.
+   - Done this way:
+     - The workflows keep passing `src/bhom_schema`. `py2cs` works out the layout from it: a `BH` folder beside it means the namespace layout.
+     - `verify` and `verify --skip-failing` import the class modules of either layout. In the namespace layout, a skipped class is removed from the type index only, since there are no registries.
+     - `alpha-version` finds `bhom_schema/_version.py` from either root.
+     - The path filters (linked-PR, close, alpha) list `src/BH/**`. `src/bhom_schema/**` already covers the index.
+     - The change checks in `pr-checks.yml` diff `src/bhom_schema` and `src/BH`.
+     - The generation and release commits stage `src` as a whole (`git add --all -- src`), so new files under `src/BH` and deleted assembly folders are committed too.
 5. A guard in `linked-csharp-pr.yml`: when the C#-name manifests of base and head are equal, raise nothing. Also skip the run when the PR has the label `layout-migration`. Both are tested with `MockGitHub` in `py2cs`.
 6. The `assembly:<Assembly>` label:
    - `pr-checks.yml` reads it from the PR and passes it to `py2cs check`. `.github/actions/linked-pr-context` does the same for `py2cs repos` and `py2cs plan` in `linked-csharp-pr.yml`.

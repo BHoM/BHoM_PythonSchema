@@ -39,21 +39,41 @@ def test_all_workflows_are_valid_and_have_the_expected_jobs():
     assert list(load("build-cache.yml")["jobs"]) == ["gate", "refresh"]
 
 def test_the_weekly_generation_commit_cannot_start_the_linked_pr_workflow():
-    """Checks that neither linked-PR workflow has a push or schedule trigger, that they run for pull requests only on src/bhom_schema paths, and that only the close workflow reacts to a closed pull request.
+    """Checks that neither linked-PR workflow has a push or schedule trigger, that they run for pull requests only on the paths of the classes, and that only the close workflow reacts to a closed pull request.
 
     Protects against the weekly generation commit, which is a push, starting a linked C# PR, and the open pull request page from showing jobs that only matter on closing.
     """
     raised = load("linked-csharp-pr.yml")["on"]
     assert set(raised) == {"pull_request", "workflow_dispatch"}, "never a push trigger: the weekly commit is a push"
-    assert raised["pull_request"]["paths"] == ["src/bhom_schema/**"]
+    assert raised["pull_request"]["paths"] == ["src/bhom_schema/**", "src/BH/**"]
     assert "closed" not in raised["pull_request"]["types"]
 
     closed = load("linked-csharp-pr-close.yml")["on"]
     assert set(closed) == {"pull_request", "workflow_dispatch"}
-    assert closed["pull_request"]["types"] == ["closed"] and closed["pull_request"]["paths"] == ["src/bhom_schema/**"]
+    assert closed["pull_request"]["types"] == ["closed"] and closed["pull_request"]["paths"] == ["src/bhom_schema/**", "src/BH/**"]
 
     assert "schedule" not in raised and "schedule" not in closed, "nothing polls: the C# alignment is re-run by hand after the C# merge"
 
+
+def test_every_workflow_that_watches_the_classes_watches_both_layouts():
+    """Checks that each path filter, change check and commit that names `src/bhom_schema` also covers `src/BH`, where the classes go once they are laid
+    out by namespace, and that the package roots passed to py2cs stay `src/bhom_schema`, which py2cs reads in either layout.
+
+    Protects the switch to the namespace layout from a workflow that no longer starts, or commits only half of the package.
+    """
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        filters = [trigger.get("paths", []) for trigger in (load(path.name)["on"] or {}).values() if isinstance(trigger, dict)]
+        for paths in filters:
+            assert ("src/bhom_schema/**" in paths) == ("src/BH/**" in paths), path.name
+
+        assert "-- src/bhom_schema\n" not in text and "-- src/bhom_schema\r\n" not in text, f"{path.name}: a git diff must name src/BH too"
+        assert "git add src/bhom_schema" not in text, f"{path.name}: stage all of src, so src/BH is committed too"
+        assert "--root src/BH" not in text and "--package src/BH" not in text
+
+    assert "git diff --name-only $base HEAD -- src/bhom_schema src/BH" in (WORKFLOWS / "pr-checks.yml").read_text(encoding="utf-8")
+    for name in ("python-schema-generation.yml", "release.yml"):
+        assert "git add --all -- src\n" in (WORKFLOWS / name).read_text(encoding="utf-8").replace("\r\n", "\n")
 
 def test_the_weekly_generation_commits_directly_and_is_not_a_pull_request():
     """Checks that the generation workflow runs on schedule or on demand and pushes straight to develop without opening a PR.
@@ -297,7 +317,7 @@ def test_the_alpha_workflow_publishes_only_when_asked_and_only_the_publish_job_g
     """
     workflow = load("alpha-release.yml")
     assert set(workflow["on"]) == {"push", "schedule", "workflow_dispatch"}
-    assert workflow["on"]["push"]["branches"] == ["develop"] and "src/bhom_schema/**" in workflow["on"]["push"]["paths"]
+    assert workflow["on"]["push"]["branches"] == ["develop"] and {"src/bhom_schema/**", "src/BH/**"} <= set(workflow["on"]["push"]["paths"])
     assert workflow["on"]["workflow_dispatch"]["inputs"]["dry_run"]["default"] is True
     assert workflow["permissions"] == {"contents": "read"}
     assert list(workflow["jobs"]) == ["build", "publish-testpypi", "mark"]
