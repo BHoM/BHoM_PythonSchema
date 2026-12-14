@@ -31,6 +31,9 @@ outputs:
   names:
     description: The same repositories as a comma-separated list of names, for the App token
     value: ${{ steps.repos.outputs.names }}
+  labels:
+    description: The labels of the pull request, comma-separated, for py2cs (assembly:<Assembly>, layout-migration)
+    value: ${{ steps.pr.outputs.labels }}
 
 runs:
   using: composite

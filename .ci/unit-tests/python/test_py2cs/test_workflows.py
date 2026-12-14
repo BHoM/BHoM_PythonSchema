@@ -87,6 +87,26 @@ def test_the_pull_request_labels_reach_py2cs_repos():
     assert steps["repos"]["env"]["LABELS"] == "${{ steps.pr.outputs.labels }}"
     assert '--labels "$LABELS"' in steps["repos"]["run"]
 
+def test_the_assembly_label_reaches_every_py2cs_command_that_reads_the_head():
+    """Checks that the PR checks pass the labels and the base's list of repositories to `py2cs check`, that the linked-PR workflow passes them to
+    `py2cs plan` and runs again when a label is added or removed, and that the weekly generation reports the assemblies with no label without failing.
+
+    Protects a class in a new namespace, which py2cs places by the label assembly:<Assembly>.
+    """
+    checks = (WORKFLOWS / "pr-checks.yml").read_text(encoding="utf-8")
+    assert '--labels "$env:LABELS" --allowed-repos "$env:RUNNER_TEMP/base/Linked-PR-repositories.txt"' in checks
+    assert "LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}" in checks
+
+    linked = load("linked-csharp-pr.yml")
+    assert {"labeled", "unlabeled"} <= set(linked["on"]["pull_request"]["types"])
+    plan = next(step for step in linked["jobs"]["linked"]["steps"] if step.get("name") == "Plan the C# changes")
+    assert plan["env"]["LABELS"] == "${{ steps.ctx.outputs.labels }}" and '--labels "$LABELS"' in plan["run"]
+
+    generation = load("python-schema-generation.yml")
+    report = next(step for step in generation["jobs"]["generate"]["steps"] if step.get("name") == "Report the assemblies that have no label")
+    assert report["continue-on-error"] is True and "py2cs assembly-labels --root src/bhom_schema" in report["run"]
+    assert "--create" not in report["run"], "only a maintainer makes labels"
+
 def test_the_weekly_generation_commits_directly_and_is_not_a_pull_request():
     """Checks that the generation workflow runs on schedule or on demand and pushes straight to develop without opening a PR.
 

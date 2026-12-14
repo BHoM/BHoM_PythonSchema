@@ -69,7 +69,10 @@ jobs:
       - name: py2cs check (every problem of the changed Python, descriptions)
         if: steps.changed.outputs.classes == 'true'
         shell: pwsh
-        run: .venv\Scripts\python -m py2cs check --root src/bhom_schema --base-root "$env:RUNNER_TEMP/base/src/bhom_schema"
+        env:
+          # assembly:<Assembly> places a class in a namespace no assembly owns; after adding it, re-run this job
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: .venv\Scripts\python -m py2cs check --root src/bhom_schema --base-root "$env:RUNNER_TEMP/base/src/bhom_schema" --labels "$env:LABELS" --allowed-repos "$env:RUNNER_TEMP/base/Linked-PR-repositories.txt"
 
   # Its own job, so that the pull request page names what is pending. The Python PR is a proposal: this only passes once the linked C# pull
   # request is merged, because the assemblies built here come from the C# develop branches. After that merge, re-run this job.

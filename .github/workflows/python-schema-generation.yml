@@ -83,6 +83,19 @@ jobs:
       - name: Pyright
         run: python -m pyright
 
+      # A new namespace needs the label assembly:<Assembly> of its assembly; a maintainer makes the missing ones with py2cs assembly-labels --create
+      - name: Report the assemblies that have no label
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $report = python -m py2cs assembly-labels --root src/bhom_schema
+          $report | Write-Host
+          if ($report | Select-String '^missing:') {
+            "### Assemblies with no assembly label", "", ($report | Select-String '^missing:' | ForEach-Object { "- " + ($_.Line -replace '^missing: ', '') }) | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          }
+
       - name: Upload the generation report
         uses: actions/upload-artifact@v4
         with:

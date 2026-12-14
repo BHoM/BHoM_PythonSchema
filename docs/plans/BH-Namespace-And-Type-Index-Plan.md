@@ -458,6 +458,11 @@ Each of these merges on its own. None of them changes the generated tree, so the
    - `pr-checks.yml` reads it from the PR and passes it to `py2cs check`. `.github/actions/linked-pr-context` does the same for `py2cs repos` and `py2cs plan` in `linked-csharp-pr.yml`.
    - `linked-csharp-pr.yml` also runs on the PR `labeled` and `unlabeled` events, so adding the label re-plans without a new commit.
    - A small script creates one label per assembly from the type index (`gh label create`, run by a maintainer), and the generation workflow reports assemblies with no label.
+   - Done this way:
+     - `py2cs check`, `repos` and `plan` take `--labels`, the PR's labels comma-separated. An `assembly:<Assembly>` label places a class in a namespace no assembly owns. Two such labels are an error.
+     - With `--allowed-repos`, `check` also fails when the label's assembly belongs to a repository not in `Linked-PR-repositories.txt`. `pr-checks.yml` passes the base's list.
+     - After adding the label, a PR re-runs `pr-checks.yml` by hand, as it already does after a C# merge. `linked-csharp-pr.yml` re-runs by itself on `labeled` and `unlabeled`.
+     - The small script is a `py2cs` command: `py2cs assembly-labels --root src/bhom_schema` lists the missing labels, and `--create` makes them with `gh`. The generation workflow runs it without `--create` and puts the missing labels in its run summary. That step never fails the run.
 
 ### Phase 1: freeze (the day of the switch)
 

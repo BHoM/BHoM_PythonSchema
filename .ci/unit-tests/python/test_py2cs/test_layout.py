@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import textwrap
 from pathlib import Path
 
+import py2cs.labels as labels_module
 import pytest
 from helpers import module, package
+from py2cs.__main__ import main
+from py2cs.labels import index_assemblies, label_assembly, missing_labels, parse_labels
 from py2cs.layout import layout_of
 from py2cs.reader import ReadError, read_package
 
@@ -144,3 +148,70 @@ def test_a_class_file_must_be_named_like_its_class(tmp_path: Path):
     errors: list[ReadError] = []
     read_package(root, errors)
     assert any("must be named Truss.py" in e.message for e in errors)
+
+TRUSS = "from __future__ import annotations\n\nfrom bhom_schema._support import SchemaModel\n\n\nclass Truss(SchemaModel):\n    \"\"\"A truss.\"\"\"\n    Span: float = Field(0.0, description='The span.')\n"
+
+def test_the_assembly_label_is_read_from_the_pull_request_labels():
+    """Checks that the labels are split, that one `assembly:` label names the assembly, and that two of them are refused."""
+    assert parse_labels(" documentation, assembly:Demo_oM ,") == ["documentation", "assembly:Demo_oM"]
+    assert label_assembly(["documentation"]) is None
+    assert label_assembly(["assembly:Demo_oM", "documentation"]) == "Demo_oM"
+    with pytest.raises(ValueError, match="2 assembly labels"):
+        label_assembly(["assembly:Demo_oM", "assembly:Other_oM"])
+
+def test_py2cs_check_places_a_new_namespace_by_the_assembly_label(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Checks `py2cs check` on a class in a namespace no assembly owns: an error naming the label without it, a pass with it, and an error when the
+    label's assembly is in a repository where no C# pull request may be raised.
+
+    Protects the PR checks, which pass the labels of the pull request and the list of repositories of the base.
+    """
+    root = namespaced(tmp_path, extra={"BH/oM/Bridges/Truss.py": TRUSS.replace("from bhom_schema", "from pydantic import Field\nfrom bhom_schema")})
+    allowed = tmp_path / "allowed.txt"
+    allowed.write_text("BHoM/Demo_Toolkit\n", encoding="utf-8")
+    arguments = ["check", "--root", str(root / "bhom_schema"), "--allowed-repos", str(allowed)]
+
+    assert main(arguments) == 1
+    assert "assembly:<Assembly>" in capsys.readouterr().out
+
+    assert main([*arguments, "--labels", "documentation,assembly:Demo_oM"]) == 0
+    assert "0 errors" in capsys.readouterr().out
+
+    allowed.write_text("BHoM/Other_Toolkit\n", encoding="utf-8")
+    assert main([*arguments, "--labels", "assembly:Demo_oM"]) == 1
+    assert "not listed in Linked-PR-repositories.txt" in capsys.readouterr().out
+
+    assert main([*arguments, "--labels", "assembly:Demo_oM,assembly:Other_oM"]) == 2
+
+def test_py2cs_repos_and_plan_place_a_new_namespace_by_the_assembly_label(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Checks that the linked-PR commands read the same label: with it the new class names its repository, without it the class is a problem."""
+    base = namespaced(tmp_path / "base")
+    head = namespaced(tmp_path / "head", extra={"BH/oM/Bridges/Truss.py": TRUSS.replace("from bhom_schema", "from pydantic import Field\nfrom bhom_schema")})
+    roots = ["--base-root", str(base / "bhom_schema"), "--head-root", str(head / "bhom_schema")]
+
+    assert main(["repos", *roots, "--labels", "assembly:Demo_oM"]) == 0
+    assert json.loads(capsys.readouterr().out) == ["BHoM/Demo_Toolkit"]
+    assert main(["repos", *roots]) == 1
+    assert "assembly:<Assembly>" in capsys.readouterr().err
+
+    # No C# checkout is given, so the plan stops where it would draft the class: in the repository of the label's assembly
+    main(["plan", *roots, "--labels", "assembly:Demo_oM", "--out", str(tmp_path / "plan")])
+    assert "BH.oM.Bridges.Truss: no checkout of BHoM/Demo_Toolkit is available" in capsys.readouterr().out
+
+def test_the_missing_assembly_labels_are_listed_and_made(tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):
+    """Checks `py2cs assembly-labels`: one label per assembly of the type index, the ones the repository lacks listed, and made with gh on --create."""
+    root = namespaced(tmp_path)
+    write(root, "bhom_schema/_index/Other_oM.py", "REPO = 'BHoM/Other_Toolkit'\n\nTYPES = {}\n\nDETAILS = {}\n")
+    existing = tmp_path / "labels.json"
+    existing.write_text(json.dumps([{"name": "bug"}, {"name": "assembly:Demo_oM"}]), encoding="utf-8")
+    assert missing_labels(index_assemblies(root), ["assembly:Demo_oM"]) == ["assembly:Other_oM"]
+
+    assert main(["assembly-labels", "--root", str(root / "bhom_schema"), "--existing", str(existing)]) == 0
+    assert "missing: assembly:Other_oM" in capsys.readouterr().out
+
+    calls: list[list[str]] = []
+    monkeypatch.setattr(labels_module.subprocess, "run", lambda command, **_: calls.append(list(command)))
+    assert main(["assembly-labels", "--root", str(root / "bhom_schema"), "--existing", str(existing), "--create"]) == 0
+    assert [c[:4] for c in calls] == [["gh", "label", "create", "assembly:Other_oM"]]
+
+    assert main(["assembly-labels", "--root", str(tmp_path / "none" / "bhom_schema"), "--existing", str(existing)]) == 0
+    assert "no type index yet" in capsys.readouterr().out
