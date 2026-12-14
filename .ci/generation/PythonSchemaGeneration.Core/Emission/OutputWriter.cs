@@ -123,12 +123,13 @@ namespace PythonSchemaGeneration.Emission
         /***************************************************/
 
         [Description("Deletes .py files in the folders of the written assemblies that are no longer generated, then removes the empty folders. Write calls it when "
-            + "stale output must be cleaned; cleanAssemblies limits it to the assemblies of the requested repositories.")]
+            + "stale output must be cleaned; cleanAssemblies limits it to the assemblies of the requested repositories. Folders whose name starts with _ are skipped.")]
         private static void CleanRedundantExistingFiles(string packageRoot, Dictionary<string, string> fileTextByPath, ISet<string> cleanAssemblies)
         {
             foreach (string assembly in fileTextByPath.Keys.Select(k => k.Split('/')[0]).Distinct())
             {
-                if (cleanAssemblies != null && !cleanAssemblies.Contains(assembly))
+                //Folders such as _index are not assembly folders: the generator keeps their files in step with the assembly folders itself
+                if (assembly.StartsWith("_") || (cleanAssemblies != null && !cleanAssemblies.Contains(assembly)))
                     continue;
 
                 string folder = Path.Combine(packageRoot, assembly);

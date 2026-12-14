@@ -68,7 +68,7 @@ sys.path.insert(0, str(root))
 failures = []
 count = 0
 for path in sorted((root / "bhom_schema").rglob("*.py")):
-    if path.name in ("__init__.py", "_version.py", "_registry.py") or "_support" in path.parts or "tables" in path.parts or "mapping" in path.parts:
+    if path.name in ("__init__.py", "_version.py", "_registry.py") or "_support" in path.parts or "tables" in path.parts or "mapping" in path.parts or "_index" in path.parts:
         continue
     count += 1
     module = ".".join(path.relative_to(root).with_suffix("").parts)
@@ -115,6 +115,9 @@ def skip_failing_modules(package: Path) -> dict[str, str]:
             skipped[str(marker["clr_name"]) if marker else module] = failure
             path.unlink()
             drop_from_registry(package, module)
+            if marker:
+                drop_from_index(package, str(marker["clr_name"]), str(marker.get("assembly", "")))
+
             deleted = True
 
         if not deleted:
@@ -135,6 +138,21 @@ def drop_from_registry(package: Path, module: str) -> None:
     kept = [line for line in lines if entry not in line]
     if len(kept) != len(lines):
         registry.write_text("".join(kept), encoding="utf-8", newline="\n")
+
+def drop_from_index(package: Path, clr_name: str, assembly: str) -> None:
+    """Removes the TYPES and DETAILS lines of a deleted class from the type index module of its assembly, so `type_info` names no class whose module is gone.
+
+    `skip_failing_modules` calls it for every generated module it deletes; nothing changes when the assembly has no index module.
+    """
+    index = package / "_index" / f"{assembly}.py"
+    if not assembly or not index.is_file():
+        return
+
+    entry = f"    {clr_name!r}: "
+    lines = index.read_text(encoding="utf-8").splitlines(keepends=True)
+    kept = [line for line in lines if not line.startswith(entry)]
+    if len(kept) != len(lines):
+        index.write_text("".join(kept), encoding="utf-8", newline="\n")
 
 def verify_package(package: Path, manifest: Path | None = None, skipped: frozenset[str] = frozenset()) -> tuple[int, list[str]]:
     """Checks a generated package: imports every module, and compares what py2cs reads back from the files with the C# manifest, leaving out the skipped C# classes.

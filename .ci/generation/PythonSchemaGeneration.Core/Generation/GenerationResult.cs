@@ -14,5 +14,7 @@ namespace PythonSchemaGeneration
         public List<RenderedType> Types = new List<RenderedType>();
         //The _registry.py text of each assembly folder, by path relative to the package root
         public Dictionary<string, string> RegistryFiles = new Dictionary<string, string>();
+        //The _index/<Assembly>.py text of each assembly, by path relative to the package root
+        public Dictionary<string, string> IndexFiles = new Dictionary<string, string>();
     }
 }

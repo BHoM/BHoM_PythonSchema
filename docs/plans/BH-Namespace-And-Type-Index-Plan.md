@@ -431,6 +431,7 @@ Each of these merges on its own. None of them changes the generated tree, so the
 
 1. Runtime: `clr_name`, `type_info`, `clr_types`, the index reader, and the integer range check, with a fallback to today's markers and `ClrType`. Move all callers to them. Behaviour is unchanged, and tests show the two sources agree for all 1,200 classes.
 2. Generator: write the type index next to today's output (additive), including `DETAILS[...]['fields']`. A test checks that the index and the markers agree on every class and field.
+   The index of the committed classes is not generated locally, because a machine's installed assemblies can differ from develop. It arrives with the next run of `python-schema-generation.yml`; until then `type_info` reads the markers, and the test of the committed index is skipped.
 3. `py2cs`:
    - The reader detects the layout of a root: `src/BH` with the index, or `src/bhom_schema/<Assembly>_oM` with markers. Both give the same manifest, keyed by C# name.
    - Add the best-match rules.

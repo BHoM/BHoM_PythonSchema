@@ -151,21 +151,23 @@ namespace PythonSchemaGeneration.Emission
             if (model.IsFlags)
                 entries.Add(new KeyValuePair<string, string>("flags", "True"));
 
+            //What only some types have; the type index records the same entries
+            List<KeyValuePair<string, string>> details = new List<KeyValuePair<string, string>>();
             if (model.GenericParams.Count > 0)
             {
                 string items = string.Join(", ", model.GenericParams.Select(p =>
                     PyLiteral.Str(p.Name) + ": [" + string.Join(", ", p.Constraints.Select(c => PyLiteral.Str(ClrNames.Format(c)))) + "]"));
 
-                entries.Add(new KeyValuePair<string, string>("generic_params", "{" + items + "}"));
+                details.Add(new KeyValuePair<string, string>("generic_params", "{" + items + "}"));
             }
 
             //A Python base only says list, dict or set, so the C# bases are kept when one uses another collection (such as ReadOnlyDictionary)
             List<string> clrBases = model.Bases.Select(ClrNames.Format).ToList();
             if (clrBases.Any(x => m_OtherCollection.IsMatch(x)))
-                entries.Add(new KeyValuePair<string, string>("clr_bases", "[" + string.Join(", ", clrBases.Select(PyLiteral.Str)) + "]"));
+                details.Add(new KeyValuePair<string, string>("clr_bases", "[" + string.Join(", ", clrBases.Select(PyLiteral.Str)) + "]"));
 
             if (notes.Count > 0)
-                entries.Add(new KeyValuePair<string, string>("notes", "[" + string.Join(", ", notes.Select(PyLiteral.Str)) + "]"));
+                details.Add(new KeyValuePair<string, string>("notes", "[" + string.Join(", ", notes.Select(PyLiteral.Str)) + "]"));
 
             if (model.Kind == TypeKind.Interface && model.Properties.Count > 0)
             {
@@ -190,7 +192,7 @@ namespace PythonSchemaGeneration.Emission
                     });
                 }
 
-                entries.Add(new KeyValuePair<string, string>("properties", "{" + string.Join(", ", props) + "}"));
+                details.Add(new KeyValuePair<string, string>("properties", "{" + string.Join(", ", props) + "}"));
             }
 
             if (model.Kind == TypeKind.Enum)
@@ -201,9 +203,12 @@ namespace PythonSchemaGeneration.Emission
 
                 rendered.RenamedMembers = renamed;
                 if (renamed.Count > 0)
-                    entries.Add(new KeyValuePair<string, string>("renamed_members",
+                    details.Add(new KeyValuePair<string, string>("renamed_members",
                         "{" + string.Join(", ", renamed.Select(kv => PyLiteral.Str(kv.Key) + ": " + PyLiteral.Str(kv.Value))) + "}"));
             }
+
+            entries.AddRange(details);
+            rendered.Details = details;
 
             StringBuilder sb = new StringBuilder();
             sb.Append(Indent).Append($"__bhom__: {classVar}[dict[str, {any}]] = {{\n");
@@ -361,6 +366,7 @@ namespace PythonSchemaGeneration.Emission
                     Name = property.Name,
                     PyName = pyName,
                     ClrType = actualClrName,
+                    ClrTypeOverride = clrNameOverride,
                     PyType = expression,
                     HasDefault = value.Kind != DefaultKind.None,
                     Default = value.Kind == DefaultKind.None ? null : (value.Kind == DefaultKind.Factory ? "<factory> " + value.Text : value.Text),

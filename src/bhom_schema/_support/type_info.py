@@ -140,10 +140,13 @@ class TypeInfo:
     cls: type | None = None
 
     def declared_field_type(self, name: str) -> str | None:
-        """Returns the C# type recorded for a field because it is not the default for its Python type: from the index, else from its `ClrType` marker. None otherwise."""
-        recorded = cast(dict[str, str], self.details.get("fields", {}))
-        if name in recorded:
-            return recorded[name]
+        """Returns the C# type recorded for a field because it is not the default for its Python type: from the index, else from its `ClrType` marker. None otherwise.
+
+        The index records a field on the class that declares it, so an inherited field is found on the base class.
+        """
+        recorded = indexed_field_type(self.cls, name) if self.cls is not None else cast(dict[str, str], self.details.get("fields", {})).get(name)
+        if recorded is not None:
+            return recorded
 
         info = model_fields_of(self.cls).get(name)
         if info is None:
@@ -162,6 +165,16 @@ class TypeInfo:
             raise KeyError(f"{self.clr_name} has no field {name!r}")
 
         return default_clr(info.annotation)
+
+def indexed_field_type(cls: type, name: str) -> str | None:
+    """Returns the C# type the type index records for a field, from the class that declares it: the class itself or the first of its bases that records it."""
+    found = index()
+    for owner in cls.__mro__:
+        recorded = cast(dict[str, str], found.details_by_type.get(clr_name(owner), {}).get("fields", {}))
+        if name in recorded:
+            return recorded[name]
+
+    return None
 
 def model_fields_of(cls: type | None) -> dict[str, Any]:
     """Returns the Pydantic fields of a class, or an empty dictionary for anything that is not a Pydantic model."""
@@ -250,7 +263,7 @@ def field_markers(model: type, name: str) -> list[object]:
     """
     info = model_fields_of(model)[name]
     markers = list(info.metadata)
-    recorded = cast(dict[str, str], type_info(model).details.get("fields", {})).get(name)
+    recorded = indexed_field_type(model, name)
     if recorded is not None and not any(isinstance(marker, ClrType) for marker in outer_markers(info.annotation, markers)):
         markers.append(ClrType(recorded))
 
