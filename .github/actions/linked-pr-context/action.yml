@@ -31,6 +31,9 @@ outputs:
   names:
     description: The same repositories as a comma-separated list of names, for the App token
     value: ${{ steps.repos.outputs.names }}
+  labels:
+    description: The labels of the pull request, comma-separated, for py2cs (assembly:<Assembly>, layout-migration)
+    value: ${{ steps.pr.outputs.labels }}
 
 runs:
   using: composite
@@ -64,6 +67,7 @@ runs:
           echo "head_sha=$(echo "$data" | jq -r '.head.sha')"
           echo "closed=$([ "$(echo "$data" | jq -r '.state')" = closed ] && echo true || echo false)"
           echo "merged=$(echo "$data" | jq -r '.merged')"
+          echo "labels=$(echo "$data" | jq -r '[.labels[].name] | join(",")')"
         } >> "$GITHUB_OUTPUT"
 
     # The tooling (py2cs, the patcher) comes from the pull request, so a fix to it works on the same pull request. The Python before the change
@@ -91,8 +95,10 @@ runs:
       shell: bash
       env:
         PYTHONPATH: head/.ci/generation
+        LABELS: ${{ steps.pr.outputs.labels }}
       run: |
-        repos=$(python -m py2cs repos --base-root base/src/bhom_schema --head-root head/src/bhom_schema --allowed-repos base/Linked-PR-repositories.txt --converted-repos base/Converted-repositories.txt 2> repos-notes.txt) || { cat repos-notes.txt >&2; exit 1; }
+        # The label layout-migration, or a change that leaves the C# as it is (the switch to the namespace layout), gives no repository
+        repos=$(python -m py2cs repos --base-root base/src/bhom_schema --head-root head/src/bhom_schema --allowed-repos base/Linked-PR-repositories.txt --converted-repos base/Converted-repositories.txt --labels "$LABELS" 2> repos-notes.txt) || { cat repos-notes.txt >&2; exit 1; }
         cat repos-notes.txt >&2
         # Classes of a converted repository without linked pull requests (such as BHoM/BHoM) get no draft: say so on the run page
         if grep -q '^note:' repos-notes.txt; then

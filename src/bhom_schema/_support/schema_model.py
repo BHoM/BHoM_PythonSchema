@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, ValidationInfo, field_validator, model_serializer, model_validator
 
 from bhom_schema._support.key_value_pairs import describe_key_values, read_key_values, write_key_values
+from bhom_schema._support.type_info import clr_name, integer_check
 
 FRAGMENT_SET = "BH.oM.Base.FragmentSet"
 
 def type_name(model: type[BaseModel]) -> str:
-    """Returns the C# full name of a generated class, from its `__bhom__` marker, or the Python class name when there is none."""
-    marker: dict[str, Any] = getattr(model, "__bhom__", {})
-    return str(marker.get("clr_name", model.__name__))
+    """Returns the C# full name of a generated class (see `type_info.clr_name`), or the Python class name when nothing records one."""
+    return clr_name(model)
 
 def add_type_property(schema: dict[str, Any], model: type[BaseModel]) -> None:
     """Adds the optional `_t` property to the JSON Schema of a class, fixed to its C# name, as every schema of BHoM_JSONSchema has it.
@@ -35,6 +35,19 @@ class SchemaModel(BaseModel):
         arbitrary_types_allowed=True, validate_by_name=True, validate_by_alias=True, serialize_by_alias=True, validate_assignment=True, json_schema_extra=add_type_property)
 
     bhom_version: str | None = Field(default=None, alias="_bhomVersion", description="Optional version of BHoM used as part of automatic versioning and schema upgrades.")
+
+    @field_validator("*", mode="after")
+    @classmethod
+    def check_integer_range(cls, value: Any, info: ValidationInfo) -> Any:
+        """Refuses an integer that does not fit the C# type of its field: a C# `int` unless the field is recorded as `long`, `byte` and so on.
+
+        Runs on construction and on assignment, so a value that C# could not read never gets into the object. Lists, sets and dictionaries of integers are checked item by item.
+        """
+        check = integer_check(cls, info.field_name) if info.field_name else None
+        if check is not None and value is not None:
+            check(value, info.field_name or "")
+
+        return value
 
     @model_validator(mode="before")
     @classmethod

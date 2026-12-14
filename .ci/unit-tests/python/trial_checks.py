@@ -17,7 +17,7 @@ def import_all(base: Path) -> list[str]:
     sys.path.insert(0, str(base))
     failures: list[str] = []
     for path in sorted((base / "bhom_schema").rglob("*.py")):
-        if path.name in ("__init__.py", "_version.py", "_registry.py") or "_support" in path.parts:
+        if path.name in ("__init__.py", "_version.py", "_registry.py") or "_support" in path.parts or "_index" in path.parts:
             continue
 
         module = ".".join(path.relative_to(base).with_suffix("").parts)

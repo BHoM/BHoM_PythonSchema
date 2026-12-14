@@ -9,7 +9,7 @@ from __future__ import annotations
 import typing
 import warnings
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dataclass_field
 from enum import Enum
 from datetime import datetime, timedelta
 from typing import Any, Literal, overload
@@ -19,7 +19,9 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo
 
 from bhom_schema._support import ClrType
-from bhom_schema.tables.columns import KEY_COLUMN, DecisionKind, bare, clr_elements, clr_name_of, column_for, column_type, quote, require_decided, shape_of
+from bhom_schema._support.clr_types import clr_elements
+from bhom_schema._support.type_info import field_markers
+from bhom_schema.tables.columns import KEY_COLUMN, DecisionKind, bare, clr_name_of, column_for, column_type, quote, require_decided, shape_of
 from bhom_schema.tables.decisions import Decision, Struct
 
 INTEGER_BITS = {"TINYINT": 8, "SMALLINT": 16, "INT": 32, "BIGINT": 64}
@@ -34,7 +36,7 @@ class RowError:
 
 @dataclass
 class Entry:
-    """How one field of a class is stored in a row: its column, how it was decided, and for a Struct the entries of the class inside it."""
+    """How one field of a class is stored in a row: its column, how it was decided, its markers with its C# type, and for a Struct the entries of the class inside it."""
 
     field: str
     column: str
@@ -43,6 +45,7 @@ class Entry:
     child: list[Entry] | None = None
     many: bool = False
     adapter: TypeAdapter[Any] | None = None
+    markers: list[object] = dataclass_field(default_factory=lambda: [])
 
 def element_markers(clr: str | None) -> list[object]:
     """Returns the ClrType marker for the elements of a collection field, so a `long[]` keeps its `long` elements."""
@@ -117,11 +120,11 @@ def build_entries(model: type[BaseModel], decisions: Mapping[str, Decision], pat
             continue
 
         decision = decisions.get(name)
-        column = column_for(name, info, decision, f"{path}{name}", (*stack, model))
+        column = column_for(model, name, info, decision, f"{path}{name}", (*stack, model))
         if column.decision == "skip":
             continue
 
-        entry = Entry(name, column.name, column.decision, info)
+        entry = Entry(name, column.name, column.decision, info, markers=field_markers(model, name))
         if column.decision == "json":
             annotation: Any = info.annotation
             entry.adapter = TypeAdapter(annotation)
@@ -176,7 +179,7 @@ class RowPlan:
 
             return self.struct_cell(entry.child, value)
 
-        return to_cell(value, entry.info.annotation, list(entry.info.metadata), entry.field)
+        return to_cell(value, entry.info.annotation, list(entry.markers), entry.field)
 
     def struct_cell(self, entries: list[Entry], item: Any) -> dict[str, Any]:
         """Turns an object held in a Struct field into a dict with the names of its columns."""

@@ -14,7 +14,7 @@ from typing import Annotated, Any, cast
 
 from pydantic import BaseModel, TypeAdapter
 
-from bhom_schema._support.markers import ClrType
+from bhom_schema._support.type_info import type_info
 
 @dataclass(frozen=True)
 class KeyedField:
@@ -48,7 +48,7 @@ def unwrap(annotation: Any) -> tuple[Any, bool]:
 def keyed_fields(model: type[BaseModel]) -> tuple[KeyedField, ...]:
     """Lists the fields of a class that BHoM writes as key/value arrays: a `dict` whose key is not a string, and a list of pairs that came from a C# dictionary.
 
-    The list of pairs is what a dictionary with a class as its key becomes, since a class cannot be a Python dictionary key; the field keeps the C# type in a ClrType marker.
+    The list of pairs is what a dictionary with a class as its key becomes, since a class cannot be a Python dictionary key; the C# type of the field (from the index or its ClrType marker) says it is a dictionary.
     """
     found: list[KeyedField] = []
     for name, info in model.model_fields.items():
@@ -59,7 +59,7 @@ def keyed_fields(model: type[BaseModel]) -> tuple[KeyedField, ...]:
         if origin is dict and len(arguments) == 2 and unwrap(arguments[0])[0] is not str:
             found.append(KeyedField(name, alias, "dict", nullable))
         elif origin is list and len(arguments) == 1 and typing.get_origin(unwrap(arguments[0])[0]) is tuple and len(typing.get_args(unwrap(arguments[0])[0])) == 2:
-            clr = next((marker.name for marker in info.metadata if isinstance(marker, ClrType)), "")
+            clr = type_info(model).declared_field_type(name) or ""
             if "Dictionary<" in clr:
                 found.append(KeyedField(name, alias, "pairs", nullable))
 

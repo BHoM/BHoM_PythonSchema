@@ -330,7 +330,7 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
   replacing it.
 - **`py2cs verify --skip-failing`**, which deletes a generated module that does not import, also removes that class's line from its
   registry. So no interface keeps a class whose file is gone.
-- **py2cs and the other checks skip `_registry.py`**, as they skip `_version.py`. It is generated, but it is not a class.
+- **py2cs and the other checks skip `_registry.py`**, as they skip `_version.py` and the type index in `_index`. They are generated, but they are not classes.
 - **An interface written by hand** may carry its own `implementers` list in its marker. When it does, that list is used instead of the
   registries.
 

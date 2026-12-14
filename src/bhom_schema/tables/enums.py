@@ -34,7 +34,7 @@ def collect(model: type[BaseModel], decisions: Mapping[str, Decision], prefix: s
             continue
 
         decision = decisions.get(name)
-        column = column_for(name, info, decision, name, (*stack, model))
+        column = column_for(model, name, info, decision, name, (*stack, model))
         if column.decision == "struct" and isinstance(decision, Struct):
             held: Any = bare(info.annotation)[0]
             if shape_of(info.annotation) == "class":

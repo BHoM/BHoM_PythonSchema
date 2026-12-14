@@ -20,6 +20,8 @@ from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 from bhom_schema._support import ClrType, DisplayText, Polymorphic, Quantity
+from bhom_schema._support.clr_types import clr_elements
+from bhom_schema._support.type_info import field_markers, kind_of
 from bhom_schema.tables.decisions import Decision, Json, Ref, Skip
 
 CALLABLE: Any = collections.abc.Callable
@@ -126,30 +128,6 @@ def clr_name_of(markers: Sequence[object]) -> str | None:
     """Returns the C# type the generator recorded for a field (`long`, `double[]`, `List<float>`), or None."""
     return next((marker.name for marker in markers if isinstance(marker, ClrType)), None)
 
-def clr_elements(clr: str | None) -> str | None:
-    """Returns the C# type of the elements of a collection type: `long` for `long[]` and `List<long>`, the value type for a `Dictionary<string, long>`."""
-    if clr is None:
-        return None
-
-    if clr.endswith("[]"):
-        return clr[:-2]
-
-    start = clr.find("<")
-    if start < 0 or not clr.endswith(">"):
-        return None
-
-    depth = 0
-    last = start + 1
-    for index in range(start + 1, len(clr) - 1):
-        if clr[index] == "<":
-            depth += 1
-        elif clr[index] == ">":
-            depth -= 1
-        elif clr[index] == "," and depth == 0:
-            last = index + 1
-
-    return clr[last:len(clr) - 1].strip()
-
 def element_type(annotation: Any, clr: str | None) -> str:
     """Returns the column type of an element of a list, a set or a dict, using the C# element type that the field recorded."""
     elements = clr_elements(clr)
@@ -209,7 +187,7 @@ def shape_of(annotation: Any) -> str:
     if isinstance(kind, type) and issubclass(kind, BaseModel):
         return "class"
 
-    if origin is Polymorphic or (isinstance(kind, type) and getattr(kind, "__bhom__", {}).get("kind") == "interface"):
+    if origin is Polymorphic or kind_of(kind) == "interface":
         return "interface"
 
     if origin is CALLABLE:
@@ -240,8 +218,11 @@ def check_names(model: type[BaseModel], decisions: Mapping[str, Decision], path:
             owner = f"{path} ({model.__name__})" if path else model.__name__
             raise ValueError(f"{owner} has no field {name!r}; its fields are {', '.join(model.model_fields)}")
 
-def comment_of(info: FieldInfo, kind: Any) -> str | None:
-    """Writes the column comment of a field: its display text, its description, its quantity and unit, and what the stored value means."""
+def comment_of(info: FieldInfo, kind: Any, markers: Sequence[object]) -> str | None:
+    """Writes the column comment of a field: its display text, its description, its quantity and unit, and what the stored value means.
+
+    `markers` are the field's markers with its C# type (see `field_markers`); they tell a `char` from a `string`.
+    """
     parts: list[str] = []
     for marker in info.metadata:
         if isinstance(marker, DisplayText):
@@ -256,7 +237,7 @@ def comment_of(info: FieldInfo, kind: Any) -> str | None:
 
     if kind is timedelta:
         parts.append("Seconds.")
-    elif kind is str and clr_name_of(info.metadata) == "char":
+    elif kind is str and clr_name_of(markers) == "char":
         parts.append("One character.")
     elif isinstance(kind, type) and issubclass(kind, Enum):
         members: Mapping[str, Any] = getattr(kind, "bhom_members", lambda: {member.name: member for member in kind})()
@@ -280,7 +261,7 @@ def struct_type(model: type[BaseModel], decisions: Mapping[str, Decision] | None
         if name == "bhom_version":
             continue
 
-        entry = column_for(name, info, decisions.get(name), f"{path}.{name}", (*stack, model))
+        entry = column_for(model, name, info, decisions.get(name), f"{path}.{name}", (*stack, model))
         if entry.decision == "ref":
             raise ValueError(f"{path}.{name} is a Ref inside a Struct, which is an id that nothing could follow; use Struct(), Json() or Skip() for it")
 
@@ -293,14 +274,15 @@ def struct_type(model: type[BaseModel], decisions: Mapping[str, Decision] | None
 
     return f"STRUCT<{', '.join(parts)}>"
 
-def column_for(name: str, info: FieldInfo, decision: Decision | None, path: str, stack: tuple[type[BaseModel], ...]) -> ColumnInfo:
-    """Builds the column of one field: its automatic type, or the one the decision gives, or the note that it is undecided."""
+def column_for(owner: type[BaseModel], name: str, info: FieldInfo, decision: Decision | None, path: str, stack: tuple[type[BaseModel], ...]) -> ColumnInfo:
+    """Builds the column of one field of the class `owner`: its automatic type, or the one the decision gives, or the note that it is undecided."""
     column = info.alias or name
     annotation: Any = info.annotation
-    kind, _ = bare(annotation, info.metadata)
-    comment = comment_of(info, kind)
+    markers = field_markers(owner, name)
+    kind, _ = bare(annotation, markers)
+    comment = comment_of(info, kind, markers)
     try:
-        primitive: str | None = column_type(annotation, info.metadata)
+        primitive: str | None = column_type(annotation, markers)
     except UnmappedType:
         primitive = None
 
@@ -372,7 +354,7 @@ def describe(model: type[BaseModel], fields: Mapping[str, Decision] | None = Non
         columns.append(ColumnInfo(KEY_COLUMN, "STRING", False, "Key of the row.", None, "key"))
 
     for name, info in model.model_fields.items():
-        entry = column_for(name, info, decisions.get(name), name, (model,))
+        entry = column_for(model, name, info, decisions.get(name), name, (model,))
         if name == key_field:
             if entry.type is None:
                 raise ValueError(f"{name} cannot be the key: it has no column type of its own")
@@ -410,7 +392,7 @@ def custom_fields(model: type[BaseModel]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for name, info in model.model_fields.items():
         try:
-            column_type(info.annotation, info.metadata)
+            column_type(info.annotation, field_markers(model, name))
         except UnmappedType:
             result[name] = bare(info.annotation)[0]
 

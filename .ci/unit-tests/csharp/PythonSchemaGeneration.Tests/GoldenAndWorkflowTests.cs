@@ -51,6 +51,16 @@ namespace PythonSchemaGeneration.Tests
             foreach (RenderedType type in pinned)
                 GoldenAssert.Matches("fixtures", type.Ref.RelativePath + ".py", type.Text);
         }
+
+        /***************************************************/
+
+        [Test]
+        [Description("Checks that the type index module of the first fixture assembly is identical to its committed golden file. Protects the exact form type_info " +
+            "reads, and the details that come from the same entries as the markers.")]
+        public void FixtureTypeIndexMatchesItsGoldenFile()
+        {
+            GoldenAssert.Matches("fixtures", "_index/FixtureAlpha_oM.py", FixtureOutput.Result.IndexFiles["_index/FixtureAlpha_oM.py"]);
+        }
     }
 
     public class WorkflowTests

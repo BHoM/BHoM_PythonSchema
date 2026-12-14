@@ -99,6 +99,9 @@ namespace PythonSchemaGeneration
             //The registries list the generated classes that JSON can name, so interfaces accept exactly the classes in the package
             result.RegistryFiles = RegistryWriter.Files(result.Types);
 
+            //The type index records what the runtime needs to know about each type, so a class file need not say it
+            result.IndexFiles = IndexWriter.Files(result.Types);
+
             result.CyclicTypes = renderedTypesByModelType.Keys
                 .Count(t => renderedTypesByModelType[t] != null && renderedTypesByModelType[t].References.Any(rendered => rendered != t && isCycleRef(t, rendered)));
 
@@ -112,7 +115,9 @@ namespace PythonSchemaGeneration
                 if (options.TypeFilter != null)
                     MergeExistingRegistries(options.OutputFolder, result.RegistryFiles);
 
-                result.FilesWritten = OutputWriter.Write(options.OutputFolder, result.Types, options.TypeFilter == null, reporter, repoAssemblies, result.RegistryFiles);
+                MergeExistingIndexes(options.OutputFolder, result.IndexFiles, options.TypeFilter != null ? null : repoAssemblies, options.TypeFilter == null && options.Repos == null);
+                Dictionary<string, string> otherFiles = result.RegistryFiles.Concat(result.IndexFiles).ToDictionary(kv => kv.Key, kv => kv.Value);
+                result.FilesWritten = OutputWriter.Write(options.OutputFolder, result.Types, options.TypeFilter == null, reporter, repoAssemblies, otherFiles);
 
                 //A partial run (--types) does not say what the package is, so it leaves the version file and the other folders alone
                 if (options.TypeFilter == null)
@@ -180,8 +185,30 @@ namespace PythonSchemaGeneration
 
         /***************************************************/
 
+        [Description("Merges each index module this run built with the one already in the output folder, keeping the lines of the types the run did not generate, " +
+            "unless the run generated the whole assembly: a full run does, and a run for some repositories does for the assemblies of those repositories (wholeAssemblies). " +
+            "A run for some types (wholeAssemblies null, everything false) merges every module. Run calls it before the files are written.")]
+        private static void MergeExistingIndexes(string packageRoot, Dictionary<string, string> indexFiles, HashSet<string> wholeAssemblies, bool everything)
+        {
+            if (everything)
+                return;
+
+            foreach (string relativePath in indexFiles.Keys.ToList())
+            {
+                string assembly = Path.GetFileNameWithoutExtension(relativePath);
+                if (assembly.StartsWith("_") || (wholeAssemblies != null && wholeAssemblies.Contains(assembly)))
+                    continue;
+
+                string path = Path.Combine(packageRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(path))
+                    indexFiles[relativePath] = IndexWriter.Merge(File.ReadAllText(path), indexFiles[relativePath]);
+            }
+        }
+
+        /***************************************************/
+
         [Description("Warns about every assembly folder of the package that this full run did not generate (for example because its build failed), or deletes it with " +
-            "--clean-missing-assemblies. Run calls it after the classes are written; the warning is a new kind for the baseline, so the weekly run fails loudly.")]
+            "--clean-missing-assemblies, with its type index module. Run calls it after the classes are written; the warning is a new kind for the baseline, so the weekly run fails loudly.")]
         private static void HandleMissingAssemblyFolders(GenerationOptions options, GenerationResult result, Reporter reporter)
         {
             foreach (string folder in OutputWriter.MissingAssemblyFolders(options.OutputFolder, result.Types, options.Repos))
@@ -189,6 +216,12 @@ namespace PythonSchemaGeneration
                 if (options.CleanMissingAssemblies)
                 {
                     Directory.Delete(Path.Combine(options.OutputFolder, folder), true);
+
+                    //The index module of the assembly goes with its folder
+                    string index = Path.Combine(options.OutputFolder, IndexWriter.Folder, folder + ".py");
+                    if (File.Exists(index))
+                        File.Delete(index);
+
                     reporter.Info($"Deleted the assembly folder {folder}, which this run did not generate");
                     result.FilesWritten++;
                 }

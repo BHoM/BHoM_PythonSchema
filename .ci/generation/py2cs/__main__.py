@@ -1,4 +1,4 @@
-"""Command line: python -m py2cs check | manifest | diff | align | repos | plan | pr | close | verify | drafts | resolve | notes | alpha-version"""
+"""Command line: python -m py2cs check | manifest | diff | align | repos | plan | pr | close | verify | drafts | resolve | notes | alpha-version | assembly-labels | migrate-layout"""
 
 from __future__ import annotations
 
@@ -13,9 +13,12 @@ from pathlib import Path
 from py2cs.alpha import alpha_version, read_bhom_version, stamp_version_file
 from py2cs.align import AlignError, align, changed_types, generate
 from py2cs.check import check_package
-from py2cs.ci import affected_repos, load_allowed, make_client, manual_repos, skip_failing_modules, verify_package
+from py2cs.ci import affected_repos, linked_pr_skip, load_allowed, make_client, manual_repos, skip_failing_modules, verify_package
 from py2cs.csharp import emit_new
 from py2cs.diff import diff_manifests
+from py2cs.labels import create_label, existing_labels, index_assemblies, label_assembly, missing_labels, parse_labels
+from py2cs.layout import layout_of
+from py2cs.migrate import MigrationError, migrate_layout
 from py2cs.model import dump_manifest
 from py2cs.notes import render_notes
 from py2cs.patch import FilePatch, PatchResult, run_patcher
@@ -37,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("check", help="read a bhom_schema folder strictly and list every problem; drafts nothing")
     p.add_argument("--root", required=True, type=Path)
     p.add_argument("--base-root", type=Path, help="the folder before the change; new classes and fields are then checked for descriptions")
+    p.add_argument("--labels", default="", help="the labels of the Python pull request, comma-separated; assembly:<Assembly> places classes in a new namespace")
+    p.add_argument("--allowed-repos", type=Path, help="text file with the repositories C# pull requests may be raised in; the assembly label must name one of theirs")
 
     p = sub.add_parser("manifest", help="read a bhom_schema folder into a manifest file")
     p.add_argument("--root", required=True, type=Path)
@@ -61,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--head-root", required=True, type=Path)
     p.add_argument("--allowed-repos", type=Path, help="text file with the repositories C# pull requests may be raised in")
     p.add_argument("--converted-repos", type=Path, help="text file with the converted repositories; a class of one not in --allowed-repos is left out with a note")
+    p.add_argument("--labels", default="", help="the labels of the Python pull request, comma-separated: layout-migration means no repository, and "
+                   "assembly:<Assembly> places classes in a new namespace")
 
     p = sub.add_parser("plan", help="draft the C# files for a diff; never writes into the C# checkouts")
     p.add_argument("--base-root", required=True, type=Path)
@@ -72,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--allowed-repos", type=Path, help="text file with the repositories C# pull requests may be raised in; others are errors")
     p.add_argument("--converted-repos", type=Path, help="text file with the converted repositories; a class of one not in --allowed-repos is left out with a note")
     p.add_argument("--only-repo", help="plan only the classes of this repository (the linked-PR job has one checkout per repository)")
+    p.add_argument("--labels", default="", help="the labels of the Python pull request, comma-separated; assembly:<Assembly> places classes in a new namespace")
     p.add_argument("--out", required=True, type=Path)
 
     p = sub.add_parser("pr", help="push a plan to the C# repository and open or update the draft pull request")
@@ -117,6 +125,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tags", nargs="*", default=[], help="the release tags that exist, for example v10.0.0")
     p.add_argument("--stamp", action="store_true", help="also write the version into the package's _version.py")
 
+    p = sub.add_parser("assembly-labels", help="list the assembly:<Assembly> labels the repository lacks, one per assembly of the type index, or create them")
+    p.add_argument("--root", required=True, type=Path)
+    p.add_argument("--existing", type=Path, help="the JSON of `gh label list --json name`; read with gh when left out")
+    p.add_argument("--create", action="store_true", help="create the missing labels with gh (a maintainer, with a token that may write labels)")
+
+    p = sub.add_parser("migrate-layout", help="move a bhom_schema folder in today's layout to the namespace layout (BH/oM/...), with the type index, in place")
+    p.add_argument("root", type=Path, help="the bhom_schema folder, or the folder that holds it")
+
     args = parser.parse_args(argv)
     try:
         return run(args)
@@ -131,12 +147,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 def run(args: argparse.Namespace) -> int:
-    """Dispatcher of the commands: runs the command named in the arguments (check, manifest, diff, align, repos, plan, pr, close, verify, drafts or resolve), prints its result and returns the exit code.
+    """Dispatcher of the commands: runs the command named in the arguments (check, manifest, diff, align, repos, plan, pr, close, verify, drafts, resolve, assembly-labels or migrate-layout), prints its result and returns the exit code.
 
     Each branch wires the py2cs modules together for one workflow step; unknown commands return 2.
     """
     if args.command == "check":
-        result = check_package(args.root, args.base_root)
+        allowed = load_allowed(args.allowed_repos) if args.allowed_repos else None
+        result = check_package(args.root, args.base_root, label_assembly(parse_labels(args.labels)), allowed)
         for error in result.errors:
             print(f"error: {error}")
         for warning in result.warnings:
@@ -161,8 +178,38 @@ def run(args: argparse.Namespace) -> int:
         print(f"release notes for {len(diff.changes)} changed types")
         return 0
 
+    if args.command == "assembly-labels":
+        assemblies = index_assemblies(args.root)
+        if not assemblies:
+            print("the package has no type index yet, so there are no assembly labels to make")
+            return 0
+
+        missing = missing_labels(assemblies, existing_labels(args.existing))
+        for label in missing:
+            if args.create:
+                create_label(label)
+                print(f"created: {label}")
+            else:
+                print(f"missing: {label}")
+
+        print(f"{len(assemblies)} assemblies, {len(missing)} labels {'created' if args.create else 'missing'}")
+        return 0
+
+    if args.command == "migrate-layout":
+        try:
+            migration = migrate_layout(args.root)
+        except MigrationError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+
+        for path in migration.left:
+            print(f"left: {path} is not a generated file, so it stays where it is")
+
+        print(f"moved {len(migration.moved)} classes to the namespace layout and wrote {len(migration.index_files)} type index files")
+        return 1 if migration.left else 0
+
     if args.command == "alpha-version":
-        version_file = args.package / "_version.py"
+        version_file = layout_of(args.package).package / "_version.py"
         version = alpha_version(read_bhom_version(version_file), args.tags)
         if args.stamp:
             stamp_version_file(version_file, version)
@@ -193,7 +240,7 @@ def run(args: argparse.Namespace) -> int:
         return 0 if result.ok else 1
 
     if args.command == "plan":
-        base, head = read_package(args.base_root), read_package(args.head_root)
+        base, head = read_package(args.base_root), read_package(args.head_root, default_assembly=label_assembly(parse_labels(args.labels)))
         diff = diff_manifests(base, head)
         listing = load_listing(args.listing) if args.listing else load_allowed(args.allowed_repos) if args.allowed_repos else None
 
@@ -243,7 +290,15 @@ def run(args: argparse.Namespace) -> int:
         listing = load_allowed(args.allowed_repos) if args.allowed_repos else None
         manual = manual_repos(load_allowed(args.converted_repos), listing) if args.converted_repos else frozenset[str]()
         notes: list[str] = []
-        repos, problems = affected_repos(read_package(args.base_root), read_package(args.head_root), listing, manual, notes)
+        labels = parse_labels(args.labels)
+        base, head = read_package(args.base_root), read_package(args.head_root, default_assembly=label_assembly(labels))
+        skip = linked_pr_skip(base, head, labels)
+        if skip is not None:
+            print(f"note: {skip}", file=sys.stderr)
+            print(json.dumps([]))
+            return 0
+
+        repos, problems = affected_repos(base, head, listing, manual, notes)
         for note in notes:
             print(f"note: {note}", file=sys.stderr)
         for problem in problems:

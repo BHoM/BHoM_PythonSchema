@@ -12,9 +12,12 @@ name: C# PR
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    # labeled and unlabeled: adding assembly:<Assembly> or layout-migration plans again without a new commit
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
     paths:
       - 'src/bhom_schema/**'
+      # The classes in the namespace layout (BH/oM/...); the type index is under src/bhom_schema
+      - 'src/BH/**'
   workflow_dispatch:
     inputs:
       pr_number:
@@ -91,12 +94,13 @@ jobs:
           PYTHONPATH: head/.ci/generation
           PY2CS_PATCHER: head/.ci/generation/PythonSchemaGeneration.Patcher/bin/Release/net8.0/PythonSchemaGeneration.Patcher.dll
           REPOS: ${{ steps.ctx.outputs.repos }}
+          LABELS: ${{ steps.ctx.outputs.labels }}
         run: |
           for repo in $(echo "$REPOS" | jq -r '.[]'); do
             python -m py2cs plan \
               --base-root base/src/bhom_schema --head-root head/src/bhom_schema \
               --clones-parent csharp --allowed-repos base/Linked-PR-repositories.txt --converted-repos base/Converted-repositories.txt \
-              --only-repo "$repo" \
+              --only-repo "$repo" --labels "$LABELS" \
               --python-pr "${{ github.repository }}#${{ steps.ctx.outputs.number }}" \
               --out "plan/${repo#*/}"
           done

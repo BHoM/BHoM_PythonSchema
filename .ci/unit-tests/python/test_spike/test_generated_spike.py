@@ -8,7 +8,8 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from support import module_names, run_pyright
+from py2cs.model import load_manifest
+from support import OUTPUT, index_problems, module_names, run_pyright, type_info_problems
 
 
 def cls(path: str) -> Any:
@@ -136,3 +137,21 @@ def test_comparison_config_holds_object_collections_as_lists():
     assert config.PropertyNumericTolerances == []
     config.PropertyNumericTolerances.append(NamedNumericTolerance())
     assert len(config.PropertyNumericTolerances) == 1
+
+
+def test_type_info_agrees_with_the_csharp_manifest(spike_package):
+    """Checks every generated class against the manifest the generator wrote from C# reflection: C# name, namespace, assembly, repository, kind and the C# type of every field.
+
+    The type index will replace the markers these facts come from today, so this is what it must keep giving.
+    """
+    problems = type_info_problems(spike_package, load_manifest(OUTPUT / "spike" / "manifest.json"))
+    assert not problems, "\n".join(problems[:30])
+
+
+def test_the_type_index_agrees_with_the_markers(spike_package):
+    """Checks that the type index the generator wrote says what the `__bhom__` and `ClrType` markers say, for every class and field, and names no other class.
+
+    The index replaces the markers, so until they are gone the two must agree.
+    """
+    problems = index_problems(spike_package)
+    assert not problems, "\n".join(problems[:30])
