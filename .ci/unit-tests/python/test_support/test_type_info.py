@@ -20,7 +20,7 @@ from bhom_schema._support import BHoMEnum, ClrType, Polymorphic, SchemaModel
 from bhom_schema._support.clr_types import clr_elements, fits, integer_range, split_generic
 from bhom_schema._support.type_info import Index, clr_name, default_clr, field_markers, integer_check, kind_of, type_info
 from py2cs.reader import read_package
-from support import REPO, type_info_problems
+from support import REPO, index_problems, type_info_problems
 
 class IShape:
     """A stand-in interface with a marker."""
@@ -43,6 +43,11 @@ class Counter(SchemaModel):
     Named: dict[str, int] = {}
     Side: Hand = Hand.Left
     Flag: bool = False
+
+class Tally(Counter):
+    """A stand-in subclass that declares one more field and inherits the others."""
+    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Test.Tally", "assembly": "Test_oM", "kind": "class"}
+    Extra: int = 0
 
 @pytest.fixture
 def fresh_caches() -> Iterator[None]:
@@ -105,6 +110,16 @@ def test_the_index_wins_over_the_marker(monkeypatch: pytest.MonkeyPatch, fresh_c
     assert info.field_type("Count") == "long"
     assert ClrType("long") in field_markers(Counter, "Count")
     assert Counter(Count=2 ** 40).Count == 2 ** 40
+
+def test_an_inherited_field_takes_its_type_from_the_class_that_declares_it(monkeypatch: pytest.MonkeyPatch, fresh_caches: None):
+    """Checks that the index records a field once, on the class that declares it, and that a subclass finds it there."""
+    found = Index()
+    found.add("Test_oM", types.SimpleNamespace(TYPES={"BH.oM.Test.Counter": ("class", ()), "BH.oM.Test.Tally": ("class", ())},
+                                               DETAILS={"BH.oM.Test.Counter": {"fields": {"Count": "long"}}}))
+    monkeypatch.setattr(type_info_module, "index", lambda: found)
+    assert type_info(Tally).field_type("Count") == "long"
+    assert type_info(Tally).field_type("Extra") == "int"
+    assert ClrType("long") in field_markers(Tally, "Count")
 
 def test_a_csharp_name_finds_its_class_through_the_registries(monkeypatch: pytest.MonkeyPatch, fresh_caches: None):
     """Checks `type_info` given a C# name: the class comes from the registries; a name no class has raises KeyError."""
@@ -226,6 +241,18 @@ def test_every_committed_class_agrees_with_what_py2cs_reads():
     manifest = read_package(package)
     assert len(manifest) > 1000
     problems = type_info_problems(package, manifest)
+    assert not problems, "\n".join(problems[:30])
+
+def test_the_committed_type_index_agrees_with_the_markers():
+    """Checks that the type index in `src`, written by the weekly generation, says what the markers of the committed classes say, for every class and field.
+
+    Skipped until the generation has written `src/bhom_schema/_index`; from then on, a class whose marker and index disagree fails here.
+    """
+    package = REPO / "src" / "bhom_schema"
+    if not (package / "_index").is_dir():
+        pytest.skip("the weekly generation has not written src/bhom_schema/_index yet")
+
+    problems = index_problems(package)
     assert not problems, "\n".join(problems[:30])
 
 def test_a_model_is_still_a_pydantic_model():

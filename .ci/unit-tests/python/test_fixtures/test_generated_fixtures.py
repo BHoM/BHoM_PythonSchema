@@ -12,7 +12,7 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from py2cs.model import load_manifest
-from support import OUTPUT, module_names, run_pyright, type_info_problems
+from support import OUTPUT, index_problems, module_names, run_pyright, type_info_problems
 
 
 def load(module: str) -> Any:
@@ -354,4 +354,13 @@ def test_type_info_agrees_with_the_csharp_manifest(fixtures_package):
     The type index will replace the markers these facts come from today, so this is what it must keep giving.
     """
     problems = type_info_problems(fixtures_package, load_manifest(OUTPUT / "fixtures" / "manifest.json"))
+    assert not problems, "\n".join(problems[:30])
+
+
+def test_the_type_index_agrees_with_the_markers(fixtures_package):
+    """Checks that the type index the generator wrote says what the `__bhom__` and `ClrType` markers say, for every class and field, and names no other class.
+
+    The index replaces the markers, so until they are gone the two must agree.
+    """
+    problems = index_problems(fixtures_package)
     assert not problems, "\n".join(problems[:30])
