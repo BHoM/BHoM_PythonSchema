@@ -17,7 +17,7 @@ from pydantic import BaseModel, ValidationError
 
 import bhom_schema._support.type_info as type_info_module
 from bhom_schema._support import BHoMEnum, ClrType, Polymorphic, SchemaModel
-from bhom_schema._support.clr_types import clr_elements, fits, integer_range, split_generic
+from bhom_schema._support.clr_types import best_match, clr_elements, fits, integer_range, split_generic
 from bhom_schema._support.type_info import Index, clr_name, default_clr, field_markers, integer_check, kind_of, type_info
 from py2cs.reader import read_package
 from support import REPO, index_problems, type_info_problems
@@ -163,13 +163,20 @@ def test_split_generic_reads_nested_arguments_and_arrays():
     """Checks that type arguments are split at the top level only, and that an array is a `[]` of its element."""
     assert split_generic("System.Collections.Generic.Dictionary<string, System.Tuple<int, double>>") == ("System.Collections.Generic.Dictionary", ["string", "System.Tuple<int, double>"])
     assert split_generic("double[,]") == ("[]", ["double[]"])
+    assert split_generic("System.Collections.Generic.Dictionary<string, double[,]>") == ("System.Collections.Generic.Dictionary", ["string", "double[,]"])
     assert split_generic("BH.oM.Geometry.Point") == ("BH.oM.Geometry.Point", [])
 
 @pytest.mark.parametrize(("default", "existing", "expected"), [
     ("System.Collections.Generic.List<int>", "System.Collections.Generic.IReadOnlyList<long>", True),
     ("System.Collections.Generic.List<int>", "long[]", True),
     ("System.Collections.Generic.List<System.Collections.Generic.List<double>>", "double[,]", True),
-    ("System.Collections.Generic.List<int>", "System.Collections.Generic.HashSet<int>", False),
+    ("System.Collections.Generic.List<BH.oM.Geometry.Point>", "System.Collections.Generic.HashSet<BH.oM.Geometry.Point>", True),
+    ("System.Collections.Generic.HashSet<int>", "System.Collections.Generic.List<int>", False),
+    ("System.Collections.Generic.List<BH.oM.Base.IFragment>", "BH.oM.Base.FragmentSet", True),
+    ("System.Collections.Generic.Dictionary<string, int>", "System.Collections.Generic.List<int>", False),
+    ("System.Collections.Generic.Dictionary<BH.oM.Test.Hand, System.Collections.Generic.List<System.Collections.Generic.List<double>>>",
+     "System.Collections.Generic.Dictionary<BH.oM.Test.Hand, double[,]>", True),
+    ("string", "char?", True),
     ("System.Collections.Generic.List<double>", "System.Collections.Generic.List<string>", False),
     ("System.Collections.Generic.Dictionary<string, double>", "System.Collections.ObjectModel.ReadOnlyDictionary<string, float>", True),
     ("System.Collections.Generic.List<System.Tuple<BH.oM.Test.Hand, double>>", "System.Collections.Generic.Dictionary<BH.oM.Test.Hand, double>", True),
@@ -182,6 +189,25 @@ def test_split_generic_reads_nested_arguments_and_arrays():
 def test_which_existing_csharp_types_a_python_type_still_fits(default: str, existing: str, expected: bool):
     """Checks the best-match table: an existing C# type is kept when the Python type it came from could still stand for it."""
     assert fits(default, existing) is expected
+
+@pytest.mark.parametrize(("default", "existing", "expected"), [
+    ("int", None, "int"),
+    ("System.Collections.Generic.List<int>", "System.Collections.Generic.IReadOnlyList<long>", "System.Collections.Generic.IReadOnlyList<long>"),
+    ("System.Collections.Generic.List<double>", "System.Collections.Generic.IReadOnlyList<int>", "System.Collections.Generic.IReadOnlyList<double>"),
+    ("System.Collections.Generic.HashSet<int>", "System.Collections.Generic.IReadOnlyList<int>", "System.Collections.Generic.HashSet<int>"),
+    ("int?", "long", "long?"), ("int", "long?", "long"), ("double", "long", "double"), ("string", "long", "string"),
+    ("System.Collections.Generic.List<string>", "long[]", "string[]"),
+    ("System.Collections.Generic.List<System.Collections.Generic.List<int>>", "double[,]", "int[,]"),
+    ("System.Collections.Generic.Dictionary<string, double>", "System.Collections.ObjectModel.ReadOnlyDictionary<string, long>",
+     "System.Collections.ObjectModel.ReadOnlyDictionary<string, double>"),
+    ("System.Collections.Generic.List<System.Tuple<BH.oM.Test.Hand, double>>", "System.Collections.Generic.Dictionary<BH.oM.Test.Hand, int>",
+     "System.Collections.Generic.Dictionary<BH.oM.Test.Hand, double>"),
+    ("BH.oM.Geometry.Point", "BH.oM.Geometry.Vector", "BH.oM.Geometry.Point"),
+])
+def test_the_csharp_type_of_a_field_is_the_best_match(default: str, existing: str | None, expected: str):
+    """Checks that a recorded C# type stays while it fits, a collection keeps its kind and an integer its size when what they hold changes, and anything
+    else takes the default of the Python type."""
+    assert best_match(default, existing) == expected
 
 def test_integer_ranges_by_keyword_and_system_name():
     """Checks the ranges of the C# integer types, by keyword, System name and nullable, and that other types have none."""

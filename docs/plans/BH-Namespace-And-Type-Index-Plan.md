@@ -436,6 +436,11 @@ Each of these merges on its own. None of them changes the generated tree, so the
    - The reader detects the layout of a root: `src/BH` with the index, or `src/bhom_schema/<Assembly>_oM` with markers. Both give the same manifest, keyed by C# name.
    - Add the best-match rules.
    - Add `py2cs migrate-layout <root>`: a deterministic conversion of an old-layout tree to the new one (move files, rewrite imports, drop markers and `ClrType`). It is used to check the switch, and by anyone who has to rebase an open Python PR across it.
+   - Done this way:
+     - The best-match table lives in `bhom_schema/_support/clr_types.py`, which now uses only the standard library. `py2cs` loads that file by its path, because the linked-PR workflow runs it on a bare Python. The table follows the generator's `TypeMapper`, so a Python list also stands for a set of unhashable items and for `FragmentSet`. The same matching applies to a `ClrType` marker in today's layout.
+     - The reader takes either `src`, `src/bhom_schema` or `src/BH`. A `BH` folder next to `bhom_schema` means the namespace layout, so the workflows can keep passing `src/bhom_schema`. `read_package` takes the assembly from the PR label as `default_assembly`; Phase 0.6 passes it in.
+     - `migrate-layout` writes the type index from the markers, in the same text as the generator. A marker's `notes` also become comments above the class. The blank line after the marker goes with it, and an interface left with no body gets `pass`.
+     - Checked on the fixture, spike and committed packages: each migrated tree reads back as the same manifest, imports, and passes pyright in strict mode. Its index is byte for byte the one the generator writes.
 4. Workflows: give every command a package root that can be either layout. Add `src/BH/**` and `src/bhom_schema/_index/**` to the path filters. They match nothing yet, so this is harmless.
 5. A guard in `linked-csharp-pr.yml`: when the C#-name manifests of base and head are equal, raise nothing. Also skip the run when the PR has the label `layout-migration`. Both are tested with `MockGitHub` in `py2cs`.
 6. The `assembly:<Assembly>` label:

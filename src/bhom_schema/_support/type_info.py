@@ -13,13 +13,17 @@ import types
 import typing
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from decimal import Decimal
 from enum import Enum
 from functools import cache
 from pathlib import Path
 from typing import Annotated, Any, TypeAliasType, TypeVar, cast
+from uuid import UUID
 
 from pydantic import BaseModel
 
+from bhom_schema._support.color import Color
 from bhom_schema._support.clr_types import DEFAULT_CLR, DELEGATE, DICT, INTEGER_RANGES, LIST, OBJECT, SET, TUPLE, VALUE_TYPES, integer_range, split_generic
 from bhom_schema._support.markers import ClrType
 
@@ -29,6 +33,8 @@ NAMESPACE_ROOT = "BH."
 # The keys of a `__bhom__` marker that TypeInfo has a field for; every other key is a detail
 MARKER_FIELDS = frozenset({"clr_name", "assembly", "namespace", "repo", "kind"})
 CALLABLE: Any = collections.abc.Callable
+# The Python types that stand for a C# type of their own, named in DEFAULT_CLR
+PYTHON_TYPES: frozenset[Any] = frozenset({str, bool, int, float, Decimal, datetime, timedelta, UUID, Color})
 
 @dataclass(frozen=True)
 class Index:
@@ -328,8 +334,9 @@ def convert(annotation: Any) -> tuple[str, bool]:
     if not isinstance(annotation, type):
         raise ValueError(f"{annotation} has no C# type")
 
-    if annotation in DEFAULT_CLR:
-        return DEFAULT_CLR[annotation], annotation in VALUE_TYPES
+    if annotation in PYTHON_TYPES:
+        name = annotation.__name__
+        return DEFAULT_CLR[name], name in VALUE_TYPES
 
     generic = getattr(annotation, "__pydantic_generic_metadata__", None)
     if generic and generic["origin"]:

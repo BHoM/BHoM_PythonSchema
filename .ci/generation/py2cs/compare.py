@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import ast
 import inspect
-import re
 
 from py2cs.model import Manifest, PropertyInfo, TypeInfo
+from py2cs.shared import clr_types
 
 
 def clean(text: str | None) -> str | None:
@@ -20,15 +20,9 @@ def clean(text: str | None) -> str | None:
 def same_collections(text: str) -> str:
     """Rewrites collection types in a base-type string (IList, ReadOnlyDictionary, ISet and so on) to the default List, Dictionary or HashSet.
 
-    Bases carry no ClrType marker, so `compare_types` needs this to compare C# bases with the Python read back.
+    Bases carry no ClrType marker, so `compare_types` needs this to compare C# bases with the Python read back. The families are those of the runtime's tables.
     """
-    text = re.sub(r"System\.Collections\.(Generic|ObjectModel)\.(I?ReadOnly|I|Sorted)?(Dictionary|SortedList)<", "System.Collections.Generic.Dictionary<", text)
-    text = re.sub(r"System\.Collections\.(Generic|ObjectModel)\.(I?ReadOnly|I|Sorted)?(HashSet|Set)<", "System.Collections.Generic.HashSet<", text)
-    return re.sub(
-        r"System\.Collections\.(Generic|ObjectModel)\.(IList|ICollection|IEnumerable|IReadOnlyList|IReadOnlyCollection|ReadOnlyCollection|ObservableCollection|Collection|Queue|Stack|LinkedList)<",
-        "System.Collections.Generic.List<",
-        text,
-    )
+    return clr_types.same_collections(text)
 
 
 def normalise_default(text: str | None) -> str | None:

@@ -1,4 +1,4 @@
-"""Command line: python -m py2cs check | manifest | diff | align | repos | plan | pr | close | verify | drafts | resolve | notes | alpha-version"""
+"""Command line: python -m py2cs check | manifest | diff | align | repos | plan | pr | close | verify | drafts | resolve | notes | alpha-version | migrate-layout"""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from py2cs.check import check_package
 from py2cs.ci import affected_repos, load_allowed, make_client, manual_repos, skip_failing_modules, verify_package
 from py2cs.csharp import emit_new
 from py2cs.diff import diff_manifests
+from py2cs.migrate import MigrationError, migrate_layout
 from py2cs.model import dump_manifest
 from py2cs.notes import render_notes
 from py2cs.patch import FilePatch, PatchResult, run_patcher
@@ -117,6 +118,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tags", nargs="*", default=[], help="the release tags that exist, for example v10.0.0")
     p.add_argument("--stamp", action="store_true", help="also write the version into the package's _version.py")
 
+    p = sub.add_parser("migrate-layout", help="move a bhom_schema folder in today's layout to the namespace layout (BH/oM/...), with the type index, in place")
+    p.add_argument("root", type=Path, help="the bhom_schema folder, or the folder that holds it")
+
     args = parser.parse_args(argv)
     try:
         return run(args)
@@ -131,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 def run(args: argparse.Namespace) -> int:
-    """Dispatcher of the commands: runs the command named in the arguments (check, manifest, diff, align, repos, plan, pr, close, verify, drafts or resolve), prints its result and returns the exit code.
+    """Dispatcher of the commands: runs the command named in the arguments (check, manifest, diff, align, repos, plan, pr, close, verify, drafts, resolve or migrate-layout), prints its result and returns the exit code.
 
     Each branch wires the py2cs modules together for one workflow step; unknown commands return 2.
     """
@@ -160,6 +164,19 @@ def run(args: argparse.Namespace) -> int:
         args.out.write_text(render_notes(diff, args.version, args.previous), encoding="utf-8")
         print(f"release notes for {len(diff.changes)} changed types")
         return 0
+
+    if args.command == "migrate-layout":
+        try:
+            migration = migrate_layout(args.root)
+        except MigrationError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+
+        for path in migration.left:
+            print(f"left: {path} is not a generated file, so it stays where it is")
+
+        print(f"moved {len(migration.moved)} classes to the namespace layout and wrote {len(migration.index_files)} type index files")
+        return 1 if migration.left else 0
 
     if args.command == "alpha-version":
         version_file = args.package / "_version.py"
