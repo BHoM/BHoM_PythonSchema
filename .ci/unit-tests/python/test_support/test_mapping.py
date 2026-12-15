@@ -361,7 +361,7 @@ def test_the_nearest_mapping_wins(tmp_path: Path):
     assert find_mapping(TABLE, nested / "deep") == (nested / "bhom-mappings" / f"{TABLE}.yml").resolve()
 
 def test_the_current_folder_is_where_a_notebook_starts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Checks that find_mapping and load_mapping start from the current folder, which is a notebook's own folder on Databricks, when no start is given.
+    """Checks that find_mapping and load_mapping start from the current folder, which is a notebook's own folder, when no start is given.
 
     Protects the call an engineer writes in a notebook: load_mapping("catalog.schema.table").
     """

@@ -173,7 +173,7 @@ Expected results to record: the version installed, a screenshot of the red under
 If the underline does not appear, check in this order: the interpreter is the `.venv` one (step 4); the package is installed in that venv (`pip show bhom-schema`); Pylance is enabled (the status bar shows *Pylance*, not *Jedi*); and the file is saved.
 The package currently has no `py.typed` marker. Pylance still reads the types from the installed source, so the check works, but adding `py.typed` (and listing it under `package-data` in `pyproject.toml`) would declare the package as typed for every tool. That is a small change to add to the release workflow's checks.
 
-## Trying the package in a Databricks notebook
+## Trying the package in a Spark notebook
 
 Same example as in VS Code (`LineLike`, its `bool` property `Infinite`), then tables made from the classes with the helpers of `bhom_schema.tables` (see [Table-Helpers-Plan.md](Table-Helpers-Plan.md)) and read back into objects. Decided: the team's tables follow the BHoM field names, so a column is a property of the class and a row validates straight into an object. You decide which tables exist and how they link; the helpers do the mechanical work for one class at a time.
 
@@ -181,7 +181,7 @@ The helpers are in the package from the first alpha built after they were merged
 
 ### Notebook steps
 
-1. **Compute.** Attach the notebook to compute with Python 3.12 or later (the package needs it): Databricks Runtime 16.0 or later, or serverless with an environment version that has 3.12. Check in a cell: `import sys; print(sys.version)`. The compute needs outbound access to test.pypi.org and pypi.org. If it has none, put the wheel in a Unity Catalog volume and install it with `%pip install /Volumes/<catalog>/<schema>/<volume>/bhom_schema-<version>-py3-none-any.whl` (the wheel is the artifact of an alpha run, or the file on a GitHub Release for a beta).
+1. **Compute.** Attach the notebook to compute with Python 3.12 or later (the package needs it): a Spark runtime that has it, or serverless with an environment version that has 3.12. Check in a cell: `import sys; print(sys.version)`. The compute needs outbound access to test.pypi.org and pypi.org. If it has none, put the wheel in a Unity Catalog volume and install it with `%pip install /Volumes/<catalog>/<schema>/<volume>/bhom_schema-<version>-py3-none-any.whl` (the wheel is the artifact of an alpha run, or the file on a GitHub Release for a beta).
 2. **Cell 1, install** (a `%pip` cell must be on its own):
 
    ```
@@ -216,7 +216,7 @@ The helpers are in the package from the first alpha built after they were merged
    print(line.Infinite)
    ```
 
-   Expected: the cell fails with `ValidationError: 1 validation error for LineLike`, `Infinite`, *Input should be a valid boolean, unable to interpret input*. That error is the pass criterion in a notebook. The red underline of VS Code is not promised here: the notebook editor does not run Pylance. To see the underline against Databricks, use the same `.venv` project as in VS Code, or the Databricks extension for VS Code with Databricks Connect.
+   Expected: the cell fails with `ValidationError: 1 validation error for LineLike`, `Infinite`, *Input should be a valid boolean, unable to interpret input*. That error is the pass criterion in a notebook. The red underline of VS Code is not promised here: the notebook editor does not run Pylance. To see the underline against your workspace, use the same `.venv` project as in VS Code, or your platform's VS Code extension with its remote Spark connection.
    Then change `"banana"` to `True` and run again: it prints `True`.
 4. **Cell 4, which fields need a decision.** A field with a primitive type (`bool`, `int`, `float`, `str`, dates, enums, lists and dicts of those) gets a column by itself. Any other field is never mapped silently:
 
@@ -365,7 +365,7 @@ The helpers are in the package from the first alpha built after they were merged
 
 Expected results to record: the Python version, the installed package version (`%pip show bhom-schema`), the `ValidationError` text from step 3, the output of step 4, the printed `CREATE TABLE` statements, the row counts after step 7 (`20 10`) and after step 8, the output of steps 9 and 10, and the output of step 11.
 
-Not yet tested in a workspace: the Spark steps (5 to 11) have not been run on Databricks. The helpers are tested in plain Python against a stand-in `SparkSession` that keeps tables in memory (the SQL text, the rows, the DDL schema, the writes, the reads and the round trip of `LineLike` through both layouts). What that cannot show is whether Databricks accepts the statements and the `createDataFrame` rows, and whether the informational constraints of step 6 are accepted; this notebook is that check.
+Not yet tested in a workspace: the Spark steps (5 to 11) have not been run in a Spark workspace. The helpers are tested in plain Python against a stand-in `SparkSession` that keeps tables in memory (the SQL text, the rows, the DDL schema, the writes, the reads and the round trip of `LineLike` through both layouts). What that cannot show is whether Spark accepts the statements and the `createDataFrame` rows, and whether the informational constraints of step 6 are accepted; this notebook is that check.
 
 ### What the helpers do not cover
 

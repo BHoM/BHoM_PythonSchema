@@ -1,4 +1,4 @@
-"""The Genie Code package of the repository (databricks/genie-code): publishing the skill and the instructions into a workspace, and the text of the skill against the code it describes.
+"""The Genie Code package of the repository (.ci/databricks/genie-code): publishing the skill and the instructions into a workspace, and the text of the skill against the code it describes.
 
 Publishing runs against a temporary folder that stands in for the workspace. The text tests keep the skill from drifting: the tools it names must exist, the example mapping in its format reference must load, and
 the units and keys it lists must be the ones the code knows.
@@ -20,11 +20,11 @@ from bhom_schema.mapping import units as unit_table
 from bhom_schema.mapping.model import COLUMN_KEYS, ENTITY_KEYS, TOP_KEYS
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / "databricks" / "genie-code"
+SOURCE = ROOT / ".ci" / "databricks" / "genie-code"
 SKILL = SOURCE / "skills" / "bhom-mapping"
 
 def load_publisher() -> Any:
-    """Imports publish.py, a Databricks notebook in source form, as a module: its code runs only when it is the main notebook, so importing defines the functions and nothing else."""
+    """Imports publish.py, a notebook in source form, as a module: its code runs only when it is the main notebook, so importing defines the functions and nothing else."""
     spec = importlib.util.spec_from_file_location("genie_publish", SOURCE / "publish.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -151,8 +151,8 @@ def test_a_damaged_marker_or_a_file_that_is_too_long_stops_before_anything_is_wr
 
     assert not (workspace / ".assistant").exists() and file.read_text(encoding="utf-8") == "x" * 20000
 
-def test_publish_py_is_a_databricks_notebook_that_only_runs_as_main():
-    """Checks that publish.py starts as a Databricks notebook source and has its widgets under the main guard, so importing it (as the tests do) runs nothing.
+def test_publish_py_is_a_notebook_source_that_only_runs_as_main():
+    """Checks that publish.py starts as a notebook source and has its widgets under the main guard, so importing it (as the tests do) runs nothing.
 
     Protects the notebook that an admin opens in the workspace.
     """

@@ -257,14 +257,14 @@ All three share the concurrency group `develop-publishing`: a run started while 
    list in the opening lines and the diagram), [User-Guide-2-Extending-The-Schema.md](../User-Guide-2-Extending-The-Schema.md) (users can now reuse
    e.g. `Geometry_oM.Point` instead of writing their own), and [Converting-All-oM-Classes.md](Converting-All-oM-Classes.md) (its remark that there is
    no repository filter is out of date since `--repos`).
-4. **Agent skills and notebooks** in `databricks/genie-code` and `.ci/unit-tests/notebooks`: add a pointer to the BHoM/BHoM classes where they
+4. **Agent skills and notebooks** in `.ci/databricks/genie-code` and `.ci/unit-tests/notebooks`: add a pointer to the BHoM/BHoM classes where they
    say only DataSchema classes exist, and republish the skills with `publish.py`.
 
 **Done:** items 1 and 2 ran against the rehearsal package (a `Bar` on two `Node`s, a `Line` and a `Panel` round-trip through JSON with
 `_t`, and the `Bar` JSON Schema builds; the 220 support, `mapping` and `tables` tests pass). Loading a JSON file written by C# is left to the
 alpha, since the pr-checks JSON tests already compare with BHoM_JSONSchema. `mapping` looks only at `bhom_schema.DataSchema_oM` by
 default, so its class names stay unambiguous. Item 3 is done. Item 4: the skill and the workspace instructions now mention the BHoM classes;
-republishing them to Databricks with `publish.py` is left to you, because it writes to the workspace.
+republishing them to the workspace with `publish.py` is left to you, because it writes to the workspace.
 
 ## 9. Phase 7: release
 

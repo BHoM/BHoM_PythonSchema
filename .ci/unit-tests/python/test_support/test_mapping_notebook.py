@@ -1,6 +1,6 @@
 """The demo notebook Bronze-To-BHoM-Demo.ipynb, run cell by cell against the stand-in SparkSession of mapping_fakes.
 
-The code cells are run as they are, except the `%pip` cell and the restart of Python. The stand-in understands only what the helpers send, so the real workspace check is running the notebook on Databricks.
+The code cells are run as they are, except the `%pip` cell and the restart of Python. The stand-in understands only what the helpers send, so the real workspace check is running the notebook in a real Spark workspace.
 """
 
 from __future__ import annotations
@@ -85,7 +85,7 @@ def test_the_notebook_runs_end_to_end(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "new columns the mapping does not know: levels_below_ground" in output
     assert f"{silver} is aligned: the mapping " in output
 
-    gold = {name: table for name, table in spark.tables.items() if name.startswith("student_area.vcl.")}
+    gold = {name: table for name, table in spark.tables.items() if name.startswith("student_area.vcl.") and name != silver}
     assert {name.rsplit(".", 1)[1]: len(table.rows) for name, table in gold.items()} == {"Building": 4, "Storey": 4, "Beam": 12}
     assert "kept these tables and the mapping file" in output and (tmp_path / "bhom-mappings" / f"{silver}.yml").is_file()
     assert len(namespace["shown"]) == 1

@@ -1,10 +1,10 @@
 # Table helpers: plan
 
-Helpers in the `bhom-schema` package that help a user turn **one schema class** into **one Databricks (Spark SQL / Delta) table**, and read its rows back as objects of that class.
+Helpers in the `bhom-schema` package that help a user turn **one schema class** into **one Spark SQL / Delta table**, and read its rows back as objects of that class.
 
 The user decides which tables exist and how they link. The helpers never walk a class hierarchy and never create tables on their own. They answer questions about one class ("what would its table look like?", "which of its fields need a table of their own?") and do the mechanical work for the table the user has chosen.
 
-This replaces the whole-hierarchy helper (`create_tables_sql(LineLike, PREFIX)` creating every held class) in the Databricks section of [Alpha-Releases-Plan.md](Alpha-Releases-Plan.md). That helper is a sketch to prove the idea, not the API.
+This replaces the whole-hierarchy helper (`create_tables_sql(LineLike, PREFIX)` creating every held class) in the Spark section of [Alpha-Releases-Plan.md](Alpha-Releases-Plan.md). That helper is a sketch to prove the idea, not the API.
 
 ## Principles
 
@@ -61,7 +61,7 @@ The mapping is a table in code (`COLUMN_TYPES`), so it is easy to review and to 
 | `str` | `string` | `STRING` | |
 | `Annotated[str, ClrType('char')]` | `char` | `STRING` | A comment on the column says it holds one character |
 | `Decimal` | `decimal` | `DECIMAL(38,10)` | C# `decimal` has 28 digits; Spark allows 38 in total. Override with `types={"Cost": "DECIMAL(18,2)"}` |
-| `datetime` | `DateTime` | `TIMESTAMP_NTZ` | BHoM DateTimes carry no time zone, so `to_row` raises for a time-zone-aware value. Needs Databricks Runtime 13.3 or later |
+| `datetime` | `DateTime` | `TIMESTAMP_NTZ` | BHoM DateTimes carry no time zone, so `to_row` raises for a time-zone-aware value. Needs Spark 3.4 or later |
 | `date` | `DateOnly` | `DATE` | |
 | `timedelta` | `TimeSpan` | `DOUBLE` | Seconds. Delta tables cannot hold interval columns. The column comment says "seconds" and `to_row` / `from_row` convert |
 | `UUID` | `Guid` | `STRING` | Lower-case with dashes, as `str(uuid)` writes it |
@@ -121,7 +121,7 @@ All live in one public module, `bhom_schema.tables`.
 | `create_table_sql(model, table, *, fields=None, key="_id", types=None, replace=False)` | `str` | One `CREATE TABLE IF NOT EXISTS table (...) USING DELTA`, with column comments, a table comment (the class summary) and `TBLPROPERTIES ('bhom.type' = 'BH.oM.FixtureAlpha.LineLike', 'bhom.schema_version' = '...')`. `replace=True` gives `CREATE OR REPLACE TABLE`. `types` overrides the column type of a field |
 | `add_columns_sql(check, table)` | `str` or `None` | Given the `TableCheck` of the table (see [Check an existing table](#check-an-existing-table-against-a-class)), the `ALTER TABLE ... ADD COLUMNS (...)` for its `missing` columns. For when a new alpha adds a property to a class. `None` when nothing is missing. Comparing a class with a table happens in one place, `check_table` |
 
-Primary keys, foreign keys and `CHECK` constraints have no helper. The user creates each table with `create_table_sql`, then adds the constraints with their own `ALTER TABLE ... ADD CONSTRAINT` in Databricks once the referenced tables exist (in Unity Catalog they are informational, so this is documented in the guide, with the `LineLike` / `PointLike` statements as the example). A helper can come later if the same statements keep being written.
+Primary keys, foreign keys and `CHECK` constraints have no helper. The user creates each table with `create_table_sql`, then adds the constraints with their own `ALTER TABLE ... ADD CONSTRAINT` in Spark once the referenced tables exist (in Unity Catalog they are informational, so this is documented in the guide, with the `LineLike` / `PointLike` statements as the example). A helper can come later if the same statements keep being written.
 
 ### Rows to objects and back
 
@@ -180,18 +180,18 @@ The package stays one wheel. `pydantic` is the only dependency of the core modul
 
 ## Build order
 
-Each step is mergeable alone, and the Databricks guide section is rewritten when step 4 lands.
+Each step is mergeable alone, and the notebook guide section is rewritten when step 4 lands.
 
 1. **Core mapping and inspection.** `column_type`, `custom_fields`, `describe`, `UnmappedType` with the readable error, the `Ref` / `Struct` / `Json` / `Skip` decisions, the `BASE_SKIPPED` constant, and the generator skip. Tests: one per row of the type mapping above, run against the real fixture classes (`Scalars` covers `datetime`, `UUID`, `Decimal`, `timedelta`, `char`; `Collections` covers lists, sets, dicts, tuples and a list of classes as `Struct`; `Beam` covers enums, `Quantity` and `ClrType('long')`; `LineLike` covers `Ref` and `Struct`), plus the refusal of a generic class (`Wrapper_1`) and of `Json()` on a `Callable`.
 2. **DDL and checks.** `create_table_sql`, `check_table`, `add_columns_sql`. Tests compare the SQL text for `LineLike` (once with `Ref`, once with `Struct`, both quoting `` `End` ``), `PointLike`, `Scalars`, `Beam` (the unit in the comment of `Span`), the `_bhomVersion` column, and the error text for an undecided field, including a nested one. `check_table` and `add_columns_sql` run on a fake `DESCRIBE` output.
 3. **Rows.** `to_row`, `from_row`, `rows_to_objects`, `ddl_schema`, `example_row`. The test that matters most is the round trip: for every fixture class, `from_row(to_row(obj))` equals `obj`, including `Json` and `Struct` fields and the `Ref` ids. Also a row with a NULL in a non-optional column reads as the default, `keyed=True` gives the generated keys, and `to_row` raises for an `int` outside 32 bits and for a time-zone-aware `datetime`.
-4. **Spark layer.** The Spark functions with a stub `spark` that records the SQL. The Databricks notebook in the guide is the only test that needs a real workspace, run by hand: create the tables, write 10 `LineLike` objects, read them back and compare, once with `Ref` and once with `Struct`. The guide also shows adding the primary and foreign keys by hand.
+4. **Spark layer.** The Spark functions with a stub `spark` that records the SQL. The notebook in the guide is the only test that needs a real workspace, run by hand: create the tables, write 10 `LineLike` objects, read them back and compare, once with `Ref` and once with `Struct`. The guide also shows adding the primary and foreign keys by hand.
 
 After every step: `python -m pytest`, `python -m pyright`, `python -m py2cs verify --package src/bhom_schema` (to prove the skip works and nothing in `tables` is taken for a schema class), and a build of the wheel, installed into a clean virtual environment where `from bhom_schema.tables import create_table_sql` works.
 
 ## Testing the helpers by hand
 
-The unit tests cover every helper, but only against a stand-in for Spark. This procedure checks them in a real Databricks notebook, one cell per block, in order. Steps 2 to 4 need no tables; steps 5 and 6 create and fill two real tables; steps 7 and 8 read them back; step 9 checks enum members. Anything other than the expected result is a bug to report, with the statement and the error text.
+The unit tests cover every helper, but only against a stand-in for Spark. This procedure checks them in a real Spark notebook, one cell per block, in order. Steps 2 to 4 need no tables; steps 5 and 6 create and fill two real tables; steps 7 and 8 read them back; step 9 checks enum members. Anything other than the expected result is a bug to report, with the statement and the error text.
 
 Every cell below assumes this first cell has run (change `student_area.vcl` to a catalog and schema you may write to):
 
@@ -385,13 +385,13 @@ Expect:
 
 ### Afterwards
 
-The Spark wrappers (`create_table`, `write_objects`, `read_rows`, `fetch_by_ids`, `read_objects`) and the `check_table` and `add_columns_sql` helpers are exercised by steps 5 to 11 of "Trying the package in a Databricks notebook" in [Alpha-Releases-Plan.md](Alpha-Releases-Plan.md). A step that fails in Spark but passed in the steps above means Databricks rejected the SQL or the rows, not the Python logic.
+The Spark wrappers (`create_table`, `write_objects`, `read_rows`, `fetch_by_ids`, `read_objects`) and the `check_table` and `add_columns_sql` helpers are exercised by steps 5 to 11 of "Trying the package in a Spark notebook" in [Alpha-Releases-Plan.md](Alpha-Releases-Plan.md). A step that fails in Spark but passed in the steps above means Spark rejected the SQL or the rows, not the Python logic.
 
 ## Not in scope
 
 - Creating all the tables of a class hierarchy at once. That is the decision the user keeps.
 - Renaming columns or mapping to a differently named existing table. Tables follow the BHoM field names.
-- Primary key, foreign key and `CHECK` statements, and the table for a one-to-many link. The user writes those in Databricks, or builds the link table from `create_table_sql` and the ids of the rows.
+- Primary key, foreign key and `CHECK` statements, and the table for a one-to-many link. The user writes those in Spark, or builds the link table from `create_table_sql` and the ids of the rows.
 - Merge, upsert and schema-evolution policies beyond `add_columns_sql`. The helpers produce the statement; the team decides when to run it.
 - Types in other warehouses (Postgres, Snowflake). The mapping table is the only thing that would change, so it stays a table in code.
 - `pyspark` as a package dependency.
@@ -402,7 +402,7 @@ The Spark wrappers (`create_table`, `write_objects`, `read_rows`, `fetch_by_ids`
 2. **`int` is `INT`**, the exact C# `int`; `long` is `BIGINT` through the `ClrType('long')` marker.
 3. **`Color` is custom**, so the user picks a decision for it.
 4. **`Fragments` and `CustomData`** of every `BHoMObject` are custom. The module ships a named constant, `BASE_SKIPPED = {"Fragments": Skip(), "CustomData": Skip()}`, that the user spreads into `fields=` (`fields={**BASE_SKIPPED, "Start": Ref(...)}`), so the choice stays visible in their code and is not made for them.
-5. **`TIMESTAMP_NTZ`** is fine: the guide already needs Databricks Runtime 16 or later for Python 3.12.
+5. **`TIMESTAMP_NTZ`** is fine: the guide already needs a runtime with Python 3.12 or later.
 6. **`_bhomVersion`** is a column of every table, named after the JSON alias as every other column follows the BHoM name.
 7. **Generic classes are refused.** A table cannot say which type argument its rows were written with.
 8. **NULL means the default**, so rows written before `add_columns_sql` still read.
