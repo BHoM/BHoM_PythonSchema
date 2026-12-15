@@ -38,7 +38,7 @@ merging* ticked. The real BHoM repositories already have this.)
 2. Run it again with `dry_run` unticked. The log must end with `No changes: the Python already matches the C#`. If it commits instead,
    that commit is the difference between the C# and what is in `develop`; look at it before going on, because every exercise below
    assumes the two are in step.
-3. Check that `develop` has `src/bhom_schema/FixtureAlpha_oM/Beam.py` and that CSharpSchema_Test `develop` has no open
+3. Check that `develop` has `src/BH/oM/FixtureAlpha/Beam.py` and that CSharpSchema_Test `develop` has no open
    `python-schema/pr-*` branch left over from an earlier test.
 
 **For every exercise.**
@@ -58,33 +58,24 @@ merging* ticked. The real BHoM repositories already have this.)
 
 Goal: a new class that has a `Beam` inside it, and a C# file that refers to `Beam` without changing it.
 
-1. Add `src/bhom_schema/FixtureAlpha_oM/BeamPair.py`. Copy the header comments and the `__bhom__` marker style of `Beam.py`, then:
+1. Add `src/BH/oM/FixtureAlpha/BeamPair.py`. Its path is its C# name (`BH.oM.FixtureAlpha.BeamPair`), and the type index already says that the
+   namespace belongs to `FixtureAlpha_oM` in `BHoM/CSharpSchema_Test`, so the class needs no marker. Copy the license header of `Beam.py`, then:
 
    ```python
    from __future__ import annotations
 
-   from typing import Any, ClassVar
-
    from pydantic import Field
 
-   from bhom_schema.BHoM.BHoMObject import BHoMObject
-   from bhom_schema.FixtureAlpha_oM.Beam import Beam
+   from BH.oM.Base.BHoMObject import BHoMObject
+   from BH.oM.FixtureAlpha.Beam import Beam
 
 
    class BeamPair(BHoMObject):
-       __bhom__: ClassVar[dict[str, Any]] = {
-           'clr_name': 'BH.oM.FixtureAlpha.BeamPair',
-           'assembly': 'FixtureAlpha_oM',
-           'namespace': 'BH.oM.FixtureAlpha',
-           'repo': 'BHoM/CSharpSchema_Test',
-           'kind': 'class',
-       }
-
        First: Beam | None = Field(default=None, description='The first beam of the pair.')
        Second: Beam | None = Field(default=None, description='The second beam of the pair.')
    ```
 
-   Variation to try afterwards: a subclass, `class TallBeam(Beam)`, with `'clr_name': 'BH.oM.FixtureAlpha.TallBeam'`.
+   Variation to try afterwards: a subclass, `class TallBeam(Beam)`, in `src/BH/oM/FixtureAlpha/TallBeam.py`.
 2. Open the pull request and follow "What to look at". Expected in the linked C# draft: one new file `BeamPair.cs`, with properties typed
    `Beam`, and **no change** to `Beam.cs`. The plan lists `Beam` only as something the new class refers to.
 3. Finish with "Closing the loop".
@@ -95,7 +86,7 @@ Goal: change `Beam` and see only the changed lines change in `Beam.cs`.
 
 Do these as three separate pull requests (or three commits that you test one at a time), so each result is clear.
 
-1. **Add** a property to `src/bhom_schema/FixtureAlpha_oM/Beam.py`, with a description:
+1. **Add** a property to `src/BH/oM/FixtureAlpha/Beam.py`, with a description:
 
    ```python
    Material: str = Field(default='Steel', description='Name of the material.')
@@ -112,18 +103,18 @@ Do these as three separate pull requests (or three commits that you test one at 
 
 Goal: a class that nothing else uses, written from scratch.
 
-1. Add `src/bhom_schema/FixtureAlpha_oM/Column.py` in the style of `BeamPair.py`, with its own fields:
+1. Add `src/BH/oM/FixtureAlpha/Column.py` in the style of `BeamPair.py`, with its own fields:
 
    ```python
    Height: float = Field(default=3.0, description='Height of the column.')
    Label: str = Field(default='', description='Name shown to the user.')
    ```
 
-   Use a `clr_name` in a namespace that already exists in CSharpSchema_Test, then repeat with a new sub-namespace
-   (`'BH.oM.FixtureAlpha.Columns'`) to see where the file is placed.
-2. Expected: one new file in the matching folder of `FixtureAlpha_oM`, with the namespace of its `clr_name`. The draft pull request lists
+   Put it in a folder of a namespace that already exists in CSharpSchema_Test, then repeat with a new sub-folder
+   (`src/BH/oM/FixtureAlpha/Columns/Column.py`) to see where the file is placed: the class goes to the assembly that owns the nearest namespace above it.
+2. Expected: one new file in the matching folder of `FixtureAlpha_oM`, with the namespace of its path. The draft pull request lists
    it as an added class.
-3. Try one mistake on purpose: remove a `description` or give a `clr_name` that names no repository in `Linked-PR-repositories.txt` (a class of BHoM/BHoM, converted but not
+3. Try one mistake on purpose: remove a `description` or put the file in a namespace that no assembly owns, for example `src/BH/oM/Nowhere/Column.py`, or in a repository that is not in `Linked-PR-repositories.txt` (a class of BHoM/BHoM, converted but not
    listed there, is only a note in the run summary, not an error).
    Expected: `pr-checks` fails with a message that names the file and line, and no C# pull request is raised for a class that cannot be placed.
 
@@ -182,7 +173,7 @@ workflow, and lists a workflow under *Run workflow*, only from the default branc
 
 1. **First run, everything is built.** Open the pull request from `ImproveCaching` to `develop`. In **PR / Build and tests**: the restore
    says `Cache not found` (the old `bhom-assemblies-v1-...` entries do not match the new prefix), the build clones the four repositories at
-   the commits of the plan and ends with `Built: BHoM, BHoM_Engine, JSONSchema_Toolkit, CSharpSchema_Test`, and the save runs. Every test
+   the commits of the plan and ends with `Built:` and the names of the four repositories, and the save runs. Every test
    passes, which shows that the assemblies installed this way are the ones the tests need. *Caches* shows one new entry on `refs/pull/<N>/merge`.
 2. **The alignment job waits.** **PR / C# alignment** starts only once **Build and tests** has finished. This pull request does not change
    `src/bhom_schema`, so its steps are skipped; D2 step 5 tests it with a build.
@@ -227,7 +218,7 @@ workflow, and lists a workflow under *Run workflow*, only from the default branc
 | Symptom | Likely cause |
 |---|---|
 | `linked-csharp-pr` fails with `No module named py2cs` | the base branch has no `py2cs` yet (only for the very first pull request) |
-| `repos` reports `[]` and nothing is raised | the class changed is not under a repository in `Converted-repositories.txt`, or its `repo` marker is wrong |
+| `repos` reports `[]` and nothing is raised | the class changed is not under a repository in `Converted-repositories.txt`, or its repository in the type index is wrong |
 | `raise` fails when making the token | the App is not installed on CSharpSchema_Test, or the secrets are missing |
 | the draft changes more than the lines you changed | report it: that is a bug in the patcher, with the file and your Python diff |
 | `py2cs align` still fails after the C# merge | the C# `develop` clone in the workflow is older than the merge, or the C# review changed the class; read the listed differences |

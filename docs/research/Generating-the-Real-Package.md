@@ -1,17 +1,17 @@
 # Generating the real `bhom_schema` package
 
 [Converting-All-oM-Classes.md](Converting-All-oM-Classes.md) is a **trial run** into the git-ignored `_output` folder. This guide
-is the **real run**: the generated classes land in `src/bhom_schema`, the package that Python projects install, and you commit
+is the **real run**: the generated classes land in `src/BH` (and the type index in `src/bhom_schema/_index`), the package that Python projects install, and you commit
 them. All commands are PowerShell, run one at a time from the repository root.
 
 ## 0. Current state: BHoM/BHoM and the repositories in `Converted-repositories.txt`
 
-`src/bhom_schema` holds the classes of the repositories listed in `Converted-repositories.txt`: every oM class of
+`src/BH` holds the classes of the repositories listed in `Converted-repositories.txt`: every oM class of
 [BHoM/BHoM](https://github.com/BHoM/BHoM) (about 1,150), [CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test) and
 [DataSchema_Toolkit](https://github.com/BHoM/DataSchema_Toolkit). The weekly generation writes them; see
 [Converting-BHoM-Repository-Plan.md](Converting-BHoM-Repository-Plan.md) for how BHoM/BHoM was added and how to run that generation at once.
 The `--repos` option chooses the repositories: it converts the assemblies whose description points at them, and their dependencies. A run
-with `--repos` only cleans up the assembly folders of those repositories. A class that cannot be converted is skipped, with the classes that
+with `--repos` only cleans up the classes of the assemblies of those repositories. A class that cannot be converted is skipped, with the classes that
 use it, and the report says why.
 
 To convert only CSharpSchema_Test on a laptop,
@@ -20,7 +20,7 @@ build it (`dotnet build CSharpSchema_Test.sln -c Release -p:SkipAssemblyCopy=tru
 `Quantities_oM.dll` into an empty folder, then:
 
 ```powershell
-dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll --output src/bhom_schema --assemblies <folder> --repos BHoM/CSharpSchema_Test
+dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll --output src --assemblies <folder> --repos BHoM/CSharpSchema_Test
 ```
 
 The rest of this guide describes a run over every installed assembly. The weekly generation instead passes `--repos` with the list of
@@ -28,13 +28,13 @@ The rest of this guide describes a run over every installed assembly. The weekly
 
 ## 1. Read this first: what a real run does
 
-- It writes about 2,000 files into `src/bhom_schema` (one `.py` per C# type, plus `__init__.py` files, one `_registry.py` per assembly folder, which lists its classes for the interface fields, and one `_index/<Assembly>.py` per assembly, the type index that `type_info` reads). The folder
-  `src/bhom_schema/_support` and the file `src/bhom_schema/__init__.py` are hand-written and are never touched.
-- On every run it **deletes** generated files of the assemblies it wrote that are no longer generated, so removing a C# type
-  removes its Python file. Anything you hand-edit inside a generated folder is lost; never edit generated files.
+- It writes about 1,250 files: one `.py` per C# type under `src/BH/<C# namespace path>/` (no `__init__.py`), and one `src/bhom_schema/_index/<Assembly>.py` per assembly, the type index that `type_info` reads. The rest of
+  `src/bhom_schema` (`_support`, `__init__.py`, `mapping`, `tables`) is hand-written and is never touched.
+- On every run it **deletes** the class files that the type index listed for the assemblies it wrote and that are no longer generated, so removing a C# type
+  removes its Python file. A class file counts as generated when the type index lists it; anything you hand-edit in one is lost, so never edit generated files.
 - The input is whatever is compiled in `%ProgramData%\BHoM\Assemblies` on this machine. That folder holds every BHoM toolkit you
   have built, at whatever commit you built it, so a local run is only as current and as clean as your last builds.
-- The generator needs no internet and does not read `BHoM_JSONSchema`.
+- The generator needs no internet.
 
 ### Known limits of the generated package
 
@@ -45,7 +45,7 @@ Pyright strict and the structural comparison. What remains is deliberate and sho
 |---|---|
 | `Overview.DFMACategory` defaults to the undefined enum value 0 in C# | The field is required in Python, and so are the fields holding a `dKoP` `Overview` or `AdministrativeInformation` (for example `UpperFloor()` needs its `AdministrativeInformation`) |
 | About 16 other defaults cannot be written (for example `System.RuntimeType`) | Those fields are required |
-| About 104 .NET types have no Python equivalent | Mapped to `Any`, with the C# type kept in a `ClrType` marker |
+| About 104 .NET types have no Python equivalent | Mapped to `Any`, with the C# type kept in the type index |
 
 ## 2. Before you start
 
@@ -86,7 +86,7 @@ New-Item -ItemType Directory -Force .ci/unit-tests/_output/real | Out-Null
 ```
 
 ```powershell
-dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll --output src/bhom_schema --manifest .ci/unit-tests/_output/real/manifest.json --report .ci/unit-tests/_output/real/report.txt
+dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll --output src --manifest .ci/unit-tests/_output/real/manifest.json --report .ci/unit-tests/_output/real/report.txt
 ```
 
 You should see a line like `Generated 1800 of 1800 types, wrote 2033 files, 165 warnings.` in about 20 seconds.
@@ -106,11 +106,11 @@ is missing, it was not built or its description has no BHoM repo URL.
 
 All checks run against the real package. The first three are fast.
 
-**Count.** `Types available` and `Types generated` in the report must be equal, and the number of files in `src/bhom_schema`
-should be close to the number in the summary line:
+**Count.** `Types available` and `Types generated` in the report must be equal, and the number of files in `src/BH`
+should be close to the number in the summary line, less the type index modules:
 
 ```powershell
-(Get-ChildItem src/bhom_schema -Recurse -Filter *.py).Count
+(Get-ChildItem src/BH -Recurse -Filter *.py).Count
 ```
 
 **Import every module.** Save this script as `.ci/unit-tests/_output/real/import_all.py` (git-ignored), then run it:
@@ -120,9 +120,7 @@ import importlib, pathlib, sys
 root = pathlib.Path("src").resolve()
 sys.path.insert(0, str(root))
 failures = []
-for path in sorted((root / "bhom_schema").rglob("*.py")):
-    if path.name == "__init__.py" or "_support" in path.parts:
-        continue
+for path in sorted((root / "BH").rglob("*.py")):
     module = ".".join(path.relative_to(root).with_suffix("").parts)
     try:
         importlib.import_module(module)
@@ -179,7 +177,7 @@ deterministic and must not be committed.
 **Try it as a user.** The package is installed in editable mode in the project `.venv`, so this works immediately:
 
 ```powershell
-.venv\Scripts\python -c "from bhom_schema.dKoP_oM.ProjectIdentification import ProjectIdentification as P; print(P(ProjectName='Demo'))"
+.venv\Scripts\python -c "from BH.oM.Geometry.Point import Point; print(Point(X=1, Y=2, Z=3))"
 ```
 
 ## 5. Success criteria for committing
@@ -194,17 +192,17 @@ deterministic and must not be committed.
 
 ## 6. Commit
 
-Review the size of the change before staging; a first run adds about 2,000 new files and no edits to hand-written ones:
+Review the size of the change before staging; a first run adds about 1,250 new files and no edits to hand-written ones:
 
 ```powershell
-git status --short | Select-String -NotMatch "^\?\? src/bhom_schema/"
+git status --short | Select-String -NotMatch "^\?\? src/(BH|bhom_schema/_index)/"
 ```
 
 That should print nothing except unrelated files you expect (for example your docs). If it lists a modified file under
-`src/bhom_schema/_support` or `src/bhom_schema/__init__.py`, stop: the generator must not change them.
+`src/bhom_schema` other than `_index`, stop: the generator must not change them.
 
 ```powershell
-git add src/bhom_schema
+git add src/BH src/bhom_schema/_index
 ```
 
 ```powershell
@@ -213,7 +211,7 @@ git commit -m "Generate bhom_schema from the BHoM oM"
 
 A commit message hook or the repository's own conventions may require an issue reference; follow them. Push and open a pull
 request only when you are ready for review, because the diff is too large to read in full: reviewers should rely on the report
-and checks above plus a spot check of a few files (see check 7 in the trial guide).
+and checks above plus a spot check of a few files (see check 6 in the trial guide).
 
 ## 7. Updating later
 
@@ -233,6 +231,6 @@ the commits of the repositories you built in the pull request description.
 | `Missing --output` | The option is `--output <folder>`, not a positional argument |
 | `Generated 0 of 0 types` | `%ProgramData%\BHoM\Assemblies` is empty or the `--org` filter excludes everything; build BHoM and check `report.txt` |
 | A toolkit's types are missing | The toolkit was not built, or its assembly description has no `github.com/<org>/<repo>` URL |
-| Many unexpected files deleted in `git status` | The installed assemblies are a smaller set than when the package was last generated; restore with `git restore src/bhom_schema` and rebuild the missing toolkits |
+| Many unexpected files deleted in `git status` | The installed assemblies are a smaller set than when the package was last generated; restore with `git restore src/BH src/bhom_schema/_index` and rebuild the missing toolkits |
 | Different output on every run | Do not commit; run the determinism check and report which files differ |
-| You ran with `--types` by mistake | `git restore src/bhom_schema` and `git clean -fd src/bhom_schema`, then run without `--types` |
+| You ran with `--types` by mistake | `git restore src/BH src/bhom_schema/_index` and `git clean -fd src/BH src/bhom_schema/_index`, then run without `--types` |

@@ -26,7 +26,7 @@ It is adopted in steps (see "Where it is used"): `pr-checks.yml` first, `python-
   `Datasets`, `Upgrades`, `Settings` and `Developer` next to it. `BHoM_Engine` also copies `DeepCloner.dll`.
 - Later repositories read the earlier ones' assemblies from there (`HintPath` `$(ProgramData)\BHoM\Assemblies\...`). That is the dependency that matters.
 - The dependencies are listed in each repository's `dependencies.txt`, one `Owner/Name` per line: `BHoM` has none, `BHoM_Engine` lists `BHoM`,
-  `JSONSchema_Toolkit` lists `BHoM` and `BHoM_Engine`. `Build-Repositories.ps1` already orders the build with them, among the listed repositories only.
+  the toolkit repository lists `BHoM` and `BHoM_Engine`. `Build-Repositories.ps1` already orders the build with them, among the listed repositories only.
 - Nothing after the build reads the C# sources in `.repos`: the generator and the tests use the installed assemblies, and the generation commit
   message uses `.repos/commits.txt`. So a repository that is restored from the cache does not need to be cloned.
 - All assemblies on the development machine are 145 MB in 567 files. The four repositories of CI are a fraction of that, so the entries stay small.
@@ -43,7 +43,7 @@ key(R)    = sha256( source(R) | tools )
 
 - `commit(R)` is the head of `develop` (else `main`, else `master`), the same choice as `Clone-Repositories.ps1`, read with `git ls-remote`.
 - Because `source(D)` is part of `source(R)`, a change in a dependency changes every key that depends on it, and nothing else. This is the table of the
-  earlier notes: a `CSharpSchema_Test` commit rebuilds one repository, a `BHoM_Engine` commit rebuilds it and `JSONSchema_Toolkit`, a `BHoM` commit rebuilds all.
+  earlier notes: a `CSharpSchema_Test` commit rebuilds one repository, a `BHoM_Engine` commit rebuilds it and the toolkit repository, a `BHoM` commit rebuilds all.
 - `tools` is the hash of `.github/workflows/build.ps1`, the MSBuild major.minor version and the .NET SDK feature band (`10.0.4xx`). A change to
   how the repositories are built, or a new MSBuild on the runner image, then gives new keys without anybody having to remember it. Patch versions
   are left out: during an image rollout two attempts of the same run can land on runners a patch apart, which with exact versions rebuilt
@@ -167,7 +167,7 @@ writing the differences to the step summary without using the cache. That makes 
 |---|---|---|
 | Nothing changed | restore, about 20 s | plan (a few requests) + restore + copy every entry, expected 30 to 45 s |
 | `CSharpSchema_Test` changed | rebuild all, about 1 min 15 s | build one repository |
-| `BHoM_Engine` changed | rebuild all | build it and `JSONSchema_Toolkit` |
+| `BHoM_Engine` changed | rebuild all | build it and the toolkit repository |
 | `BHoM` changed | rebuild all | rebuild all, as today |
 | First run of a new PR | miss: only PR refs save the cache today, and a PR cannot read another PR's | hit, once `develop` has the cache |
 

@@ -38,11 +38,8 @@ namespace PythonSchemaGeneration.Tests
             string namespaceName = "BH.oM." + assembly.Replace("_oM", "");
             string file = Path.Combine(root, "BH", "oM", assembly.Replace("_oM", ""), "Thing.py");
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            File.WriteAllText(file, OutputWriter.GeneratedHeader + "\nclass Thing:\n    pass\n");
-
-            string index = Path.Combine(root, "bhom_schema", "_index");
-            Directory.CreateDirectory(index);
-            File.WriteAllText(Path.Combine(index, assembly + ".py"), $"{OutputWriter.GeneratedHeader}\nREPO = '{repo}'\n\nTYPES: dict[str, tuple[str, tuple[str, ...]]] = {{\n    '{namespaceName}.Thing': ('class', ()),\n}}\n");
+            File.WriteAllText(file, "class Thing:\n    pass\n");
+            TypeIndexFiles.Write(root, assembly, repo, $"{namespaceName}.Thing");
             return file;
         }
 

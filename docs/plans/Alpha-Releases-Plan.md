@@ -1,5 +1,7 @@
 # Plan: daily alpha releases next to the quarterly beta release
 
+Layout status: written before the BH namespace layout. Class files no longer hold a `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does, and a class lives at `src/BH/<namespace path>` and is imported as `from BH.oM...`. Paths and imports below use the old layout (`bhom_schema.<Assembly>_oM...`).
+
 Goal: Python users can install the latest alpha and always get what is on `develop`. The quarterly beta (`release.yml`, see "Making a release" in
 [Workflows.md](../Workflows.md)) stays the stable, frozen release.
 

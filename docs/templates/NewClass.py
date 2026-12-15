@@ -10,15 +10,15 @@ from typing import Annotated
 from pydantic import Field
 
 from BH.oM.Base.BHoMObject import BHoMObject
-from bhom_schema._support import ClrType, Quantity
+from bhom_schema._support import Quantity
 
 # Derive from SchemaModel (from bhom_schema._support) instead when the class has no BHoM base class
 class Example(BHoMObject):
     """What this class describes. BHoM requires a description on every oM class."""
     # Text, with a default and a description
     Reference: str = Field("", description="The project reference.")
-    # A whole number; ClrType('long') says the C# type is long rather than int (the generator moves it to the type index)
-    Count: Annotated[int, ClrType("long")] = Field(0, description="How many there are.")
+    # A whole number; it becomes a C# int. If it must be a long, say so in the pull request: the C# reviewer changes it in the C# draft
+    Count: int = Field(0, description="How many there are.")
     # A physical quantity: the C# property gets the [Length] attribute
     Span: Annotated[float, Quantity("Length", "m")] = Field(1.5, description="Distance between the supports.")
     # Optional value: "or nothing"

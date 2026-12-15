@@ -17,7 +17,7 @@ when it does not have the current state yet), which is implemented. This page ke
 
 The log of the build step shows `BHoM` alone restoring about 30 projects (`Geometry_oM`, `Structure_oM`, and so on) before compiling
 `BHoM.dll`. The log we have stops there and has no per-repository timings, so how the minute splits between `BHoM`, `BHoM_Engine`,
-`JSONSchema_Toolkit` and `CSharpSchema_Test` is **not measured**.
+the toolkit repository and `CSharpSchema_Test` is **not measured**.
 
 ## What exists today
 

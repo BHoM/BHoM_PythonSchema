@@ -1,30 +1,29 @@
 # Proposal: BHoM_PythonSchema, the Python version of the BHoM object model
 
 Contents: [1. Summary](#1-summary) · [2. Why Python users need it](#2-why-python-users-need-it) ·
-[3. How it relates to BHoM_JSONSchema](#3-how-it-relates-to-bhom_jsonschema-and-jsonschema_toolkit) ·
-[4. How the C# becomes Python](#4-how-the-c-becomes-python) · [5. How Python users use it](#5-how-python-users-use-it) ·
-[6. Python users proposing C# changes](#6-python-users-proposing-c-changes) · [7. Automation](#7-automation) ·
-[8. Evidence that it works](#8-evidence-that-it-works) · [9. Risks and open questions](#9-risks-and-open-questions)
+[3. How the C# becomes Python](#3-how-the-c-becomes-python) · [4. How Python users use it](#4-how-python-users-use-it) ·
+[5. Python users proposing C# changes](#5-python-users-proposing-c-changes) · [6. Automation](#6-automation) ·
+[7. Evidence that it works](#7-evidence-that-it-works) · [8. Risks and open questions](#8-risks-and-open-questions)
 
 ## 1. Summary
 
-**BHoM_PythonSchema** generates a Python package, `bhom-schema`, from the compiled BHoM oM assemblies. It is the Python sibling of BHoM_JSONSchema:
+**BHoM_PythonSchema** generates a Python package, `bhom-schema`, from the compiled BHoM oM assemblies:
 
-| | BHoM_JSONSchema | BHoM_PythonSchema |
-|---|---|---|
-| Produces | One `.json` JSON Schema file per oM type | One `.py` Python class per oM type |
-| Read from | The compiled oM assemblies, by reflection | The same |
-| Folder layout | `Geometry_oM/Line.json` | `Geometry_oM/Line.py` (same rule, same BHoM helper) |
-| Purpose | **Validate** BHoM JSON produced outside C# | **Create, validate, read and write** BHoM objects in Python, and turn data tables into BHoM tables |
-| Users | Anyone with a JSON validator | Python users, in notebooks, scripts and data pipelines |
+| | |
+|---|---|
+| Produces | One `.py` Python class per oM type, and a type index with one module per assembly |
+| Read from | The compiled oM assemblies, by reflection |
+| Folder layout | The path of the C# name: `BH.oM.Geometry.Line` is `BH/oM/Geometry/Line.py` |
+| Purpose | **Create, validate, read and write** BHoM objects in Python, and turn data tables into BHoM tables |
+| Users | Python users, in notebooks, scripts and data pipelines |
 
-The package is used today in Spark notebooks to turn engineers' flat data tables into "gold" tables that follow the BHoM schema (section 5).
+The package is used today in Spark notebooks to turn engineers' flat data tables into "gold" tables that follow the BHoM schema (section 4).
 
 **What exists today**, all on `develop`:
 
 - **Every oM class of BHoM/BHoM** is converted: **1,150 of 1,150 classes** from 31 assemblies (`Geometry_oM`, `Structure_oM`,
   `Environment_oM`...), plus two smaller repositories (CSharpSchema_Test, DataSchema_Toolkit): **1,201 classes in total**.
-- A **weekly workflow** rebuilds the C# and regenerates the Python, like BHoM_JSONSchema's.
+- A **weekly workflow** rebuilds the C# and regenerates the Python.
 - Releases follow the BHoM version: `bhom-schema` 10.0 holds the classes of BHoM 10.0.
 - A **reverse path**: a Python user can propose a change in Python, and a **draft C# pull request** is raised for a C# developer to review.
   The C# stays the source of truth. This path is switched on only for repositories that opt in. **BHoM/BHoM is not one of them yet at this stage.**
@@ -41,66 +40,39 @@ Before this repository, they had three options, and none was good:
 |---|---|
 | Ignore BHoM and name things freely | Every notebook invents its own column names, units and values, so tables cannot be joined or reused |
 | Read the C# source on GitHub and copy by hand | Slow, error-prone, and it drifts as soon as the C# changes |
-| Use BHoM_JSONSchema | Good for checking a JSON document. But a JSON Schema is not a class: you cannot create a `Bar`, get its defaults, look up its unit, or build a table from it. [Existing-Tools-Evaluation.md](research/Existing-Tools-Evaluation.md) explains why generating Python from the JSON Schemas loses too much |
+| Check JSON documents with a JSON Schema | Good for checking a document. But a JSON Schema is not a class: you cannot create a `Bar`, get its defaults, look up its unit, or build a table from it |
 
 `bhom-schema` gives them real classes. In C# terms: a **Pydantic** class (the Python library the package uses) is like a C# oM class whose
 property types and constraints are checked every time an object is created or assigned. That matters where data comes from
-tables and is often wrong. On top of the generated classes, the `bhom-schema` package has hand-written tools for tables (section 5): find a class,
+tables and is often wrong. On top of the generated classes, the `bhom-schema` package has hand-written tools for tables (section 4): find a class,
 check a table, map its columns, write BHoM tables.
 
-## 3. How it relates to BHoM_JSONSchema and JSONSchema_Toolkit
+## 3. How the C# becomes Python
 
-The design follows BHoM_JSONSchema wherever it could:
+### 3.1 The generator
 
-| Topic | BHoM_JSONSchema | BHoM_PythonSchema |
-|---|---|---|
-| Input | Compiled assemblies in `%ProgramData%\BHoM\Assemblies` | The same |
-| Which assemblies | `IsOmAssembly()` and `IsInOrg(config)` from `BH.Engine.JsonSchema` | Calls the same `BH.Engine.JsonSchema.Query.IsInOrg` |
-| Where each type goes | `RelativeSchemaId(type)` | Calls the same `RelativeSchemaId`, so `Geometry_oM/Line.json` and `Geometry_oM/Line.py` line up |
-| Which repositories are built | `Included-repositories.txt`, built in the order given by each repository's `dependencies.txt` | The same files and the same build order |
-| When | Weekly workflow, Saturday 1 AM UTC | Weekly workflow, Saturday 4 AM UTC |
-| JSON format | `_t` type discriminator, optional `_bhomVersion`, enums by name | Python writes and reads exactly this JSON (section 5.2) |
-| Releases | By hand, a `vX.Y` branch per BHoM version | The same: branch `vX.Y`, tag `vX.Y.0`, a GitHub Release |
-
-So **JSONSchema_Toolkit is a build dependency** of BHoM_PythonSchema. Its query methods decide which assemblies and types are in, and where
-they go. If those rules change in the toolkit, both repositories follow.
-
-## 4. How the C# becomes Python
-
-### 4.1 The generator
-
-The generator lives in [.ci/generation](../.ci/generation). It is a .NET 8 C# console app, structured much like
-`.ci/Generation/SchemaGeneration` in BHoM_JSONSchema:
+The generator lives in [.ci/generation](../.ci/generation). It is a .NET 8 C# console app. Which assemblies are in (`IsInOrg`) is decided by a query method of
+an existing BHoM engine assembly, which `Included-repositories.txt` builds first:
 
 ```
  compiled oM dlls ──► load (IsInOrg, IsOmAssembly) ──► extract types by reflection ──► map each .NET type to a Python type
-                       ──► write one .py per type ──► check for import cycles ──► report + warning baseline
+                       ──► write one .py per type and the type index ──► check for import cycles ──► report + warning baseline
 ```
 
 ```powershell
-dotnet PythonSchemaGeneration.dll --output src/bhom_schema --repos BHoM/BHoM,BHoM/DataSchema_Toolkit --baseline-warnings warnings-baseline.txt
+dotnet PythonSchemaGeneration.dll --output src --repos BHoM/BHoM,BHoM/DataSchema_Toolkit --baseline-warnings warnings-baseline.txt
 ```
 
 `--repos` converts only the assemblies whose `AssemblyDescription` points at those repositories, plus what they depend on. The weekly run
 passes the list in `Converted-repositories.txt`.
 
-### 4.2 One class, side by side
+### 3.2 One class, side by side
 
-The C# class `BH.oM.Geometry.Line` becomes `src/bhom_schema/Geometry_oM/Line.py`:
+The C# class `BH.oM.Geometry.Line` becomes `src/BH/oM/Geometry/Line.py`:
 
 ```python
-# Generated by BHoM_PythonSchema from the C# oM type BH.oM.Geometry.Line. Do not edit by hand.
-
 class Line(SchemaModel, ICurve):
     """A straight segment in space defining the shortest distance between two points in three-dimensional Euclidean geometry. ..."""
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.Geometry.Line',
-        'assembly': 'Geometry_oM',
-        'namespace': 'BH.oM.Geometry',
-        'repo': 'BHoM/BHoM',
-        'kind': 'class',
-    }
-
     Start: Point = Field(default_factory=lambda: Point())
     End: Point = Field(default_factory=lambda: Point())
     Infinite: bool = Field(default=False, description='Defines the Line as a ray of infinite extents in both directions')
@@ -112,7 +84,7 @@ Read in C# terms:
 |---|---|
 | `class Line(SchemaModel, ICurve)` | `public class Line : ICurve`. `SchemaModel` is the hand-written base that handles BHoM JSON (`_t`, enums, interface fields) |
 | The `"""..."""` docstring | The class `[Description]` |
-| `__bhom__` | Static metadata: the C# full name, assembly, namespace and **repository** of the type. It is how a Python change finds its C# file to automatically open a PR in the right C# repo. |
+| The file path | The C# full name: `BH/oM/Geometry/Line.py` is `BH.oM.Geometry.Line`, so the class carries no metadata of its own. The assembly, the **repository**, the kind and the interfaces of the type are in the type index (`bhom_schema/_index/Geometry_oM.py`). That is how a Python change finds its C# file, to automatically open a PR in the right C# repo |
 | `Start: Point = Field(default_factory=lambda: Point())` | `public virtual Point Start { get; set; } = new Point();` |
 | `Field(description=...)` | The property `[Description]` |
 
@@ -125,22 +97,22 @@ OrientationAngle: Annotated[float, Quantity('Angle', 'rad')] = Field(default=0.0
 `Annotated[float, Quantity('Angle', 'rad')]` is a `double` with the `[Angle]` attribute of Quantities_oM. `[DisplayText]` and other markers
 are kept the same way.
 
-### 4.3 How .NET types are mapped
+### 3.3 How .NET types are mapped
 
 | C# | Python |
 |---|---|
-| `string`, `bool`, `int`, `long`, `double`, `decimal` | `str`, `bool`, `int`, `float`, `Decimal`. `long` and similar keep their exact C# type in a `ClrType` marker |
+| `string`, `bool`, `int`, `long`, `double`, `decimal` | `str`, `bool`, `int`, `float`, `Decimal`. `long` and similar keep their exact C# type in the type index |
 | `Guid`, `DateTime`, `TimeSpan` | `UUID`, `datetime`, `timedelta` |
 | `List<T>`, `HashSet<T>`, `Dictionary<K,V>`, arrays | `list[T]`, `set[T]`, `dict[K, V]` |
-| `ReadOnlyCollection<T>`, `ReadOnlyDictionary<K,V>` and similar bases | The Python equivalent, with the exact C# base kept in `__bhom__` so it can be drafted back |
+| `ReadOnlyCollection<T>`, `ReadOnlyDictionary<K,V>` and similar bases | The Python equivalent, with the exact C# base kept in the type index so it can be drafted back |
 | Nullable `T?`, reference types that can be `null` | `T \| None` |
 | `enum` (and `[Flags]`) | A Python enum with the same member names. `None` is spelt `None_`, because `None` is a Python keyword, and is still written `"None"` in JSON |
 | `interface IFoo` | An abstract class. A field typed `IFoo` accepts any implementer; in JSON it loads the class named by `_t` |
 | Generic `BHoMGroup<T>` | A generic Python class |
-| A .NET type with no Python equivalent (for example `System.IComparable` or `System.Type`) | `Any`, with the C# type kept in a `ClrType` marker |
+| A .NET type with no Python equivalent (for example `System.IComparable` or `System.Type`) | `Any`, with the C# type kept in the type index |
 | Methods, extension methods, Engine code | Not converted. The oM has no logic, and the Python has none either |
 
-### 4.4 When the generator cannot do something
+### 3.4 When the generator cannot do something
 
 Every compromise the generator makes is a **warning** in its report. Each warning is reduced to a "kind" with the names and numbers taken
 out, for example `default value <n> is not a member of enum <type>, field is required`. The known kinds are listed in
@@ -158,24 +130,23 @@ What the warnings cover today, for all of BHoM/BHoM:
 
 **A class that cannot be converted at all is skipped**, with every class that uses it, and the report says why. The run still writes
 everything else. Today nothing in BHoM/BHoM is skipped. A second safety net does the same after generation: a generated module that fails to
-import is deleted with the modules that import it, and listed. Hand-written files are never deleted.
+import is deleted with the modules that import it, and listed. A file the type index does not list is hand-written and is never deleted.
 
-### 4.5 How interfaces find their implementers
+### 3.5 How interfaces find their implementers
 
 To load an interface-typed property from JSON, Python must know which classes implement the interface, and in which file each one is. `_t`
 names the class, and only that one file is imported. In C#, the serialiser finds the type by name in the loaded assemblies. Python has
 nothing to search until a module is imported, and importing all 1,201 modules takes about 11 s.
 
-The generator writes this information as text. Each assembly folder gets a `_registry.py` with one line per class: its C# name (the `_t`
-value), its file, and the interfaces and abstract classes it implements. For example, from
-[Geometry_oM/_registry.py](../src/bhom_schema/Geometry_oM/_registry.py):
+The generator writes this information as text, in a type index: one module per assembly in `src/bhom_schema/_index`, with one line per type:
+its C# name (the `_t` value), its kind, and the interfaces and abstract classes it implements. The file of a class is its C# name, so a line
+needs no file path. For example, from [_index/Geometry_oM.py](../src/bhom_schema/_index/Geometry_oM.py):
 
 ```python
-'BH.oM.Geometry.Line': ('Geometry_oM.Line', ('BH.oM.Base.IObject', 'BH.oM.Dimensional.IElement', 'BH.oM.Dimensional.IElement1D', 'BH.oM.Geometry.ICurve', 'BH.oM.Geometry.IGeometry')),
+'BH.oM.Geometry.Line': ('class', ('BH.oM.Base.IObject', 'BH.oM.Dimensional.IElement', 'BH.oM.Dimensional.IElement1D', 'BH.oM.Geometry.ICurve', 'BH.oM.Geometry.IGeometry')),
 ```
 
-An interface therefore accepts the same classes as in BHoM_JSONSchema, where each interface schema lists its implementers as the allowed
-values of `_t`. That is why `IObject.json` is 646 KB.
+An interface therefore accepts exactly the classes that implement it in the C#, each named by its `_t` value.
 
 We weighed six options:
 - a union type of all implementers;
@@ -183,40 +154,40 @@ We weighed six options:
 - a registry filled as classes are imported;
 - importing the whole package;
 - a list of implementers written into each interface;
-- one generated registry per folder (chosen).
+- one generated index module per assembly (chosen).
 
 Only the last two meet every requirement: loading JSON, importing only what is used, no import cycles, the same result whatever was imported
-before, and the same `_t` values as BHoM_JSONSchema. A list in each interface would write every class into every interface above it:
-`IBHoMObject.py` would carry 528 entries, and adding one class would change every interface above it. The registries hold the same
-information once per class, so `IBHoMObject.py` is 20 lines and adding a class changes one line.
+before, and only the `_t` values of the C# classes. A list in each interface would write every class into every interface above it:
+`IBHoMObject.py` would carry 528 entries, and adding one class would change every interface above it. The index holds the same
+information once per class, so `IBHoMObject.py` is just its class and adding a class changes one line.
 
-The options, their pros and cons, and how the registry works are in [Interface-Implementers.md](Interface-Implementers.md).
+The options, their pros and cons, and how the index works are in [Interface-Implementers.md](Interface-Implementers.md).
 
-### 4.6 Why an interface's properties are kept as text
+### 3.6 Why an interface's properties are kept as text
 
 `BHoMObject` declares `Name`, `Tags` and its other properties as Python fields. `IBHoMObject` declares the same properties in C#, but in
-Python they are only listed in its `__bhom__` marker, with their C# types and descriptions. This is deliberate:
+Python they are only listed in the type index, with their C# types and descriptions. This is deliberate:
 
 - **A C# interface property stores nothing; a Python annotation is a stored field.** Pydantic would give the interface's properties to
   every class that implements it, as fields. A class that computes the property, or implements it explicitly, would gain a field that C#
-  never writes to JSON, so the JSON and the JSON Schema would no longer match BHoM_JSONSchema.
+  never writes to JSON, so the JSON and the JSON Schema would no longer match what C# writes.
 - **The interface would decide the fields' order and types**, instead of the C# class.
 - **Interfaces would have to import the types of their properties**, which creates import cycles. Today those types are generated
   without being imported.
-- **The marker keeps what Python would lose:** the exact C# type (`System.Guid`, `HashSet<string>`) and the description, which the
+- **The index keeps what Python would lose:** the exact C# type (`System.Guid`, `HashSet<string>`) and the description, which the
   Python → C# drafter uses to write the interface back as `{ get; }` properties.
 
 The cost is static type checking only: Pyright does not know that a value typed `IBHoMObject` has a `Name`. At run time the value is
 always a real class, so it works. Declaring the properties for type checkers only is possible and is described, untested, in
-[Interface-Implementers.md, section 5](Interface-Implementers.md#5-why-an-interfaces-own-properties-are-in-__bhom__-too).
+[Interface-Implementers.md, section 5](Interface-Implementers.md#5-why-an-interfaces-own-properties-are-in-the-type-index).
 
-## 5. How Python users use it
+## 4. How Python users use it
 
 The user guides go into detail:
 [User guide 1](User-Guide-1-From-Flat-Tables-To-Gold.md) covers daily use, and [User guide 2](User-Guide-2-Extending-The-Schema.md)
 covers proposing a new class or property.
 
-### 5.1 Install
+### 4.1 Install
 
 In a notebook, one cell installs the package from the package index (like a NuGet restore), and the next restarts Python:
 
@@ -231,11 +202,11 @@ dbutils.library.restartPython()
 `--pre` gets the latest build of `develop`, which is published as an alpha within minutes of every change. Without it, users get the
 latest release, `10.0.0` for BHoM 10.0.
 
-### 5.2 Use the classes directly
+### 4.2 Use the classes directly
 
 ```python
-from bhom_schema.Geometry_oM.Point import Point
-from bhom_schema.Geometry_oM.Line import Line
+from BH.oM.Geometry.Point import Point
+from BH.oM.Geometry.Line import Line
 
 line = Line(Start=Point(X=0, Y=0, Z=0), End=Point(X=5, Y=0, Z=0))
 text = line.model_dump_json()           # BHoM JSON: {"_t": "BH.oM.Geometry.Line", "Start": {...}, ...}
@@ -244,7 +215,7 @@ Line.model_validate_json(text)          # read it back; wrong types or unknown e
 
 JSON written here can be read by BHoM in C#, and the other way round. In a Spark notebook, that also means BHoM objects can be stored in tables.
 
-### 5.3 Bronze, silver, gold: the main workflow
+### 4.3 Bronze, silver, gold: the main workflow
 
 Data teams organise data in three layers. BHoM becomes the contract of the last one:
 
@@ -281,7 +252,7 @@ This is why the C# descriptions matter so much here. Genie Code chooses a proper
 members, so **a well-described C# class is directly usable by an AI assistant**. For example, `DataSchema_oM.Storey.TypicalHeight` has a
 description that explains how it is derived, its edge cases and its aliases ("slab-to-slab height, floor-to-floor height").
 
-## 6. Python users proposing C# changes
+## 5. Python users proposing C# changes
 
 Sometimes a column has no home in BHoM. The Python user would add a property, but they do not write C#. The repository lets them propose it in
 Python, while **the C# stays the source of truth**:
@@ -311,7 +282,7 @@ What a C# reviewer should know:
 - A test drafts C# from all 1,201 generated Python classes, compiles it with Roslyn, and reflects it back through the generator: **0 compile
   errors**. So the Python to C# direction is checked on the real oM, not only on test classes.
 
-## 7. Automation
+## 6. Automation
 
 All of it is GitHub Actions in this repository. [Workflows.md](Workflows.md) describes each workflow in full.
 
@@ -324,9 +295,9 @@ All of it is GitHub Actions in this repository. [Workflows.md](Workflows.md) des
 | Beta Release | By hand | Branch `v10.0`, tag `v10.0.0`, GitHub Release with release notes listing breaking changes, publishes `10.0.0` |
 
 The C# repositories are only cloned and built **read only**: no workflow pushes to them. The only exception is the draft pull requests of
-section 6, in the opted-in repositories.
+section 5, in the opted-in repositories.
 
-## 8. Evidence that it works
+## 7. Evidence that it works
 
 Measured on BHoM `develop` on 2026-12-04:
 
@@ -337,23 +308,21 @@ Measured on BHoM `develop` on 2026-12-04:
 | Every module imports | Yes, 0 failures |
 | Python read back without running it, compared with the C# metadata (names, bases, properties, types, defaults, enum members) | 0 differences |
 | Pyright, the strictest Python type checker, in strict mode | 0 errors, about 9 s |
-| Type list against BHoM_JSONSchema | Equal, apart from the attribute classes (left out on purpose) and one class newer than the last JSON generation |
 | Python to C# round trip on all classes | Drafts compile with Roslyn, 0 errors, and reflect back to the same types |
-| JSON compared against the published BHoM_JSONSchema schemas | Valid |
-| Test suite | 107 NUnit tests and over 400 pytest tests, run on every pull request |
+| Test suite | 111 NUnit tests and over 500 pytest tests, run on every pull request |
 | Size of the package | Under 3 MB |
 
 [Converting-BHoM-Repository-Plan.md](research/Converting-BHoM-Repository-Plan.md) has the details of the conversion of BHoM/BHoM, with every fix it
 needed.
 
-## 9. Risks and open questions
+## 8. Risks and open questions
 
 | Topic | Risk or question | Current answer, open to discussion |
 |---|---|---|
 | Where the package is published | Today on **TestPyPI**, the Python equivalent of a test NuGet feed | Move to **PyPI**, or to a private feed, once approved. The name `bhom-schema` is to be confirmed |
-| Dependency on JSONSchema_Toolkit | The generator calls `IsInOrg` and `RelativeSchemaId` | Keeps the two repositories consistent. A change to those methods affects both, which we think is right |
+| Dependency on an engine assembly | The generator calls `IsInOrg` of a BHoM engine assembly that `Included-repositories.txt` builds | A change to that method affects the generator, which we think is right |
 | Other toolkits' oMs | Only three repositories are converted today | Adding one is one line in two text files. Its owner decides whether it also gets linked pull requests (a third file) |
 | Versioning | Old Python data after a breaking C# change | Releases follow BHoM versions, and breaking changes are listed. Python has no equivalent of Versioning_Toolkit yet: an upgrade of old JSON goes through C# BHoM |
-| Interface properties in Python | A value typed with an interface, such as `IBHoMObject`, has no properties for Pyright, because they are kept in `__bhom__` (section 4.6) | Accepted for now: it works at run time. Declaring them for type checkers only is to be tried |
+| Interface properties in Python | A value typed with an interface, such as `IBHoMObject`, has no properties for Pyright, because they are kept in the type index (section 3.6) | Accepted for now: it works at run time. Declaring them for type checkers only is to be tried |
 | Attribute classes | Not converted | They describe C# code, not data. The same rule as for any non-data type |
 | The 94 `Any` types | Some properties are not type-checked in Python | They are .NET types like `IComparable` or `System.Type` that have no meaning in a data table. The C# type is kept in the metadata |

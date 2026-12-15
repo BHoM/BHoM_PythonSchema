@@ -114,7 +114,7 @@ class Storey(BHoMObject):
 | `DisplayText('...')` | The human label of the property |
 | `Field(default=None, description='...')` | The default value, and the description (see the next section) |
 
-Where the class lives in C# is its path, and its assembly and repository are in the type index: you never write them. The file header says *Do not edit by hand*: that is true for the weekly generation, which rewrites the files from the C#. A pull request is the one sanctioned way to change them, because it carries the matching C# change with it.
+Where the class lives in C# is its path, and its assembly and repository are in the type index: you never write them. Treat the files as generated: the weekly generation rewrites them from the C#. A pull request is the one sanctioned way to change them, because it carries the matching C# change with it.
 
 ## 4. Describe your class and fields so Genie Code can use them
 
@@ -161,7 +161,7 @@ The example in this guide is a `NumberOfLifts` property on `Building`. **It is a
     NumberOfLifts: Annotated[int | None, DisplayText('Number of lifts')] = Field(default=None, description='Number of passenger and goods lifts serving the building, each shaft counted once. ... Aliases: number of elevators, lift count, lifts.')
 ```
 
-Always give the property a **default** (`None`, `0`, `''`) and a description. Only **add** properties on your own: renaming or removing one, or changing its type, can stop old BHoM files from opening, so talk to [Viet](#7-get-the-c-pull-request-approved) first. A whole new class follows the same steps in a new file; ask Viet and see [the rules in the README](../README.md#changing-the-python-classes).
+Always give the property a **default** (`None`, `0`, `''`) and a description. Only **add** properties on your own: renaming or removing one, or changing its type, can stop old BHoM files from opening, so talk to [Viet](#7-get-the-c-pull-request-approved) first. A whole new class follows the same steps in a new file, at the path of its C# name (`src/BH/oM/DataSchema/Example.py` is `BH.oM.DataSchema.Example`); ask Viet and see [the rules in the README](../README.md#changing-the-python-classes). Its assembly and repository come from the namespace of the classes next to it; a class in a namespace no assembly owns needs the label `assembly:<Assembly>` on the pull request.
 
 Choose where to make the edit:
 
@@ -268,7 +268,7 @@ A plain `write gold` only adds rows that are not in gold yet, and [leaves the ro
 | What you see | Why, and what to do |
 |---|---|
 | A red cross on your PR, with `has no description` or a similar message | Open it and read the message: it names the file and the property. Add a docstring to the class, or `Field(description=...)` and a default to the property, then push |
-| No comment with a C# link | The PR is from a fork, or changes no class in `src/BH`. Ask Viet |
+| No comment with a C# link | The PR is from a fork, or changes no class in `src/BH`, or adds a class in a namespace no assembly owns and has no `assembly:<Assembly>` label. Ask Viet |
 | The checks stay red after the C# merged | You did not re-run them ([section 8](#8-merge-the-python-pull-request)), or the merged C# differs from your Python. Re-run, then read the differences (first value C#, second yours) |
 | The C# draft looks wrong | It is drafted from your Python. Fix the Python and push; the draft is updated. Reviewers may also edit it directly |
 | The C# PR was closed unmerged | Close your Python PR with a comment, or the next weekly generation will undo your change |

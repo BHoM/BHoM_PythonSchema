@@ -1,5 +1,7 @@
 # Plan: from flat tables to BHoM tables, with Genie Code as mapping assistant
 
+Layout status: written before the BH namespace layout. Class files no longer hold a `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does, and a class lives at `src/BH/<namespace path>` and is imported as `from BH.oM...`. Paths and imports below use the old layout (`bhom_schema.<Assembly>_oM...`).
+
 The notebook assistant is now called **Genie Code** in the platform documentation; this plan uses that name. It is a different product from **Genie Agent mode** in Genie
 spaces (business questions on dashboards), which this plan does not use.
 

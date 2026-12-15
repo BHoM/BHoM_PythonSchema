@@ -1,5 +1,7 @@
 # Private C# repositories: what would need to change
 
+Status: written before the BH namespace layout. Generated class files are now under `src/BH/` and the type index is in `src/bhom_schema/_index`; read `src/bhom_schema` below as those two folders.
+
 **Status: not done. For now the system only works with public C# repositories in the BHoM organisation**
 (today that is [BHoM/CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test)). This note records what breaks for private
 repositories, for example the ones in the BuroHappoldEngineering organisation, and the options, so the work can be picked up later.

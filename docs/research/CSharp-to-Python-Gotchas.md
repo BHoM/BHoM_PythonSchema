@@ -1,5 +1,7 @@
 # C# → Python class conversion: technical research
 
+Status: written before the BH namespace layout. Class files are now written under `BH/<C# namespace path>/<Name>.py` (no `__init__.py`, one `BH` tree for every assembly) and hold no `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does. Sections 6 and 7 describe the earlier layout and markers.
+
 Purpose: record what we know, what we measured, and what is still open, so a coding plan can be written
 from it. Anything marked **[verified]** was
 checked by an experiment or by reading the real repos on 2026-10-05 (Python 3.12.10, Pydantic 2.13.5).
@@ -12,7 +14,7 @@ Anything marked **[unverified]** is a proposal or assumption that the first spik
 | Topic | Decision |
 |---|---|
 | What the Python package is | Python **class definitions** generated from the C# oM. Nothing else. |
-| JSON | **Out of scope.** The Python classes never save or load JSON, and never exchange BHoM-format JSON with C# or `BHoM_JSONSchema`. |
+| JSON | **Out of scope.** The Python classes never save or load JSON, and never exchange BHoM-format JSON with C#. |
 | Base technology | Pydantic v2 (`BaseModel`). |
 | Python version | **3.12** minimum (allows `class Group[T: BHoMObject]` generic syntax; verified with Pydantic 2.13.5). |
 | Package layout | One C# type per Python file, inside a single wrapper package `bhom_schema` (section 6). |
@@ -21,7 +23,7 @@ Anything marked **[unverified]** is a proposal or assumption that the first spik
 | Tooling | Type hints everywhere, checked by Pyright in CI, Pylance in the editor (section 9). |
 | C# → Python converter | The important one. It must emit **valid, importable Python**. Lives in this repo under `.ci/generation`. |
 | Python → C# converter | Used **only** in the linked-PR flow, to draft C# that is *aligned* with a Python change. It does **not** need to reproduce C# exactly. A human reviews the C# PR. |
-| Reuse of existing code | The converter lives here but **references the existing assemblies** (JSONSchema_Toolkit / BHoM engine) for shared reflection helpers. |
+| Reuse of existing code | The converter lives here but **references the existing BHoM engine assemblies** for shared reflection helpers. |
 | Source of truth | The C# oM (diagram: "C# oM from `<Tool>_Toolkit` and `Python_Toolkit`"). Python is derived from it. |
 | Automation | A GitHub Action with org-wide API access raises the linked C# PR, so every Python class must carry enough information to locate its C# home. |
 
@@ -29,22 +31,17 @@ Anything marked **[unverified]** is a proposal or assumption that the first spik
 
 ```
 C# oM (source of truth) ──► C# to Python converter ──► BHoM_PythonSchema (this repo)
-        │
-        └──► C# to JSON converter (weekly) ──► BHoM_JSONSchema     (independent, unchanged)
 
 Python change in this repo ─► PR ─► Python to C# converter ─► PR in the C# repo   (two linked PRs)
 ```
-
-Because JSON is out of scope, the two output repos only share one thing: the C# oM they both come from.
 
 ---
 
 ## 2. How the converter will read C# (and why that matters)
 
-The existing generator, [Generate.cs](C:\Github\BHoM_JSONSchema\.ci\Generation\SchemaGeneration\SchemaGeneration\Generate.cs)
-and [ToJsonSchema.cs](C:\Github\JSONSchema_Toolkit\JsonSchema_Engine\Convert\ToJsonSchema.cs), does not parse
+The generator does not parse
 `.cs` source. It loads the **compiled** `*oM.dll` files from the BHoM folder and uses .NET **reflection**
-("ask the compiled code what classes, properties and types it contains"). It already:
+("ask the compiled code what classes, properties and types it contains"). BHoM's own helpers already:
 
 - filters to oM types (`IsOmNamespace`), skipping static classes and anything not an enum or `IObject`;
 - filters assemblies by organisation (`IsInOrg`);
@@ -52,7 +49,7 @@ and [ToJsonSchema.cs](C:\Github\JSONSchema_Toolkit\JsonSchema_Engine\Convert\ToJ
 - reads descriptions and quantity attributes;
 - unwraps nullables, arrays, dictionaries, tuples and generic parameters.
 
-We reuse that walk and replace the output side (JSON schema objects) with a Python code emitter.
+We reuse that walk with a Python code emitter on the output side.
 
 **Consequence of using reflection:** it only sees what survives compilation. Comments, the order things were
 written in, and default-value expressions are not visible (see gotcha 3).
@@ -65,7 +62,7 @@ Pydantic classes). This means the repo has a `dotnet` side and a `pytest` side.
 
 ## 3. What the real oM looks like (measured)
 
-Counted from the 2,007 schema files in `BHoM_JSONSchema` as a proxy for the oM. These are approximate
+Counted from 2,007 oM types, classified by the shape of their JSON schemas. These are approximate
 (classification is by schema shape); the converter will recount from the DLLs.
 
 | Fact | Count / finding | Why it matters |
@@ -370,7 +367,7 @@ assemblies were loaded, which types were skipped and why, and every fallback to 
 
 ### 14. C# folders do not follow namespaces (locating and placing `.cs` files)
 
-The generated Python path comes from the **namespace** (same rule as the JSON repo: drop `BH.oM.`, drop the first
+The generated Python path comes from the **namespace** (the BHoM folder rule: drop `BH.oM.`, drop the first
 segment, the rest become folders). The C# file path comes from wherever the developer put the file, and the two often
 disagree. Example **[verified]** from the spike type `ProjectIdentification`:
 
@@ -457,7 +454,7 @@ A project tree therefore has to be composed on top of the oM, not read from it.
 | Python to C# | pytocs | Last commit February 2023, Python 2 era, all output typed `object`. Annotated assignments are parsed but never used by the translator, so field types would not reach the C#. Source read; not built (the sandbox blocked building the clone). |
 | C# to Python | cs2python | Last commit 2018, early stage. |
 | Either, through JSON Schema | Pydantic `model_json_schema()` | Loses the base class, the `__bhom__` provenance, enum member names (only `[0, 1, 2]`), generic parameters, quantity markers and factory defaults. Tested. |
-| Either, through JSON Schema | datamodel-code-generator on the `BHoM_JSONSchema` files | No base classes, no defaults, BHoM-JSON `_t` and `_bhomVersion` fields, and the enum duplicated with `System.Enum` wrapper models. Tested. |
+| Either, through JSON Schema | datamodel-code-generator on the JSON Schema files of the oM | No base classes, no defaults, BHoM-JSON `_t` and `_bhomVersion` fields, and the enum duplicated with `System.Enum` wrapper models. Tested. |
 | C# to Python | pythonnet stub generators | Produce `.pyi` stubs for calling .NET from Python, not Pydantic classes. |
 | C# to TypeScript or JavaScript | Rosetta, Transpose | Wrong target language. |
 
@@ -511,7 +508,7 @@ on source and documentation plus the schema tests above, which show the informat
 
 | # | Decision | Outcome |
 |---|---|---|
-| 1 | Granularity | **One C# type per Python file.** Mirrors the JSON repo and the C# folders, gives clean diffs, and lets the PR Action map class ↔ file 1:1. Revisit only if import time (gotcha 10) is a problem. |
+| 1 | Granularity | **One C# type per Python file.** Mirrors the C# folders, gives clean diffs, and lets the PR Action map class ↔ file 1:1. Revisit only if import time (gotcha 10) is a problem. |
 | 2 | Package | A single wrapper package **`bhom_schema`** that contains the assembly folders: `bhom_schema/Geometry_oM/Curve/Line.py`, used as `from bhom_schema.Geometry_oM.Curve.Line import Line`. Avoids `Geometry_oM`, `Structure_oM`... becoming global import names. |
 | 3 | Python version | **3.12** minimum. Lets generated generics use `class Group[T: BHoMObject]` (verified), `X \| None` and other modern syntax with no fallbacks. Anyone on older Python can't use the package. |
 | 4 | Property names | Keep C# **PascalCase** unchanged. No mapping layer. |
@@ -623,7 +620,7 @@ raw dictionaries. That internal test file is just tooling data; it has nothing t
 
 ## 11. First spike: ten real test types
 
-Chosen by scanning `BHoM_JSONSchema` (and checking the C# source for inheritance). Together they cover every
+Chosen by scanning the oM types (and checking the C# source for inheritance). Together they cover every
 gotcha above. Ten slots; slot 8 is a pair, so eleven types, plus the types they depend on (`Point`, `IGeometry`, ...)
 which are generated and import-tested automatically.
 
@@ -688,6 +685,6 @@ Run in a throw-away virtual environment, not part of the repo.
 | `Enum` instance `E(0)` when no member is 0 | `ValueError`; the field must be required (`Flag` enums accept it) |
 | `double[,]` default read by enumeration | One flat sequence of cells; needs row-wise writing |
 | `class P[A, B: IOpening[A]]` | Pyright: "TypeVar constraint type cannot be generic"; `IOpening[Any]` works |
-| `datamodel-codegen` on `BHoM_JSONSchema` `ProjectIdentification.json` and `GradientCenteringOptions.json` | No base class, no defaults, wire-format fields, doubled enum |
+| `datamodel-codegen` on the JSON Schema files `ProjectIdentification.json` and `GradientCenteringOptions.json` | No base class, no defaults, wire-format fields, doubled enum |
 | Pydantic `model_json_schema()` of the probe models | Base class, provenance, enum names, generics, quantities lost |
 | `py2many --help` (v0.9) | No C# backend |

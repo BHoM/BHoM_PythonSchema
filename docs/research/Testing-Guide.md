@@ -11,8 +11,8 @@ The project has two converters, so the tests have two halves that feed each othe
 ```
  NUnit (C#)                                           pytest (Python)
  ----------                                           ---------------
- 1. generate Python from C# types ----writes----->  _output/fixtures/bhom_schema
-    (fixture assemblies + real BHoM)                 _output/spike/bhom_schema
+ 1. generate Python from C# types ----writes----->  _output/fixtures (BH/ and bhom_schema/_index)
+    (fixture assemblies + real BHoM)                 _output/spike
                                                               |
                                      test_fixtures, test_spike: import it, use it, run Pyright on it
                                      test_alignment: compare it with the C# manifest
@@ -31,10 +31,10 @@ So the C# tests are not only checks; they **produce the input** the Python tests
 | Path | What it is |
 |---|---|
 | `run-all.ps1` | Runs every stage in the right order. Use this unless you are working on one part. |
-| `Trial-BHoM.ps1` | Converts every oM class of BHoM/BHoM (after building `C:\Github\BHoM`) into `_output/bhom-trial` and checks it: imports, the comparison with the C#, the type list of BHoM_JSONSchema, Pyright, and the round trip, whose drafts the `bhom` case of `RoundTripTests` compiles. `python/trial_checks.py` holds its Python checks. Not part of `run-all.ps1`. |
-| `csharp/PythonSchemaGeneration.Tests/` | The NUnit tests (44 tests). |
+| `Trial-BHoM.ps1` | Converts every oM class of BHoM/BHoM (after building `C:\Github\BHoM`) into `_output/bhom-trial` and checks it: imports, the comparison with the C#, the type list against a clone of the published JSON schemas (its `-JsonSchema` option), Pyright, and the round trip, whose drafts the `bhom` case of `RoundTripTests` compiles. `python/trial_checks.py` holds its Python checks. Not part of `run-all.ps1`. |
+| `csharp/PythonSchemaGeneration.Tests/` | The NUnit tests (114 tests). |
 | `csharp/Fixtures/` | The fake oM assemblies `FixtureAlpha_oM` and `FixtureBeta_oM`: the test classes of the generator, in this repository. They started as a copy of [CSharpSchema_Test](https://github.com/BHoM/CSharpSchema_Test) and are separate from it: that repository is where the loop is rehearsed, and changes there never reach these tests. Their assembly `Description` names CSharpSchema_Test on purpose, because the generator reads the owning repository from it. See section 3. |
-| `python/` | The pytest tests (about 73 test cases) in four folders: `test_py2cs`, `test_fixtures`, `test_spike`, `test_alignment`. |
+| `python/` | The pytest tests (about 530 test cases) in five folders: `test_py2cs`, `test_support`, `test_fixtures`, `test_spike`, `test_alignment`. |
 | `notebooks/` | Notebooks to try a behaviour by hand in VS Code, with the setup in section 11 and a walkthrough in section 12 |
 | `python/support.py` | Shared helpers for the pytest folders. |
 | `golden/` | Committed "expected output" files. See section 6. |
@@ -60,8 +60,7 @@ You know this style already. Where to look:
 - `FixtureExtractionTests.cs`: what the generator produces for each fixture type (bases, defaults, type mapping, generics,
   metadata, paths, cycles). Most tests assert that the generated Python text contains an expected line.
 - `RealTypeTests.cs`: the same ideas against the real spike types. Marked `[Category("RealTypes")]`.
-- `GoldenAndWorkflowTests.cs`: golden-file comparisons, deterministic output, clean-up of stale files, and a guard that the
-  generator does not depend on the JSON schema repo.
+- `GoldenAndWorkflowTests.cs`: golden-file comparisons, deterministic output, and clean-up of stale files (a class file counts as generated when the type index lists it).
 - `RoundTripTests.cs`: compiles the drafted C# with Roslyn and writes `draft-manifest.json`. Marked `[Category("RoundTrip")]`.
 - `DocumentationTests.cs`: every C# method and constructor under `.ci` has a `[Description]` saying what it does and where it fits in the
   workflow. The Python counterpart is `test_py2cs/test_documentation.py`, which checks every function for a docstring. Golden expected-output
@@ -134,7 +133,7 @@ yet, or fails it when the `CI` environment variable is `true`. That is the Pytho
 A golden file is a committed copy of expected output. The test generates the output, compares it with the file, and fails on any
 difference. Use `golden/` when exact text matters:
 
-- `golden/fixtures/`: the Python generated for eight fixture classes, one per output shape (a class with many field kinds, a reference cycle, an interface, a get-only class, a flags enum, a plain enum, a generic, a same-named class in another assembly). The list is `GoldenTests.m_PinnedClasses`; add a class only for a shape no listed class shows. The manifest has no golden file: the alignment tests cover it.
+- `golden/fixtures/`: the Python generated (under `BH/`, with the type index of `FixtureAlpha_oM`) for eight fixture classes, one per output shape (a class with many field kinds, a reference cycle, an interface, a get-only class, a flags enum, a plain enum, a generic, a same-named class in another assembly). The list is `GoldenTests.m_PinnedClasses`; add a class only for a shape no listed class shows. The manifest has no golden file: the alignment tests cover it.
 - `golden/spike/`: a small, stable real type (`GradientCenteringOptions`).
 - `golden/py2cs/`: the C# that `py2cs` writes for small example classes.
 
@@ -149,16 +148,16 @@ Remove-Item Env:UPDATE_GOLDEN
 
 The same variable works for the Python golden tests (`test_py2cs`).
 
-## 7. The four pytest folders
+## 7. The five pytest folders
 
 They are run as **separate pytest sessions**, because the fixture and spike packages both contain folders such as `BHoM` and
 cannot be imported side by side in one process.
 
 | Folder | Needs | What it checks |
 |---|---|---|
-| `test_py2cs/` | nothing generated | The Python to C# converter on tiny hand-built packages: reading, diff, C# emission against golden files, finding and placing files, repo resolution, the planned output, the command line. `helpers.py` has the builders (`module(...)` writes source in the generated style, `package(...)` writes it to disk). Two tests use the real `C:\Github\dKoP_Toolkit` clone and are skipped if it is missing. |
+| `test_py2cs/` | nothing generated | The Python to C# converter on tiny hand-built packages: reading, diff, C# emission against golden files, finding and placing files, repo resolution, the planned output, the command line. `helpers.py` has the builders (`module(...)` describes a class by its C# name, `write_class(...)` and `package(...)` write it under `BH/` with its entry in the type index). |
 | `test_fixtures/` | `_output/fixtures` | The generated fixture Python **behaves** correctly: every module imports, Pyright strict is clean, interface fields accept and reject the right objects, defaults are not shared, enums, generics, cycles, same-named classes. |
-| `test_spike/` | `_output/spike` | The same ideas on the real spike types. `test_json.py` also checks the JSON: round trips, a JSON Schema for every class, and (with a read-only clone of BHoM_JSONSchema next to this repository, or at `BHOM_JSONSCHEMA_ROOT`) that what Python writes validates against the published schemas |
+| `test_spike/` | `_output/spike` | The same ideas on the real spike types. `test_json.py` also checks the JSON: round trips, a JSON Schema for every class, and (only with a read-only clone of the published JSON schemas, found through `BHOM_JSONSCHEMA_ROOT`) that what Python writes validates against them |
 | `test_support/` | nothing generated | The hand-written support package alone, with small stand-in classes: `_t`, `_bhomVersion`, interface fields (`Polymorphic`), enums by name, and their JSON Schema |
 | `test_alignment/` | both outputs | Two structural checks: the Python read back by `py2cs` equals what C# reflection reported, and the drafted-then-compiled C# equals the original. |
 
@@ -173,7 +172,7 @@ Everything, in the right order:
 .ci\unit-tests\run-all.ps1
 ```
 
-Its stages are: build; NUnit (which generates `_output`); `py2cs drafts`; NUnit round trip; the four pytest folders; Pyright.
+Its stages are: build; NUnit (which generates `_output`); `py2cs drafts`; NUnit round trip; the five pytest folders; Pyright.
 
 One part, from the repository root with the virtual environment's Python:
 

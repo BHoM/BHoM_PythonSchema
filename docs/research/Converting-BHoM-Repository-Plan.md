@@ -1,12 +1,14 @@
 # Plan: converting every oM class of BHoM/BHoM into `bhom_schema`
 
+Status: written before the BH namespace layout. Class files are now written under `BH/<C# namespace path>/<Name>.py` and hold no `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does.
+
 Until now the package only held the classes of test repositories (`BHoM/CSharpSchema_Test`, `BHoM/DataSchema_Toolkit`) and the five
 base classes they import from `BHoM.dll`. This plan adds the whole of [BHoM/BHoM](https://github.com/BHoM/BHoM) (`C:\Github\BHoM`):
 `BHoM.dll` and its 29 oM assemblies, about 1,200 public classes, interfaces and enums (Structure_oM alone has about 235 source files).
 
 It builds on two existing guides and does not repeat them:
 
-- [Converting-All-oM-Classes.md](Converting-All-oM-Classes.md): the trial run into `_output` and checks 1 to 7.
+- [Converting-All-oM-Classes.md](Converting-All-oM-Classes.md): the trial run into `_output` and checks 1 to 6.
 - [Generating-the-Real-Package.md](Generating-the-Real-Package.md): the real run into `src/bhom_schema`, the success criteria and the commit.
 
 What is new here is everything that changes once **the main BHoM repository** is in scope: decisions, the repository configuration,
@@ -25,7 +27,6 @@ built 2026-12-04:
 | Trial on BHoM/BHoM alone (`.ci\unit-tests\Trial-BHoM.ps1`) | 1,150 of 1,150 types (31 assemblies, `Classification_oM` included), 1,295 files, 0 types in reference cycles, 116 warnings of 5 kinds, about 16 s |
 | Every module imports | 1,150 of 1,150 |
 | Structural comparison (C# manifest against the Python read back) | 0 problems |
-| Type list against BHoM_JSONSchema | Equal, except the 106 attribute classes the generator leaves out on purpose and `Classification_oM/Element/RICSCategory`, newer than the JSON repo's build |
 | Pyright strict | 0 errors |
 | Python to C# round trip (all 1,150 drafts compiled with Roslyn and reflected back) | Passes, after the `py2cs` fixes of section 4 (536 compile errors before) |
 | Rehearsal of the weekly run: the three converted repositories into a copy of `src/bhom_schema`, with the committed baseline | 1,201 of 1,201 types, baseline passes, `verify --skip-failing` 0 problems, nothing skipped; the files already committed are unchanged apart from the new implementers listed in the five base interfaces |
@@ -36,7 +37,7 @@ built 2026-12-04:
 | # | Decision | Recommendation | Why |
 |---|---|---|---|
 | D1 | May a Python pull request raise a linked C# pull request in BHoM/BHoM? | **No, not in the first stage.** Convert BHoM/BHoM, but keep it out of the list of repositories C# pull requests may be raised in | Today one file, `Converted-repositories.txt`, means both "convert this" and "C# PRs may be raised here". Adding BHoM/BHoM to it would let any Python PR touching e.g. `Structure_oM/Elements/Bar.py` open a draft in the main repository. That needs the agreement of the BHoM maintainers and the App installed on BHoM/BHoM |
-| D2 | Include `Test_oM`? | **Yes** | BHoM_JSONSchema has it, and the two repositories should list the same types (check 2) |
+| D2 | Include `Test_oM`? | **Yes** | It is an oM assembly of BHoM/BHoM like the others |
 | D3 | Which C# branch is converted? | `develop` of BHoM/BHoM, as for the other repositories | The weekly generation already clones `develop` |
 | D4 | Publish to real PyPI once BHoM/BHoM is in? | **Later**, as its own step (section 9). Keep TestPyPI for alphas and releases until the package has run a few weekly cycles | [Workflows.md](../Workflows.md) already names this as the trigger for real PyPI |
 | D5 | How does the first, very large drop land? | **Through the weekly generation workflow** (commit straight to `develop`), not a pull request holding 1,300 files | See section 6: a Python PR would start the alignment and linked-PR machinery for every file |
@@ -50,7 +51,7 @@ Found while preparing this plan (2026-12-03): the generator in `.ci/generation/P
 `FileLoadException: Could not load file or assembly 'BHoM, Version=10.0.0.0'` (the same assembly name loaded twice from two paths).
 Rebuilding the generator then failed, because `JsonSchema_oM.dll` and `JsonSchema_Engine.dll` are no longer installed.
 
-1. Build, in this order, from `develop`: `C:\Github\BHoM\BHoM.sln`, `BHoM_Engine`, `JSONSchema_Toolkit`. Their post-build steps copy the
+1. Build, in this order, from `develop`: `C:\Github\BHoM\BHoM.sln`, `BHoM_Engine`, and the toolkit that holds `JsonSchema_oM` and `JsonSchema_Engine`, which the generator still references. Their post-build steps copy the
    dlls to `%ProgramData%\BHoM\Assemblies`.
 2. Rebuild the generator so its own copies of `BHoM.dll` and the other references match:
 
@@ -60,7 +61,7 @@ Rebuilding the generator then failed, because `JsonSchema_oM.dll` and `JsonSchem
 
 3. Note the commit of each repository you built; the trial results in phase 1 belong to those commits.
 
-Done on 2026-12-04: BHoM, BHoM_JSONSchema and JSONSchema_Toolkit were rebuilt and the generator rebuilt with them. The CI never has
+Done on 2026-12-04: BHoM, BHoM_Engine and the toolkit that holds `JsonSchema_Engine` were rebuilt and the generator rebuilt with them. The CI never has
 this problem, because it builds the generator after the BHoM repositories on a clean machine.
 
 ## 3. Phase 1: trial run on BHoM/BHoM only (done)
@@ -90,11 +91,9 @@ Copy-Item -Recurse src/bhom_schema/_support "$trial/bhom_schema"
 dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll --output .ci/unit-tests/_output/bhom-trial/bhom_schema --assemblies .ci/unit-tests/_output/bhom-trial/assemblies --repos BHoM/BHoM --manifest .ci/unit-tests/_output/bhom-trial/manifest.json --report .ci/unit-tests/_output/bhom-trial/report.txt --baseline-warnings .ci/generation/warnings-baseline.txt
 ```
 
-Then run checks 1 to 7 of [Converting-All-oM-Classes.md](Converting-All-oM-Classes.md) against this folder, with two changes:
+Then run checks 1 to 6 of [Converting-All-oM-Classes.md](Converting-All-oM-Classes.md) against this folder, with one change:
 
-- **Check 2** (type list against BHoM_JSONSchema): restrict the comparison to the 30 BHoM/BHoM folders. Every difference inside them
-  is a finding, since both repositories now read the same assemblies.
-- **Check 6** (Python to C# round trip): run it here, not as optional. Linked C# PRs into BHoM/BHoM come later (D1), and they depend on
+- **Check 5** (Python to C# round trip): run it here, not as optional. Linked C# PRs into BHoM/BHoM come later (D1), and they depend on
   `py2cs` reading these classes correctly. Compile the drafts of at least `Geometry_oM`, `Structure_oM` and `BHoM`.
 
 Record the results in a table like section 5 of the trial guide: types available and generated, modules that import, Pyright errors,
@@ -194,7 +193,7 @@ The package grows from about 50 generated files to about 1,300. Measure each bef
 |---|---|---|
 | Pyright strict over `src` (pr-checks, alpha, release) | Run time and memory on 1,300 files | Keep strict; if over a few minutes, run it only on changed files in pr-checks and on everything in the weekly run |
 | `py2cs check`, `align`, `plan`, `notes` | They read the whole package with `read_package` | Profile `read_package`; restrict `align` to the changed classes (it already generates only those) |
-| pytest JSON round trip against BHoM_JSONSchema | Now covers many more types | Parametrise per assembly so failures are readable |
+| pytest JSON round trip | Now covers many more types | Parametrise per assembly so failures are readable |
 | Weekly generation | A first commit of 1,300 files | One-off; later weeks only carry the C# changes of the week |
 | Wheel | Size and install time | Check the wheel stays a few MB; no change expected |
 
@@ -250,7 +249,7 @@ All three share the concurrency group `develop-publishing`: a run started while 
 ## 8. Phase 6: users, docs and downstream code (done, except item 4's republish)
 
 1. **Smoke test** in a clean virtual environment from TestPyPI: build a `Structure_oM` `Bar` with a `Geometry_oM` `Line`, dump it to JSON,
-   load it back, and load a JSON file written by BHoM in C# (one from BHoM_JSONSchema's examples or from a Grasshopper export).
+   load it back, and load a JSON file written by BHoM in C# (one from a Grasshopper export).
 2. **`DataSchema_oM`, `mapping`, `tables`**: run their tests unchanged; they import only `bhom_schema.BHoM` base classes, which must be stable.
 3. **Docs to update**: README (the "Changing the Python classes" rules apply to BHoM/BHoM classes, except that no linked PR is raised),
    [Generating-the-Real-Package.md](Generating-the-Real-Package.md) section 0 ("Current state"), [Workflows.md](../Workflows.md) (the repository
@@ -262,7 +261,7 @@ All three share the concurrency group `develop-publishing`: a run started while 
 
 **Done:** items 1 and 2 ran against the rehearsal package (a `Bar` on two `Node`s, a `Line` and a `Panel` round-trip through JSON with
 `_t`, and the `Bar` JSON Schema builds; the 220 support, `mapping` and `tables` tests pass). Loading a JSON file written by C# is left to the
-alpha, since the pr-checks JSON tests already compare with BHoM_JSONSchema. `mapping` looks only at `bhom_schema.DataSchema_oM` by
+alpha, since the pr-checks JSON tests already cover the format. `mapping` looks only at `bhom_schema.DataSchema_oM` by
 default, so its class names stay unambiguous. Item 3 is done. Item 4: the skill and the workspace instructions now mention the BHoM classes;
 republishing them to the workspace with `publish.py` is left to you, because it writes to the workspace.
 
@@ -311,8 +310,7 @@ All four must succeed with no errors; `run-all.ps1` covers NUnit, pytest and Pyr
 
 1. `develop` holds every class of BHoM/BHoM's `develop`, generated by the weekly workflow, and the second weekly run after it only
    carries that week's C# changes.
-2. All modules import, Pyright strict reports 0 errors, the structural comparison reports 0 problems, and the type list equals
-   BHoM_JSONSchema's for the 30 BHoM/BHoM folders.
+2. All modules import, Pyright strict reports 0 errors, and the structural comparison reports 0 problems.
 3. No linked C# pull request can be raised in BHoM/BHoM (unless D1 was "yes"), and a test checks it.
 4. pr-checks, the alpha and a dry-run release are green, and the final test build of phase 8 passes.
 5. The docs listed in phase 6 describe the new state.

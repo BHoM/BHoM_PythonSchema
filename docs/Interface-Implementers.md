@@ -10,7 +10,7 @@ package know which classes those are, so that it can load such a property from B
 - When a JSON value arrives for an interface-typed property, Python reads its `_t`, finds that class's line, checks that the class
   implements the interface, and imports that one file.
 - We compared six ways of doing this (section 3). This one loads every BHoM JSON value, imports only what is used, cannot create import
-  cycles, gives the same answer whatever was imported before, accepts the same `_t` values as BHoM_JSONSchema, and changes one line when
+  cycles, gives the same answer whatever was imported before, accepts only the `_t` values of the C# classes, and changes one line when
   a class is added.
 
 Section 5 answers a related question: why an interface's own properties are kept in the type index rather than written as fields.
@@ -49,7 +49,7 @@ flowchart LR
 | R2 | Import only what is used | Notebooks restart often, and 11 s per restart is too slow |
 | R3 | No import cycles | `IGeometry` can hold a `CompositeGeometry`, which holds a list of `IGeometry`. A cycle breaks imports |
 | R4 | The same answer every time, whatever was imported before | A load must not succeed or fail depending on what the notebook happened to import earlier |
-| R5 | The same allowed `_t` values as BHoM_JSONSchema | JSON valid in one must be valid in the other |
+| R5 | The allowed `_t` values are those of the C# classes, fixed at generation time | JSON that BHoM writes must load, and JSON naming a class the C# does not have must be refused |
 | R6 | Cheap to keep up to date | The package is regenerated every week |
 
 ## 3. The options
@@ -123,7 +123,7 @@ class SchemaModel(BaseModel):
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
         # Runs when the file of each class is imported
-        REGISTRY[cls.__bhom__["clr_name"]] = cls
+        REGISTRY[clr_name(cls)] = cls
 
 # In a fresh notebook:
 from BH.oM.Structure.Elements.Edge import Edge
@@ -136,7 +136,7 @@ Edge.model_validate_json('{"Curve": {"_t": "BH.oM.Geometry.Arc", ...}}')  # the 
 - **Cons:**
   - A class is in the table only if something already imported it. Loading `{"_t": "BH.oM.Geometry.Arc"}` works if the notebook imported
     `Arc` earlier, and fails otherwise. That breaks R4, and it would be very confusing to users.
-  - The allowed set is not fixed, so it cannot match BHoM_JSONSchema (R5).
+  - The allowed set is not fixed, so it cannot match the C# classes (R5).
 - **Verdict:** rejected because of R4.
 
 ### D. Import the whole package on first use, then ask Python for the subclasses
@@ -150,7 +150,7 @@ def implementers_of(interface: type) -> dict[str, type]:
         importlib.import_module(module)
 
     # Python now knows every class that derives from the interface
-    return {cls.__bhom__["clr_name"]: cls for cls in all_subclasses(interface)}
+    return {clr_name(cls): cls for cls in all_subclasses(interface)}
 ```
 
 - **Pros:** nothing generated, and always complete within the package.
@@ -162,28 +162,23 @@ def implementers_of(interface: type) -> dict[str, type]:
 ### E. The generator writes the list of implementers into each interface, as text
 
 The generator knows every implementer: it reads them from the compiled assemblies by reflection. So it writes them into each interface's
-metadata, as C# name → module path. This is how BHoM_JSONSchema does it: each interface schema lists its implementers as the allowed values
-of `_t`.
+metadata, as C# name → module path, so each interface lists its implementers as the allowed values of `_t`.
 
 ```python
-# What option E would generate in BHoM/IBHoMObject.py: text only, nothing is imported
+# What option E would generate in BH/oM/Base/IBHoMObject.py: text only, nothing is imported
 class IBHoMObject(IObject):
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.Base.IBHoMObject',
-        'kind': 'interface',
-        'implementers': {
-            'BH.oM.Acoustic.Panel': 'Acoustic_oM.Panel',
-            'BH.oM.Acoustic.RT60': 'Acoustic_oM.RT60',
-            ...   # 528 entries
-        },
+    IMPLEMENTERS: ClassVar[dict[str, str]] = {
+        'BH.oM.Acoustic.Panel': 'BH.oM.Acoustic.Panel',
+        'BH.oM.Acoustic.RT60': 'BH.oM.Acoustic.RT60',
+        ...   # 528 entries
     }
 ```
 
 - **Pros:** meets R1 to R5. Only the class that `_t` names is imported, and there are no cycles, because the entries are text. The
-  allowed set is fixed at generation time, from the C#, and is the same as BHoM_JSONSchema's.
+  allowed set is fixed at generation time, from the C#.
 - **Cons:** the same class is written into every interface above it.
   - **Size and noise.** Measured on the package: 3,115 entries in 176 files, 330 KB, about 14% of the generated text. `IBHoMObject.py`
-    would be 550 lines, almost all of it list. For comparison, BHoM_JSONSchema's `IObject.json` is 646 KB and `IBHoMObject.json` 335 KB.
+    would be 550 lines, almost all of it list.
   - **Churn.** Adding one class changes the file of every interface above it: 3 files for a typical class, up to 12. A new structural
     element would touch `IObject`, `IBHoMObject` and several Structure interfaces in every weekly diff.
   - **Trimming does not fix it.** Only 67 of the 176 lists are used by a generated property; the others belong to interfaces such as
@@ -227,7 +222,7 @@ value of a session, and kept, still without importing any class.
 | R2 imports only what is used | **No** | Yes | Yes | **No** (about 11 s) | Yes | Yes |
 | R3 no cycles | **No** (15 groups) | Yes | Yes | At risk | Yes | Yes |
 | R4 deterministic | Yes | Yes | **No** | Yes | Yes | Yes |
-| R5 same as BHoM_JSONSchema | Yes | No | No | Yes, within the package | Yes | Yes |
+| R5 only the C# classes | Yes | No | No | Yes, within the package | Yes | Yes |
 | R6 cheap to maintain | Generated | Nothing to do | Nothing to do | Nothing to do | Generated, noisy diffs | Generated, one line per class |
 
 ```mermaid
@@ -307,7 +302,7 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
   type checker, but it also tells Pydantic how to check and load the value. It is the Python equivalent of putting a custom `JsonConverter`
   on a C# property: the property type does not change, but loading it follows the four steps above.
 - **Where it is.** [src/bhom_schema/_support/polymorphic.py](../src/bhom_schema/_support/polymorphic.py), in the hand-written `_support`
-  folder that the generator never overwrites. It is about 140 lines. Besides `Polymorphic`, it has three helpers:
+  folder that the generator never overwrites. It is about 130 lines. Besides `Polymorphic`, it has three helpers:
   - `registered_classes` reads the type index once and keeps the classes JSON can name;
   - `implementers_of` gives the implementers of an interface from it;
   - `load_class` imports the one file that a `_t` names.
@@ -322,8 +317,8 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
   A property typed with a plain class, such as `Start: Point` in `Line`, is not wrapped, because there is only one class to build.
   Base classes and interfaces in a class declaration (`class Line(SchemaModel, ICurve)`) are never wrapped either. `Polymorphic` is only
   about property values.
-- **The JSON Schema.** `model_json_schema()` describes an interface property as BHoM_JSONSchema does: `_t` is required and one of the
-  implementers, and an if/then rule per class gives the rest.
+- **The JSON Schema.** `model_json_schema()` describes an interface property with `_t` required and one of the implementers, and an if/then
+  rule per class gives the rest.
 
 ### 4.3 Keeping the index right
 
@@ -333,8 +328,8 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
   replacing it.
 - **`py2cs verify --skip-failing`**, which deletes a generated module that does not import, also removes that class's lines from the
   index. So no interface keeps a class whose file is gone.
-- **An interface written by hand** may carry its own `implementers` list in a marker. When it does, that list is used instead of the
-  index.
+- **Generated or hand-written.** A class file counts as generated when the index lists it. The generator and `py2cs verify --skip-failing`
+  never delete a file the index does not list.
 
 ### 4.4 How it is tested
 
@@ -344,14 +339,12 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
   from its C# name; an interface property accepts
   an implementer and refuses any other class; an error names the class that `_t` chose.
 - **The real package:** an `Edge` saved to JSON loads back with its `Curve` as a `Line`, and every class has a JSON Schema.
-- **BHoM_JSONSchema:** the JSON that Python writes is validated against the published schemas, and the JSON Schema of an interface
-  property has the same shape, so the allowed `_t` values are the same (R5).
+- **The JSON Schema:** the JSON Schema of an interface property lists the same `_t` values as the index (R5).
 - **Pyright strict** passes on the whole package.
 
 ### 4.5 Limits
 
 - **Closed world.** Only classes in the package can be loaded. A `_t` from a toolkit that is not converted is refused with a clear message.
-  BHoM_JSONSchema has the same limit.
 - **A class added by hand** in a Python pull request is accepted as an object at once, but not from JSON until the next generation adds its
   line. The author can add the line by hand if they need it sooner.
 - **A broken index** would break JSON loading for every interface that its classes implement. Tests cover the index.
@@ -386,7 +379,7 @@ class BHoMObject(SchemaModel, IBHoMObject):
 
 **Short answer:** a C# interface property is a promise that an implementer provides a value. It stores nothing. In Pydantic, an annotation
 on a class is a stored field that every subclass inherits. Writing the interface's properties as annotations would turn the promise into
-storage, and the Python classes would stop matching C# and BHoM_JSONSchema.
+storage, and the Python classes would stop matching C#.
 
 ### What would go wrong if they were fields
 

@@ -430,7 +430,7 @@ namespace PythonSchemaGeneration.Tests
         {
             foreach (RenderedType type in FixtureOutput.Result.Types)
             {
-                string copyright = type.Text.Split('\n')[1];
+                string copyright = type.Text.Split('\n').First(line => line.StartsWith("# Copyright"));
                 Assert.That(copyright, Is.EqualTo("# Copyright (c) the respective contributors. All rights reserved."), type.Ref.RelativePath);
             }
         }
