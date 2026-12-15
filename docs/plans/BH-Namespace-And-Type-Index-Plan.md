@@ -524,12 +524,14 @@ Checks on the PR; all must pass before merge:
 
 Disable the scheduled workflows again and `git revert -m 1 <merge commit>`. Because the switch is one merge commit, this restores the old tree and the old workflows together. Notebooks can pin the previous alpha (`pip install "bhom-schema==<previous alpha>"`) until the fix is in. Existing Delta tables are untouched either way: their `bhom.type` property and `_t` values are C# names, which do not change.
 
-### Clean-up, at least one release later
+### Clean-up (done)
 
-- Remove the marker and `ClrType` fallback from `type_info` and `tables`.
-- Remove the old-layout reader from `py2cs`, once no release tag that `release.yml` compares against (`notes --base-root`) has the old layout.
-- Remove `migrate-layout` once no open PR needs it.
-- An import shim for `bhom_schema.<Assembly>_oM...` paths is not planned. Add one only if users outside this repository report notebooks that still use them.
+Done after Phase 3, when no release tag existed (`release.yml` compares a release with the previous `v*.0` tag, and there is none), so no tree in the old layout could be a base:
+
+- The `__bhom__` marker and `ClrType` fallbacks are gone from `type_info`, `polymorphic` and the field readers. `ClrType` stays only as the carrier that hands the C# type from the index to the table helpers; it is never written in a class file.
+- The old-layout reader, `py2cs migrate-layout` and the `layout-migration` label are gone, with the old-layout fixture and their tests.
+- The generator no longer lists or deletes `bhom_schema/<Assembly>_oM` folders, and `schema_overview` no longer reads `bhom_schema.<Assembly>` names.
+- An import shim for `bhom_schema.<Assembly>_oM...` paths was not added.
 
 ## Decided
 

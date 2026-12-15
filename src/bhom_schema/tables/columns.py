@@ -89,7 +89,7 @@ def quote(name: str) -> str:
 def bare(annotation: Any, markers: Sequence[object] = ()) -> tuple[Any, list[object]]:
     """Removes `Annotated` and `| None` from an annotation, and returns the bare type with every marker that was inside it, after `markers`.
 
-    `Annotated[int, ClrType('long')] | None` gives `int` and the ClrType.
+    `Annotated[float, Quantity('Length', 'm')] | None` gives `float` and the Quantity.
     """
     found = list(markers)
     while True:
@@ -136,7 +136,7 @@ def element_type(annotation: Any, clr: str | None) -> str:
 def column_type(annotation: Any, markers: Sequence[object] = ()) -> str:
     """Returns the Spark SQL type of a primitive annotation, or raises UnmappedType when the type has no column of its own.
 
-    `markers` are the metadata of the field (pydantic keeps `ClrType` there, outside the annotation); they tell `long` from `int`, `float` from `double`.
+    `markers` are the metadata of the field, with its C# type from the index as a `ClrType` (see `field_markers`); they tell `long` from `int`, `float` from `double`.
     """
     kind, found = bare(annotation, markers)
     clr = clr_name_of(found)

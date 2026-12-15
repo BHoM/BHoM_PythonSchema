@@ -1,6 +1,6 @@
 """C# type text for fields: the default C# type of each Python type, the C# types a Python type can stand for, and the range of the C# integer types.
 
-A field's C# type is only recorded (in the type index, or today in a `ClrType` marker) when it is not the default for its Python type. Everything here
+A field's C# type is only recorded in the type index when it is not the default for its Python type. Everything here
 works on C# type text as the generator writes it, such as `System.Collections.Generic.List<double>` or `long?`.
 
 Only the standard library is used, so `py2cs` loads this file as it is, without pydantic or an installed package.

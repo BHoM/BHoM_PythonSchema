@@ -48,7 +48,7 @@ def unwrap(annotation: Any) -> tuple[Any, bool]:
 def keyed_fields(model: type[BaseModel]) -> tuple[KeyedField, ...]:
     """Lists the fields of a class that BHoM writes as key/value arrays: a `dict` whose key is not a string, and a list of pairs that came from a C# dictionary.
 
-    The list of pairs is what a dictionary with a class as its key becomes, since a class cannot be a Python dictionary key; the C# type of the field (from the index or its ClrType marker) says it is a dictionary.
+    The list of pairs is what a dictionary with a class as its key becomes, since a class cannot be a Python dictionary key; the C# type of the field (from the index) says it is a dictionary.
     """
     found: list[KeyedField] = []
     for name, info in model.model_fields.items():

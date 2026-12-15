@@ -32,7 +32,7 @@ outputs:
     description: The same repositories as a comma-separated list of names, for the App token
     value: ${{ steps.repos.outputs.names }}
   labels:
-    description: The labels of the pull request, comma-separated, for py2cs (assembly:<Assembly>, layout-migration)
+    description: The labels of the pull request, comma-separated, for py2cs (assembly:<Assembly>)
     value: ${{ steps.pr.outputs.labels }}
 
 runs:
@@ -97,7 +97,6 @@ runs:
         PYTHONPATH: head/.ci/generation
         LABELS: ${{ steps.pr.outputs.labels }}
       run: |
-        # The label layout-migration, or a change that leaves the C# as it is (the switch to the namespace layout), gives no repository
         repos=$(python -m py2cs repos --base-root base/src/bhom_schema --head-root head/src/bhom_schema --allowed-repos base/Linked-PR-repositories.txt --converted-repos base/Converted-repositories.txt --labels "$LABELS" 2> repos-notes.txt) || { cat repos-notes.txt >&2; exit 1; }
         cat repos-notes.txt >&2
         # Classes of a converted repository without linked pull requests (such as BHoM/BHoM) get no draft: say so on the run page

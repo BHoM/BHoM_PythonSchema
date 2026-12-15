@@ -1,10 +1,7 @@
-"""Where the classes of a package are, in either of its two layouts, and the type index of the namespace layout.
+"""Where the classes of a package are, and the type index.
 
-- Today's layout: one folder per C# assembly under `bhom_schema` (`bhom_schema/Structure_oM/Elements/Bar.py`), each class with a `__bhom__` marker.
-- The namespace layout: one folder per C# namespace under `BH` (`BH/oM/Structure/Elements/Bar.py`), with no marker. The class's C# name is its module
-  path; its assembly, kind and what Python cannot say come from the type index, `bhom_schema/_index/<Assembly>.py`.
-
-Both are read into the same manifest, keyed by C# name. The index is read with ast, never imported.
+One folder per C# namespace under `BH` (`BH/oM/Structure/Elements/Bar.py`), with no marker in the file. The class's C# name is its module path; its assembly,
+kind and what Python cannot say come from the type index, `bhom_schema/_index/<Assembly>.py`. The index is read with ast, never imported.
 """
 
 from __future__ import annotations
@@ -17,32 +14,24 @@ from typing import Any, cast
 ROOT_PACKAGE = "bhom_schema"
 NAMESPACE_PACKAGE = "BH"
 INDEX_FOLDER = "_index"
-# The folders of the package that are written by hand, never generated: they are Python tools, not oM classes, so none of the one-class-per-file rules apply to them
-HAND_WRITTEN = {"_support", "tables", "mapping"}
-# Generated folders that hold no class: the type index
-NOT_CLASSES = {INDEX_FOLDER}
-# Generated files that hold no class
-NOT_CLASS_FILES = {"__init__.py", "_version.py", "_registry.py"}
 # A guessed assembly owns at least a namespace this long, such as BH.oM.Structure: BH.oM alone says nothing
 SHORTEST_OWNED_NAMESPACE = 3
 
 @dataclass(frozen=True)
 class Layout:
-    """The layout of a package: the folder module paths start from, and whether classes are laid out by namespace."""
+    """The layout of a package: the folder that holds `BH` and `bhom_schema`, from which every module path starts."""
 
-    # The bhom_schema folder in today's layout; the folder that holds BH (and bhom_schema) in the namespace layout
     root: Path
-    namespaced: bool
 
     @property
     def package(self) -> Path:
-        """Returns the `bhom_schema` folder, which holds the support package, `_version.py` and the type index in both layouts."""
-        return self.root / ROOT_PACKAGE if self.namespaced else self.root
+        """Returns the `bhom_schema` folder, which holds the support package, `_version.py` and the type index."""
+        return self.root / ROOT_PACKAGE
 
     @property
     def import_root(self) -> Path:
         """Returns the folder to put on `sys.path` so the class modules and `bhom_schema` import from this package."""
-        return self.root if self.namespaced else self.root.parent
+        return self.root
 
     def class_modules(self) -> list[str]:
         """Lists the dotted module names of the class files, sorted as the files are."""
@@ -51,63 +40,37 @@ class Layout:
     @property
     def index_folder(self) -> Path:
         """Returns the folder of the type index, `bhom_schema/_index`."""
-        return self.root / ROOT_PACKAGE / INDEX_FOLDER if self.namespaced else self.root / INDEX_FOLDER
+        return self.package / INDEX_FOLDER
 
     def class_files(self) -> list[Path]:
-        """Lists the files of the package that hold a class, sorted: every `.py` file under `BH`, or under `bhom_schema` but the hand-written and generated
-        files that hold none."""
-        if self.namespaced:
-            return sorted(p for p in (self.root / NAMESPACE_PACKAGE).rglob("*.py") if p.name != "__init__.py")
-
-        files: list[Path] = []
-        for path in sorted(self.root.rglob("*.py")):
-            if path.name in NOT_CLASS_FILES or path.relative_to(self.root).parts[0] in HAND_WRITTEN | NOT_CLASSES:
-                continue
-
-            files.append(path)
-
-        return files
+        """Lists the files of the package that hold a class, sorted: every `.py` file under `BH`."""
+        return sorted(p for p in (self.root / NAMESPACE_PACKAGE).rglob("*.py") if p.name != "__init__.py")
 
     def is_class_module(self, module: str) -> bool:
         """Tells whether an imported module is one of the package's class modules, not the support package or a third-party one."""
-        if self.namespaced:
-            return module.startswith(NAMESPACE_PACKAGE + ".")
-
-        return module.startswith(ROOT_PACKAGE + ".") and not module.startswith(ROOT_PACKAGE + "._support")
+        return module.startswith(NAMESPACE_PACKAGE + ".")
 
     def path_of(self, module: str) -> Path | None:
         """Returns the file of a class module, or None when the module is not one of the package's or its file does not exist."""
         if not self.is_class_module(module):
             return None
 
-        parts = module.split(".") if self.namespaced else module.split(".")[1:]
-        path = self.root.joinpath(*parts).with_suffix(".py")
+        path = self.root.joinpath(*module.split(".")).with_suffix(".py")
         return path if path.exists() else None
 
     def module_of(self, path: Path) -> str:
         """Returns the dotted module name of a class file."""
-        parts = path.relative_to(self.root).with_suffix("").parts
-        return ".".join(parts if self.namespaced else (ROOT_PACKAGE, *parts))
+        return ".".join(path.relative_to(self.root).with_suffix("").parts)
 
 def layout_of(root: Path) -> Layout:
-    """Works out the layout of a package root, which may be the `bhom_schema` folder, the folder that holds it, or the `BH` folder.
+    """Works out the layout of a package root, which may be the folder that holds `BH` and `bhom_schema` (`src`), the `bhom_schema` folder or the `BH` folder.
 
-    A `BH` folder in the root, or beside the `bhom_schema` folder given, means the namespace layout; anything else is today's layout. So the workflows
-    pass the same `src/bhom_schema` before and after the switch.
+    The workflows pass `src/bhom_schema`; the classes are in the `BH` folder beside it.
     """
-    if root.name == NAMESPACE_PACKAGE:
-        return Layout(root.parent, True)
+    if root.name in (NAMESPACE_PACKAGE, ROOT_PACKAGE):
+        return Layout(root.parent)
 
-    if (root / NAMESPACE_PACKAGE).is_dir():
-        return Layout(root, True)
-
-    if root.name == ROOT_PACKAGE and (root.parent / NAMESPACE_PACKAGE).is_dir():
-        return Layout(root.parent, True)
-
-    if root.name != ROOT_PACKAGE and (root / ROOT_PACKAGE).is_dir():
-        return Layout(root / ROOT_PACKAGE, False)
-
-    return Layout(root, False)
+    return Layout(root)
 
 @dataclass
 class TypeIndex:

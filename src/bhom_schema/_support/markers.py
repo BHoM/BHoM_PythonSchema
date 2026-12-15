@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ClrType:
-    """The original C# type of a field when it cannot be recovered from the Python annotation."""
+    """The C# type the type index records for a field, as the table helpers carry it in the field's metadata (`field_markers`); never written in a class file."""
     name: str
 
 

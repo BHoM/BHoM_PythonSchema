@@ -12,7 +12,7 @@ name: C# PR
 
 on:
   pull_request:
-    # labeled and unlabeled: adding assembly:<Assembly> or layout-migration plans again without a new commit
+    # labeled and unlabeled: adding assembly:<Assembly> plans again without a new commit
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
     paths:
       - 'src/bhom_schema/**'

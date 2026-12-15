@@ -113,7 +113,7 @@ namespace PythonSchemaGeneration
 
             if (options.OutputFolder != null)
             {
-                //The output holds BH and bhom_schema; --output may also name the bhom_schema folder, as it did before the namespace layout
+                //The output holds BH and bhom_schema; --output may also name the bhom_schema folder
                 string root = OutputWriter.OutputRoot(options.OutputFolder);
                 MergeExistingIndexes(root, result.IndexFiles, options.TypeFilter != null ? null : repoAssemblies, options.TypeFilter == null && options.Repos == null);
                 result.FilesWritten = OutputWriter.Write(root, result.Types, options.TypeFilter == null, reporter, repoAssemblies, result.IndexFiles);
@@ -193,8 +193,7 @@ namespace PythonSchemaGeneration
         /***************************************************/
 
         [Description("Warns about every assembly of the type index that this full run did not generate (for example because its build failed), or deletes its " +
-            "classes and its index module with --clean-missing-assemblies. Also warns about, or deletes, the assembly folders of bhom_schema left from before the " +
-            "namespace layout. Run calls it after the classes are written; the warning is a new kind for the baseline, so the weekly run fails loudly.")]
+            "classes and its index module with --clean-missing-assemblies. Run calls it after the classes are written; the warning is a new kind for the baseline, so the weekly run fails loudly.")]
         private static void HandleMissingAssemblies(string root, GenerationOptions options, GenerationResult result, Reporter reporter)
         {
             foreach (string assembly in OutputWriter.MissingAssemblies(root, result.Types, options.Repos))
@@ -206,18 +205,6 @@ namespace PythonSchemaGeneration
                 }
                 else
                     reporter.Warn($"assembly {assembly} was not generated in this run, its old Python files are kept (use --clean-missing-assemblies to delete them)");
-            }
-
-            foreach (string folder in OutputWriter.OldAssemblyFolders(root))
-            {
-                if (options.CleanMissingAssemblies)
-                {
-                    Directory.Delete(Path.Combine(OutputWriter.PackageFolder(root), folder), true);
-                    reporter.Info($"Deleted the folder bhom_schema/{folder}, from before the classes were laid out by namespace");
-                    result.FilesWritten++;
-                }
-                else
-                    reporter.Warn($"the folder bhom_schema/{folder} is from before the classes were laid out by namespace, and is kept (use --clean-missing-assemblies to delete it)");
             }
         }
 

@@ -1,8 +1,7 @@
 """What BHoM says about a generated class: its C# name, namespace, assembly, repository and kind, and the C# type of each of its fields.
 
-Read from the type index (`bhom_schema/_index`, one module per assembly) when the generator has written one, else from the `__bhom__` marker and the
-`ClrType` markers of the class. A class whose module is under `BH.` is named by its module path, the way C# names it. Every reader of these facts goes
-through here, so a fact can move from the class file to the index without changing them.
+Read from the type index (`bhom_schema/_index`, one module per assembly). A class whose module is under `BH.` is named by its module path, the way C#
+names it. Every reader of these facts goes through here.
 """
 
 from __future__ import annotations
@@ -30,8 +29,6 @@ from bhom_schema._support.markers import ClrType
 ROOT_PACKAGE = "bhom_schema"
 INDEX_PACKAGE = "_index"
 NAMESPACE_ROOT = "BH."
-# The keys of a `__bhom__` marker that TypeInfo has a field for; every other key is a detail
-MARKER_FIELDS = frozenset({"clr_name", "assembly", "namespace", "repo", "kind"})
 CALLABLE: Any = collections.abc.Callable
 # The Python types that stand for a C# type of their own, named in DEFAULT_CLR
 PYTHON_TYPES: frozenset[Any] = frozenset({str, bool, int, float, Decimal, datetime, timedelta, UUID, Color})
@@ -80,13 +77,9 @@ def index() -> Index:
 
     return found
 
-def marker_of(cls: type) -> dict[str, Any]:
-    """Returns the `__bhom__` marker of a class, inherited ones included (a parametrized generic class has its origin's), or an empty dictionary."""
-    return cast(dict[str, Any], getattr(cls, "__bhom__", {}))
-
 @cache
 def clr_name(cls: type) -> str:
-    """Returns the C# full name of a class: from its module path when it is under `BH.`, else from its `__bhom__` marker, else its Python name.
+    """Returns the C# full name of a class: from its module path when it is under `BH.`, else its Python name.
 
     `BH.oM.Structure.Elements.Bar.Bar` is `BH.oM.Structure.Elements.Bar`, and a generic `BH.oM.Analytical.Elements.ILink_1.ILink_1[TNode]` is
     ``BH.oM.Analytical.Elements.ILink`1``, as is a class made from it with a type (`ILink_1[Node]`). Cached, since every object written to JSON asks for it.
@@ -102,7 +95,7 @@ def clr_name(cls: type) -> str:
         name = cls.__name__.removesuffix(f"_{count}") + f"`{count}" if count else cls.__name__
         return f"{namespace}.{name}"
 
-    return str(marker_of(cls).get("clr_name", cls.__name__))
+    return cls.__name__
 
 def type_parameters(cls: type) -> tuple[Any, ...]:
     """Returns the type parameters of a generic class, declared with `class Name[T]` or by a generic Pydantic model; empty for any other class."""
@@ -118,7 +111,7 @@ def base_name(cls: type) -> str:
     return clr_name(cls).split("`")[0].replace("+", ".")
 
 def inferred_kind(cls: type) -> str | None:
-    """Works out the kind of a class under `BH.` that neither the index nor a marker describes, from what it derives from; None for any other class.
+    """Works out the kind of a class under `BH.` that the index does not describe, from what it derives from; None for any other class.
 
     An abstract class cannot be told from a class this way, so it is given as `class`.
     """
@@ -151,19 +144,14 @@ class TypeInfo:
     cls: type | None = None
 
     def declared_field_type(self, name: str) -> str | None:
-        """Returns the C# type recorded for a field because it is not the default for its Python type: from the index, else from its `ClrType` marker. None otherwise.
+        """Returns the C# type the index records for a field because it is not the default for its Python type, or None.
 
         The index records a field on the class that declares it, so an inherited field is found on the base class.
         """
-        recorded = indexed_field_type(self.cls, name) if self.cls is not None else cast(dict[str, str], self.details.get("fields", {})).get(name)
-        if recorded is not None:
-            return recorded
+        if self.cls is not None:
+            return indexed_field_type(self.cls, name)
 
-        info = model_fields_of(self.cls).get(name)
-        if info is None:
-            return None
-
-        return next((marker.name for marker in outer_markers(info.annotation, info.metadata) if isinstance(marker, ClrType)), None)
+        return cast(dict[str, str], self.details.get("fields", {})).get(name)
 
     def field_type(self, name: str) -> str:
         """Returns the C# type of a field: the one recorded for it, or the default C# type of its Python type. Raises KeyError for a field the class does not have."""
@@ -194,40 +182,18 @@ def model_fields_of(cls: type | None) -> dict[str, Any]:
 
     return dict(cls.model_fields)
 
-def outer_markers(annotation: Any, metadata: typing.Sequence[object] = ()) -> list[object]:
-    """Returns the markers of a field that apply to the whole field: Pydantic's metadata, and those of an `Annotated` inside `X | None`, not those of its elements."""
-    found = list(metadata)
-    while True:
-        origin = typing.get_origin(annotation)
-        arguments = typing.get_args(annotation)
-        if origin is Annotated:
-            annotation = arguments[0]
-            found.extend(arguments[1:])
-            continue
-
-        if origin in (typing.Union, types.UnionType):
-            options = [argument for argument in arguments if argument is not type(None)]
-            if len(options) == 1:
-                annotation = options[0]
-                continue
-
-        return found
-
 @cache
 def type_info(target: type | str) -> TypeInfo:
     """Returns the facts about a class, given the class or its C# full name. Cached.
 
-    The index comes first; a class it does not list uses its own `__bhom__` marker; a class under `BH.` with neither is worked out from its path and bases.
+    A class under `BH.` that the index does not list is worked out from its path and bases.
     A class that is not part of the schema (`datetime`, say) gets its Python name and no kind. A C# name that no known class has raises KeyError.
     """
     cls = target if isinstance(target, type) else class_named(target)
     name = clr_name(cls) if cls is not None else str(target)
     found = index()
-    marker = marker_of(cls) if cls is not None else {}
-    details = {key: value for key, value in marker.items() if key not in MARKER_FIELDS}
-    details.update(found.details_by_type.get(name, {}))
-    assembly = found.assembly_by_type.get(name, marker.get("assembly"))
-    kind = found.kind_by_type.get(name, marker.get("kind"))
+    assembly = found.assembly_by_type.get(name)
+    kind = found.kind_by_type.get(name)
     if cls is None and kind is None:
         raise KeyError(f"no class of the schema is named {name}")
 
@@ -236,12 +202,12 @@ def type_info(target: type | str) -> TypeInfo:
 
     return TypeInfo(
         clr_name=name,
-        namespace=str(marker.get("namespace", name.split("`")[0].rpartition(".")[0])),
+        namespace=name.split("`")[0].rpartition(".")[0],
         assembly=assembly,
-        repo=found.repo_by_assembly.get(assembly or "", marker.get("repo")),
+        repo=found.repo_by_assembly.get(assembly or ""),
         kind=kind,
         ancestors=found.ancestors_by_type.get(name, ()),
-        details=details,
+        details=dict(found.details_by_type.get(name, {})),
         cls=cls,
     )
 
@@ -268,14 +234,13 @@ def field_type(model: type, name: str) -> str:
     return type_info(model).field_type(name)
 
 def field_markers(model: type, name: str) -> list[object]:
-    """Returns the Pydantic metadata of a field, with a `ClrType` marker added when the index records a C# type the field's own markers do not.
+    """Returns the Pydantic metadata of a field, with a `ClrType` added when the index records a C# type for it.
 
-    The table helpers read markers, so this lets them find a C# type that moved from the class file to the index.
+    The table helpers read their column types from the metadata of a field, and `ClrType` is how the index's C# type reaches them.
     """
-    info = model_fields_of(model)[name]
-    markers = list(info.metadata)
+    markers = list(model_fields_of(model)[name].metadata)
     recorded = indexed_field_type(model, name)
-    if recorded is not None and not any(isinstance(marker, ClrType) for marker in outer_markers(info.annotation, markers)):
+    if recorded is not None:
         markers.append(ClrType(recorded))
 
     return markers
@@ -283,7 +248,7 @@ def field_markers(model: type, name: str) -> list[object]:
 def default_clr(annotation: Any) -> str:
     """Returns the default C# type of a Python annotation, as the generator would write it: `list[float] | None` gives `System.Collections.Generic.List<double>`.
 
-    A `ClrType` marker inside the annotation gives its own text. An annotation that has no C# type (a union of two types, say) gives `object`.
+    An annotation that has no C# type (a union of two types, say) gives `object`.
     """
     try:
         return convert(annotation)[0]
@@ -297,8 +262,7 @@ def convert(annotation: Any) -> tuple[str, bool]:
     origin = typing.get_origin(annotation)
     arguments = typing.get_args(annotation)
     if origin is Annotated:
-        marker = next((item for item in arguments[1:] if isinstance(item, ClrType)), None)
-        return (marker.name, False) if marker is not None else convert(arguments[0])
+        return convert(arguments[0])
 
     if origin in (typing.Union, types.UnionType):
         options = [argument for argument in arguments if argument is not type(None)]
@@ -365,7 +329,7 @@ type IntegerCheck = Callable[[Any, str], None]
 def integer_check(model: type, name: str) -> IntegerCheck | None:
     """Returns the check of a field's integers against the range of their C# type, or None when the field holds no integers. Built once per class and field.
 
-    An `int` field is a C# `int` unless the index or its `ClrType` marker says `long`, `byte` and so on; the elements of a list, set or dictionary of
+    An `int` field is a C# `int` unless the index says `long`, `byte` and so on; the elements of a list, set or dictionary of
     integers are checked against the element type. `SchemaModel` runs it on construction and on assignment.
     """
     info = model_fields_of(model).get(name)
