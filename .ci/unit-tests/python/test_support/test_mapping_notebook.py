@@ -79,13 +79,13 @@ def test_the_notebook_runs_end_to_end(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "conflict: levels_above_ground has more than one value for one Building; the first is used [1 objects]" in first
     assert "The mapping is not valid: 2 problems." in output and output.count("The mapping is valid for this table.") == 1
 
-    assert "Building: dev_catalog" not in output and "Beam: student_area.vcl_gold.Beam, 12 rows written, 0 already there" in output
+    assert "Building: dev_catalog" not in output and "Beam: student_area.vcl.Beam, 12 rows written, 0 already there" in output
     assert "Tower    storey height 3.90 m" in output and "Podium   storey height 4.20 m" in output
     assert "UB-1   TimberGlulam" in output and "SteelHotRolled" in output
     assert "new columns the mapping does not know: levels_below_ground" in output
     assert f"{silver} is aligned: the mapping " in output
 
-    gold = {name: table for name, table in spark.tables.items() if name.startswith("student_area.vcl_gold.")}
+    gold = {name: table for name, table in spark.tables.items() if name.startswith("student_area.vcl.")}
     assert {name.rsplit(".", 1)[1]: len(table.rows) for name, table in gold.items()} == {"Building": 4, "Storey": 4, "Beam": 12}
     assert "kept these tables and the mapping file" in output and (tmp_path / "bhom-mappings" / f"{silver}.yml").is_file()
     assert len(namespace["shown"]) == 1

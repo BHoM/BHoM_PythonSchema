@@ -19,7 +19,7 @@ from mapping_fakes import FakeSpark
 
 NOTEBOOK = Path(__file__).resolve().parents[2] / "notebooks" / "Databricks-User-Guide-Test.ipynb"
 SILVER = "student_area.vcl.bhom_user_guide_test_flat"
-GOLD = "student_area.vcl_gold"
+GOLD = "student_area.vcl"
 BASE = {"Fragments": "skip", "CustomData": "skip"}
 
 def genie_mapping() -> dict[str, Any]:
@@ -194,7 +194,7 @@ def test_the_notebook_refuses_a_gold_schema_that_already_holds_its_tables(tmp_pa
     run = Run()
     run.spark.tables[f"{GOLD}.Building"] = FakeSpark.silver(f"{GOLD}.Building", [], ["Name"]).tables[f"{GOLD}.Building"]
 
-    with pytest.raises(AssertionError, match=r"these tables exist already: student_area.vcl_gold.Building\. Use a gold schema that holds nothing else"):
+    with pytest.raises(AssertionError, match=r"these tables exist already: student_area.vcl.Building\. Use a gold schema that holds nothing else"):
         run.run_through("wrote {len(SILVER_ROWS)} rows")
 
     assert SILVER not in run.spark.tables
