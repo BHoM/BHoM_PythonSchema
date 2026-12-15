@@ -219,7 +219,7 @@ After a change, run `run-all.ps1`. Per the project rules it must finish green, i
 
 ## 11. Setting up VS Code to run a notebook by hand
 
-The notebooks in `notebooks/` that need no Databricks run in a local environment that has the package from your checkout. This section sets it up once; section 12 uses it.
+The notebooks in `notebooks/` that need no Spark workspace run in a local environment that has the package from your checkout. This section sets it up once; section 12 uses it.
 
 1. **Install** Python 3.12 or later, and VS Code with the *Python* and *Jupyter* extensions.
 2. **Open the repository folder** in VS Code (*File*, *Open Folder*, `BHoM_PythonSchema`), and open a terminal in it.
@@ -260,5 +260,5 @@ It must test **your checkout** and not the copy on TestPyPI, so cell 1 prints th
 | 11 | Write and read back | `True` |
 | 12 | Summary | `24 wrong values were refused ...` and `All checks passed` |
 
-To demo a published package (on Databricks, say), install it with `pip install --upgrade --pre bhom-schema` and skip the `assert` in cell 1.
+To demo a published package (on a hosted notebook platform, say), install it with `pip install --upgrade --pre bhom-schema` and skip the `assert` in cell 1.
 

@@ -31,7 +31,7 @@ Python has to do the same thing, but two differences make it harder:
 1. **Python has no "loaded assemblies" to search.** A class exists only once its module (its `.py` file) has been imported. Nothing can find
    `BH.oM.Geometry.Line` from its name alone, unless something says which file it is in.
 2. **Importing is not free.** Importing one class imports everything it refers to. On a laptop, `import Bar` takes about 2.4 s, and importing
-   all 1,201 modules takes about 11 s. That would run every time a Databricks user restarts Python.
+   all 1,201 modules takes about 11 s. That would run every time a notebook user restarts Python.
 
 So Python needs, for each interface, the list of classes that implement it and the file each one is in, without importing them.
 

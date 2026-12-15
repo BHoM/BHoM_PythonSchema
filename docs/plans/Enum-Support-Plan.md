@@ -29,7 +29,7 @@ Checked against the installed package:
 | `beam.Support = "Bogus"` (assignment after construction) | **Not flagged.** The object now holds a string. |
 | `to_row(beam)` of that object | **Not flagged.** `to_cell` writes the string as it is, so `Bogus` reaches the table. |
 | `Beam(Flags=8)` (a bit that no member has) | **Not flagged.** `IntFlag` keeps the unknown bit; it is written as the number `8`. A string `"8"` read from a row is refused, so a value can be written that cannot be read back. |
-| A hand-written `INSERT` into the table with a wrong string | **Not flagged.** Databricks accepts any string in the column; a wrong value is only found when the row is read back. |
+| A hand-written `INSERT` into the table with a wrong string | **Not flagged.** Spark accepts any string in the column; a wrong value is only found when the row is read back. |
 
 Each of the last four rows is a way for a wrong value to reach the table or the object without a flag.
 
@@ -56,7 +56,7 @@ Two parts, both in the core, not in Spark:
 
 ### 3. Refuse a wrong value at write time, in the table (`tables`)
 
-Steps 1 and 2 only protect values that go through Python. A user can also write to the table with a plain `INSERT` in `spark.sql()`, and Databricks accepts any string in a `STRING` column. A Delta `CHECK` constraint closes that: the table itself refuses the row.
+Steps 1 and 2 only protect values that go through Python. A user can also write to the table with a plain `INSERT` in `spark.sql()`, and Spark accepts any string in a `STRING` column. A Delta `CHECK` constraint closes that: the table itself refuses the row.
 
 `enum_constraints_sql(model, table, fields)` returns the statements that add these constraints, one per enum column. The user runs them after `create_table_sql`, as in the notebook steps:
 
@@ -76,7 +76,7 @@ Details:
 - A `NULL` must pass, since it means the field default. Delta refuses a row when the check is `NULL` as well as when it is false, so every condition says `col IS NULL OR ...`.
 - An enum inside a `Struct` is reached by its dotted path (`` `Start`.`Kind` ``); a list of enums uses `forall(col, x -> x IN (...))`.
 - `enum_columns(model, fields)` is the small function underneath: it lists the enum columns of the table (`{'Support': SupportKind, 'Flags': Options}`) and is exported for the same reason as `custom_fields`.
-- The statements are `ALTER TABLE`, run after `CREATE TABLE`, because I have not confirmed that Databricks accepts a `CHECK` inside `CREATE TABLE`. The helper only returns text and never runs it, as for every other SQL helper.
+- The statements are `ALTER TABLE`, run after `CREATE TABLE`, because I have not confirmed that Spark accepts a `CHECK` inside `CREATE TABLE`. The helper only returns text and never runs it, as for every other SQL helper.
 
 ## Decisions taken
 

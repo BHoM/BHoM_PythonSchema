@@ -1,8 +1,8 @@
 # Proposal: BHoM_PythonSchema, the Python version of the BHoM object model
 
-Contents: [1. Summary](#1-summary) · [2. Why Databricks users need it](#2-why-databricks-users-need-it) ·
+Contents: [1. Summary](#1-summary) · [2. Why Python users need it](#2-why-python-users-need-it) ·
 [3. How it relates to BHoM_JSONSchema](#3-how-it-relates-to-bhom_jsonschema-and-jsonschema_toolkit) ·
-[4. How the C# becomes Python](#4-how-the-c-becomes-python) · [5. How Databricks users use it](#5-how-databricks-users-use-it) ·
+[4. How the C# becomes Python](#4-how-the-c-becomes-python) · [5. How Python users use it](#5-how-python-users-use-it) ·
 [6. Python users proposing C# changes](#6-python-users-proposing-c-changes) · [7. Automation](#7-automation) ·
 [8. Evidence that it works](#8-evidence-that-it-works) · [9. Risks and open questions](#9-risks-and-open-questions)
 
@@ -16,9 +16,9 @@ Contents: [1. Summary](#1-summary) · [2. Why Databricks users need it](#2-why-d
 | Read from | The compiled oM assemblies, by reflection | The same |
 | Folder layout | `Geometry_oM/Line.json` | `Geometry_oM/Line.py` (same rule, same BHoM helper) |
 | Purpose | **Validate** BHoM JSON produced outside C# | **Create, validate, read and write** BHoM objects in Python, and turn data tables into BHoM tables |
-| Users | Anyone with a JSON validator | Python users, mainly on **Databricks** |
+| Users | Anyone with a JSON validator | Python users, in notebooks, scripts and data pipelines |
 
-The package is used today on Databricks to turn engineers' flat data tables into "gold" tables that follow the BHoM schema (section 5).
+The package is used today in Spark notebooks to turn engineers' flat data tables into "gold" tables that follow the BHoM schema (section 5).
 
 **What exists today**, all on `develop`:
 
@@ -29,10 +29,10 @@ The package is used today on Databricks to turn engineers' flat data tables into
 - A **reverse path**: a Python user can propose a change in Python, and a **draft C# pull request** is raised for a C# developer to review.
   The C# stays the source of truth. This path is switched on only for repositories that opt in. **BHoM/BHoM is not one of them yet at this stage.**
 
-## 2. Why Databricks users need it
+## 2. Why Python users need it
 
-More and more BHoM data work happens on **Databricks**, a data platform where engineers and data people work in **notebooks** (pages of
-Python cells run on a cluster) over large tables. Revit models, for example, are extracted to Parquet files and analysed there. These
+More and more BHoM data work happens in Python, in **notebooks** (pages of Python cells) and scripts, often on a data platform with a
+cluster, over large tables. Revit models, for example, are extracted to Parquet files and analysed there. These
 users write **Python**. They cannot reference `BHoM.dll` and they do not build C#.
 
 Before this repository, they had three options, and none was good:
@@ -44,8 +44,8 @@ Before this repository, they had three options, and none was good:
 | Use BHoM_JSONSchema | Good for checking a JSON document. But a JSON Schema is not a class: you cannot create a `Bar`, get its defaults, look up its unit, or build a table from it. [Existing-Tools-Evaluation.md](research/Existing-Tools-Evaluation.md) explains why generating Python from the JSON Schemas loses too much |
 
 `bhom-schema` gives them real classes. In C# terms: a **Pydantic** class (the Python library the package uses) is like a C# oM class whose
-property types and constraints are checked every time an object is created or assigned. That matters on Databricks, where data comes from
-tables and is often wrong. On top of the generated classes, the `bhom-schema` package has hand-written tools for Databricks (section 5): find a class,
+property types and constraints are checked every time an object is created or assigned. That matters where data comes from
+tables and is often wrong. On top of the generated classes, the `bhom-schema` package has hand-written tools for tables (section 5): find a class,
 check a table, map its columns, write BHoM tables.
 
 ## 3. How it relates to BHoM_JSONSchema and JSONSchema_Toolkit
@@ -210,7 +210,7 @@ The cost is static type checking only: Pyright does not know that a value typed 
 always a real class, so it works. Declaring the properties for type checkers only is possible and is described, untested, in
 [Interface-Implementers.md, section 5](Interface-Implementers.md#5-why-an-interfaces-own-properties-are-in-__bhom__-too).
 
-## 5. How Databricks users use it
+## 5. How Python users use it
 
 The user guides go into detail:
 [User guide 1](User-Guide-1-From-Flat-Tables-To-Gold.md) covers daily use, and [User guide 2](User-Guide-2-Extending-The-Schema.md)
@@ -218,7 +218,7 @@ covers proposing a new class or property.
 
 ### 5.1 Install
 
-In a Databricks notebook, one cell installs the package from the package index (like a NuGet restore), and the next restarts Python:
+In a notebook, one cell installs the package from the package index (like a NuGet restore), and the next restarts Python:
 
 ```python
 %pip install --upgrade --pre --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "bhom-schema[mapping]"
@@ -242,11 +242,11 @@ text = line.model_dump_json()           # BHoM JSON: {"_t": "BH.oM.Geometry.Line
 Line.model_validate_json(text)          # read it back; wrong types or unknown enum values are refused
 ```
 
-JSON written here can be read by BHoM in C#, and the other way round. In Databricks, that also means BHoM objects can be stored in tables.
+JSON written here can be read by BHoM in C#, and the other way round. In a Spark notebook, that also means BHoM objects can be stored in tables.
 
 ### 5.3 Bronze, silver, gold: the main workflow
 
-Databricks teams organise data in three layers. BHoM becomes the contract of the last one:
+Data teams organise data in three layers. BHoM becomes the contract of the last one:
 
 ```mermaid
 flowchart LR
@@ -254,7 +254,7 @@ flowchart LR
     S --> M{{"Mapping file<br/>(YAML, one per silver table)"}}
     M --> G[("Gold<br/>one table per BHoM class:<br/>Project, Building, Storey, Beam")]
     G --> P["Dashboards, production code,<br/>other teams"]
-    GC(["Genie Code<br/>(Databricks AI assistant)<br/>proposes and explains"]) -.-> M
+    GC(["Genie Code<br/>(AI assistant)<br/>proposes and explains"]) -.-> M
     U(["Engineer<br/>approves every change"]) -.-> M
 ```
 
@@ -267,9 +267,9 @@ flowchart LR
   generated class first**, so nothing that BHoM would reject reaches gold. Rows are linked by `BHoM_Guid` (child to parent, up to the
   `Project`).
 
-The package does the deterministic work. **Genie Code** is the AI assistant built into Databricks notebooks, and it does the judgement:
+The package does the deterministic work. **Genie Code** is an AI assistant built into some notebook platforms, and it does the judgement:
 which column means which property, which text means which enum member. We publish a Genie Code **skill**, a packaged set of instructions,
-in [databricks/genie-code](../databricks/genie-code). It uses three commands:
+in [.ci/databricks/genie-code](../.ci/databricks/genie-code). It uses three commands:
 
 | The engineer types | What happens |
 |---|---|
@@ -320,7 +320,7 @@ All of it is GitHub Actions in this repository. [Workflows.md](Workflows.md) des
 | Python schema generation | Saturday 4 AM UTC, and by hand | Clones and builds `Included-repositories.txt` in dependency order, generates Python objects, checks (imports generated Python classes, comparison with the C#, Pyright type checker, updates the warning baseline), commits to `develop` |
 | PR checks | Every pull request | Builds, then runs the NUnit, pytest and type-checker tests. For a Python change, also checks the rules and the alignment with the merged C# |
 | Linked C# PR | A pull request that changes the Python | Raises or updates the draft C# pull request |
-| Alpha release | Each change to `develop`, and daily | Publishes `10.0.0aYYMMDDHHmm` to the package index, which Databricks users get with `--pre` |
+| Alpha release | Each change to `develop`, and daily | Publishes `10.0.0aYYMMDDHHmm` to the package index, which users get with `--pre` |
 | Beta Release | By hand | Branch `v10.0`, tag `v10.0.0`, GitHub Release with release notes listing breaking changes, publishes `10.0.0` |
 
 The C# repositories are only cloned and built **read only**: no workflow pushes to them. The only exception is the draft pull requests of

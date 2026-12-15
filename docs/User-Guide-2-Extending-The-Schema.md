@@ -89,7 +89,7 @@ If you have not made your flat tables yet, you can skip the mapping work later b
    building = Building(Name="Tower", StoreysAboveGround=24)  # Building(StoreysAboveGround="many") is refused
    ```
 
-   See [.ci/unit-tests/notebooks/Databricks-DataSchema-Demo.ipynb](../.ci/unit-tests/notebooks/Databricks-DataSchema-Demo.ipynb) for creating, writing and reading back tables of BHoM classes.
+   See [.ci/unit-tests/notebooks/DataSchema-Demo.ipynb](../.ci/unit-tests/notebooks/DataSchema-Demo.ipynb) for creating, writing and reading back tables of BHoM classes.
 
 Whichever you choose, keep the [Project at the root](User-Guide-1-From-Flat-Tables-To-Gold.md#5-everything-hangs-off-the-project): a `Project` with the job number, and every other object linked up to it.
 
@@ -165,9 +165,9 @@ Always give the property a **default** (`None`, `0`, `''`) and a description. On
 
 Choose where to make the edit:
 
-### Option A: in a Git folder on Databricks
+### Option A: in a Git folder in your workspace
 
-You can do all of it without leaving Databricks, if your Databricks account is linked to your GitHub account (**Settings** → **Linked accounts**, or ask your workspace admin).
+You can do all of it without leaving the workspace, if your workspace account is linked to your GitHub account (**Settings** → **Linked accounts**, or ask your workspace admin).
 
 1. In the workspace, click **Create** → **Git folder**, paste `https://github.com/BHoM/BHoM_PythonSchema`, and create it.
 2. Open the Git folder, click the **branch name** button (it says `develop`), choose **Create branch**, and name it after your change, for example `schema/building-lifts`. **Never edit on `develop`.** The folder switches to your new branch.
@@ -274,4 +274,4 @@ A plain `write gold` only adds rows that are not in gold yet, and [leaves the ro
 | The C# PR was closed unmerged | Close your Python PR with a comment, or the next weekly generation will undo your change |
 | The new property is not found after the merge | Your package build is older than the merge. Wait a few minutes, then update the package again ([section 10](#10-update-the-package-in-your-notebook)) |
 | Genie Code does not map the column to the new property | Its metadata is too thin. Add aliases and a clearer first sentence in a new small PR, or tell Genie which property you mean and approve the mapping |
-| The Git folder cannot push | Your GitHub account is not linked in Databricks, or you have no write access to the repository. Use option B, or ask Viet |
+| The Git folder cannot push | Your GitHub account is not linked in the workspace, or you have no write access to the repository. Use option B, or ask Viet |

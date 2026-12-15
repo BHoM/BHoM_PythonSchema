@@ -1,8 +1,8 @@
-"""The test notebook Databricks-User-Guide-Test.ipynb, run cell by cell against the stand-in SparkSession of mapping_fakes.
+"""The test notebook User-Guide-Test.ipynb, run cell by cell against the stand-in SparkSession of mapping_fakes.
 
-The code cells are run as they are, except the `%pip` cell, the restart of Python and the cells marked `# databricks-only` (they need Spark joins, which the stand-in does not have). The notebook
-only demonstrates Genie Code, so the Genie Code steps are played by the test, which writes the mapping file and the gold tables the way Genie Code would. The real check is running the notebook on
-Databricks.
+The code cells are run as they are, except the `%pip` cell, the restart of Python and the cells marked `# spark-only` (they need Spark joins, which the stand-in does not have). The notebook
+only demonstrates Genie Code, so the Genie Code steps are played by the test, which writes the mapping file and the gold tables the way Genie Code would. The real check is running the notebook in a
+real Spark workspace.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import pytest
 from bhom_schema.mapping import parse_mapping, save_mapping, write_gold
 from mapping_fakes import FakeSpark
 
-NOTEBOOK = Path(__file__).resolve().parents[2] / "notebooks" / "Databricks-User-Guide-Test.ipynb"
+NOTEBOOK = Path(__file__).resolve().parents[2] / "notebooks" / "User-Guide-Test.ipynb"
 SILVER = "student_area.vcl.bhom_user_guide_test_flat"
 GOLD = "student_area.vcl"
 BASE = {"Fragments": "skip", "CustomData": "skip"}
@@ -59,7 +59,7 @@ class Run:
         notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
         self.cells = [
             ("".join(cell["source"]), cell["id"]) for cell in notebook["cells"]
-            if cell["cell_type"] == "code" and not "".join(cell["source"]).startswith(("%", "dbutils.library", "# databricks-only"))]
+            if cell["cell_type"] == "code" and not "".join(cell["source"]).startswith(("%", "dbutils.library", "# spark-only"))]
         self.next = 0
 
     def execute(self, source: str, name: str) -> None:
@@ -97,7 +97,7 @@ def test_the_notebook_runs_end_to_end_when_genie_code_does_its_steps(tmp_path: P
     """Checks that with the three Genie Code steps done the way the guide says every cell runs: the silver table, the Project-rooted mapping, the gold tables with their row counts and links, the unmapped
     column, and a clean-up that drops every table and the mapping file.
 
-    Protects the notebook that tests the guide on Databricks from rotting when the package changes.
+    Protects the notebook that tests the guide in a Spark workspace from rotting when the package changes.
     """
     monkeypatch.chdir(tmp_path)
     run = Run()
@@ -120,7 +120,7 @@ def test_the_notebook_runs_end_to_end_when_genie_code_does_its_steps(tmp_path: P
     write_gold(run.spark, SILVER, run.namespace["MAPPING"])
     run.run_through("GOLD_ROWS = check_gold(MAPPING)")
     output = capsys.readouterr().out
-    gold = {name.rsplit(".", 1)[1]: len(table.rows) for name, table in run.spark.tables.items() if name.startswith(f"{GOLD}.")}
+    gold = {name.rsplit(".", 1)[1]: len(table.rows) for name, table in run.spark.tables.items() if name.startswith(f"{GOLD}.") and name != SILVER}
 
     assert gold == {"Project": 2, "Building": 4, "Storey": 4, "Beam": 12}
     assert "Project_id -> Project" in output and output.count("Building_id -> Building") == 2

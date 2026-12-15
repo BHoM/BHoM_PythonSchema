@@ -1,8 +1,8 @@
-# User guide 1: from your flat tables to BHoM gold tables on Databricks
+# User guide 1: from your flat tables to BHoM gold tables
 
 This guide is for **Python and data people who have never used `bhom-schema`**. You do not need to know BHoM or C#. By the end you will be able to:
 
-- install the `bhom-schema` package in a Databricks notebook,
+- install the `bhom-schema` package in a notebook,
 - ask **Genie Code** (the assistant next to your notebook) whether your flat table is aligned with the BHoM schema,
 - have it create and keep up to date a **mapping file**, and write **gold** tables that follow the schema,
 - read the gold tables back into a flat DataFrame,
@@ -10,7 +10,7 @@ This guide is for **Python and data people who have never used `bhom-schema`**. 
 
 | Guide | What it covers |
 |---|---|
-| **This one (1)** | The daily workflow in a Databricks notebook, with Genie Code |
+| **This one (1)** | The daily workflow in a notebook, with Genie Code |
 | [Guide 2](User-Guide-2-Extending-The-Schema.md) | Reusing and extending the schema: adding a column or a class, the pull request, getting it approved, updating your notebook |
 
 Contents: [1. What `bhom-schema` is](#1-what-bhom-schema-is) · [2. Install the package](#2-install-the-package-in-your-notebook) · [3. Genie Code and the skill](#3-genie-code-and-the-bhom-mapping-skill) · [4. The workflow](#4-the-workflow-in-five-steps) · [5. Everything hangs off the Project](#5-everything-hangs-off-the-project) · [6. Read gold back into a flat DataFrame](#6-read-gold-back-into-a-flat-dataframe) · [7. A column is not mapped?](#7-a-column-is-not-mapped) · [8. Keeping aligned](#8-keeping-aligned-over-time) · [9. Try it with the test notebook](#9-try-it-the-test-notebook) · [10. Troubleshooting](#10-troubleshooting)
@@ -84,7 +84,7 @@ print(bhom_schema.__version__, bhom_schema.__bhom_version__)
 
 Things worth knowing:
 
-- `bhom-schema[mapping]` is the package plus PyYAML, which the mapping tools need (Databricks already has it).
+- `bhom-schema[mapping]` is the package plus PyYAML, which the mapping tools need (most notebook platforms already have it).
 - `--pre` installs the latest **development build** (`10.0.0a2611201430`: the version plus the date and time it was made). A merged schema change reaches it a few minutes after the merge (see [guide 2, section 9](User-Guide-2-Extending-The-Schema.md#9-the-package-is-redeployed-automatically)).
 - The packages are currently on TestPyPI (hence `--index-url`). `--no-cache-dir` makes sure you get the newest build and not a cached one.
 - It needs Python 3.12 or later: use serverless compute, or a cluster runtime that ships it.
@@ -219,7 +219,7 @@ How to read it:
 
 Things to check before you approve: the **keys** make sense (a Building is a project plus a model), the **units** are right (a storey height of 3900 is not metres), the **enum text maps** are right (`glulam` is `TimberGlulam`), and the **`unmapped` reasons** are honest. A wrong mapping is worse than a missing one, so when Genie is unsure it should leave a column unmapped and ask.
 
-The full file reference, with every key, rule and the list of known units, is in [mapping-format.md](../databricks/genie-code/skills/bhom-mapping/mapping-format.md).
+The full file reference, with every key, rule and the list of known units, is in [mapping-format.md](../.ci/databricks/genie-code/skills/bhom-mapping/mapping-format.md).
 
 ### Step 4: validate
 
@@ -367,11 +367,11 @@ So add rows with the plain command, and use *replace* after a correction, a dele
 
 ## 9. Try it: the test notebook
 
-[.ci/unit-tests/notebooks/Databricks-User-Guide-Test.ipynb](../.ci/unit-tests/notebooks/Databricks-User-Guide-Test.ipynb) walks through this whole guide on a small sample table: install, silver table, check, map, write gold, flat DataFrame, and the unmapped column. **It creates tables in your catalog**, so use a schema of your own.
+[.ci/unit-tests/notebooks/User-Guide-Test.ipynb](../.ci/unit-tests/notebooks/User-Guide-Test.ipynb) walks through this whole guide on a small sample table: install, silver table, check, map, write gold, flat DataFrame, and the unmapped column. **It creates tables in your catalog**, so use a schema of your own.
 
-### Upload it to Databricks
+### Upload it to your workspace
 
-- **Import the file.** Download the `.ipynb` file from GitHub (open it, then the *Download raw file* button). In Databricks open **Workspace**, go to your own folder (for example `/Workspace/Users/<you>/bhom-test`), then **⋮** (or *Create*) → **Import**, choose the file, and import. It appears as a notebook.
+- **Import the file.** Download the `.ipynb` file from GitHub (open it, then the *Download raw file* button). In your workspace open **Workspace**, go to your own folder (for example `/Workspace/Users/<you>/bhom-test`), then **⋮** (or *Create*) → **Import**, choose the file, and import. It appears as a notebook.
 
 ### Run it
 

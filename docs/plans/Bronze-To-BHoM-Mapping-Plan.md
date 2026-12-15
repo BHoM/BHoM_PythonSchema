@@ -1,6 +1,6 @@
-# Plan: from flat Databricks tables to BHoM tables, with Genie Code as mapping assistant
+# Plan: from flat tables to BHoM tables, with Genie Code as mapping assistant
 
-The Databricks Assistant is now called **Genie Code** in the Databricks documentation; this plan uses that name. It is a different product from **Genie Agent mode** in Genie
+The notebook assistant is now called **Genie Code** in the platform documentation; this plan uses that name. It is a different product from **Genie Agent mode** in Genie
 spaces (business questions on dashboards), which this plan does not use.
 
 ## Why
@@ -15,7 +15,7 @@ by Genie Code, when the engineer asks.
 
 | Layer | What it is | Who makes it | Rules |
 |---|---|---|---|
-| **Bronze** | The Revit data as extracted: Parquet files (`elements.parquet`, `levels.parquet`, `grids.parquet`, `meshes.parquet`, `propertyMetadata.parquet`, `metadata.json`, ...) in Azure Blob Storage, one folder per project and model, seen in Databricks through a Unity Catalog volume, for example `/Volumes/dev_catalog/revit_files/revit_external/<project>/.../<model>/` | The extraction pipeline, outside this plan | Read-only for engineers. Never changed by the helpers or the agent |
+| **Bronze** | The Revit data as extracted: Parquet files (`elements.parquet`, `levels.parquet`, `grids.parquet`, `meshes.parquet`, `propertyMetadata.parquet`, `metadata.json`, ...) in Azure Blob Storage, one folder per project and model, seen in the workspace through a Unity Catalog volume, for example `/Volumes/dev_catalog/revit_files/revit_external/<project>/.../<model>/` | The extraction pipeline, outside this plan | Read-only for engineers. Never changed by the helpers or the agent |
 | **Silver** | Big flat tables in the catalog, with as many columns as the engineer needs, made in their notebooks by reading the Parquet files | The engineer, freely | No BHoM schema enforced. Each silver table has a **mapping file** (Part 1) that says how it becomes BHoM; Genie Code helps create and maintain it |
 | **Gold** | The BHoM-compliant, schema-aligned versions of the silver tables: one table per BHoM class, with BHoM column names, units and enum values, linked by ids | `write_gold` (Part 2), from a silver table and its mapping, when the engineer asks | Every row validated by the BHoM classes; Delta constraints on enum columns; production code reads gold |
 
@@ -140,7 +140,7 @@ name and call it; a path can still be passed to override it.
 **Tables shared across tools.** A silver table written in one tool's folder and read by another has its mapping in the folder of the tool that **writes** it; the other tool passes the path, or the
 mapping moves to a shared place (see Part 7).
 
-The files are workspace files, so they live under version control with the tool when the tool's folder is a Databricks Git folder. YAML because people read and edit it, and because Genie Code edits
+The files are workspace files, so they live under version control with the tool when the tool's folder is a Git folder. YAML because people read and edit it, and because Genie Code edits
 it as text. Example:
 
 ```yaml
@@ -203,7 +203,7 @@ the Revit model.
 ## Part 2: the tools, `bhom_schema.mapping`
 
 A new package next to `bhom_schema.tables`. Like `tables`, it imports nothing from pyspark: it takes the `spark` session and DataFrames the notebook already has, and its core works on plain rows
-(lists of dictionaries) so it can be unit tested without Spark. PyYAML (installed on Databricks runtimes) becomes an optional dependency, `bhom-schema[mapping]`.
+(lists of dictionaries) so it can be unit tested without Spark. PyYAML (installed on most notebook runtimes) becomes an optional dependency, `bhom-schema[mapping]`.
 
 Every function below either **reads a fact** (the schema, the data) or **enforces a rule**. None of them decides what a column means.
 
@@ -263,21 +263,21 @@ The skill and the workspace instructions are **managed by the admins, once per w
 The source of both stays in this repository, reviewed and versioned like the code:
 
 ```
-databricks/genie-code/
+.ci/databricks/genie-code/
 ├── skills/
 │   └── bhom-mapping/
 │       ├── SKILL.md                     the procedures below
 │       ├── mapping-guidance.md          the judgment guidance (below), edited by the admins
 │       └── mapping-format.md            the mapping file reference, read by the skill when needed
 ├── workspace-instructions.md            the BHoM section of the workspace instructions
-└── publish.py                           a Databricks notebook (source format) that publishes both into the workspace; `test_genie_code.py` tests it and the skill text
+└── publish.py                           a notebook (source format) that publishes both into the workspace; `test_genie_code.py` tests it and the skill text
 ```
 
 Publishing, by an admin, after a change is merged:
 
-1. In the workspace, the admin keeps a Databricks Git folder of this repository, for example `/Workspace/Shared/admin/BHoM_PythonSchema`, and pulls it.
-2. The admin runs `publish.py` from that Git folder. It writes through the Workspace API (the Databricks SDK), not the file system of the notebook, which cannot create files in the root of the workspace
-   (the first version failed with `PERMISSION_DENIED ... View permissions on 0` for that reason). It copies every skill folder of `databricks/genie-code/skills/` into `Workspace/.assistant/skills/`, replacing only the folders it owns, and
+1. In the workspace, the admin keeps a Git folder of this repository, for example `/Workspace/Shared/admin/BHoM_PythonSchema`, and pulls it.
+2. The admin runs `publish.py` from that Git folder. It writes through the Workspace API (the platform's Python SDK), not the file system of the notebook, which cannot create files in the root of the workspace
+   (the first version failed with `PERMISSION_DENIED ... View permissions on 0` for that reason). It copies every skill folder of `.ci/databricks/genie-code/skills/` into `Workspace/.assistant/skills/`, replacing only the folders it owns, and
    writes the BHoM section into `Workspace/.assistant_workspace_instructions.md` between two marker lines (`<!-- bhom-schema: start -->` and `<!-- bhom-schema: end -->`), so instructions that
    other teams add to the same file are kept.
 3. The admin starts a new Genie Code chat and checks that `@bhom-mapping` is listed.
@@ -348,12 +348,12 @@ The fourth line is the gentle reminder the plan relies on instead of automatic c
 
 ## Part 4: setting it up in the workspace
 
-### Status as announced by Databricks (checked November 2026)
+### Status as announced by the platform vendor (checked November 2026)
 
 | Feature | Status | Source |
 |---|---|---|
-| Genie Code (the renamed Assistant) | Generally available since its March 2026 announcement, according to a third-party comparison; the Databricks pages we read do not state a stage | colrows.com comparison |
-| Genie Code agentic capabilities (the agent that writes and runs cells) | Available when the *partner-powered AI features* setting is on, which is the default | Databricks docs, partner-powered AI features |
+| Genie Code (the renamed Assistant) | Generally available since its March 2026 announcement, according to a third-party comparison; the vendor pages we read do not state a stage | colrows.com comparison |
+| Genie Code agentic capabilities (the agent that writes and runs cells) | Available when the *partner-powered AI features* setting is on, which is the default | Vendor docs, partner-powered AI features |
 | Workspace skills and workspace instructions | Documented (skills page updated 17 November 2026) with no stage stated | Microsoft Learn, Genie Code skills and instructions |
 
 Earlier pages called agent mode a beta switched on from the preview portal; the current docs no longer describe a separate switch for it. Re-check the release notes before the rollout, since
@@ -361,13 +361,13 @@ the names and stages have changed several times this year.
 
 ### Account admin and workspace admin
 
-- **The account console** is at `https://accounts.azuredatabricks.net` (account admins only; it is also reached from a workspace through the workspace selector, **Manage account**). Do not write
+- **The account console** is at `https://accounts.<platform-domain>` (account admins only; it is also reached from a workspace through the workspace selector, **Manage account**). Do not write
   the account id into this repository's documents, which are public.
-- **Workspace admin settings** are inside each workspace, at the workspace's own address, which looks like `https://adb-<workspace-id>.<n>.azuredatabricks.net`. The account console lists every
+- **Workspace admin settings** are inside each workspace, at the workspace's own address, which looks like `https://adb-<workspace-id>.<n>.<platform-domain>`. The account console lists every
   workspace with its address, and the Azure portal has **Launch workspace** on the workspace resource. Once inside: your username (top right), **Settings**, then **Workspace admin**, **Advanced**.
   The browser's address bar then shows the link to bookmark. Only workspace admins see the **Workspace admin** pages.
 - **An account admin is not automatically a workspace admin** (except in a workspace they created), but can make themselves one: account console, **Workspaces**, the workspace, **Permissions**,
-  add yourself with the **Admin** permission. On Azure, people with the Contributor or Owner role on the Azure Databricks workspace resource are also made workspace admins when they open the
+  add yourself with the **Admin** permission. On Azure, people with the Contributor or Owner role on the Azure workspace resource are also made workspace admins when they open the
   workspace; check with whoever manages the Azure subscription.
 - **Account admins can limit what workspace admins do** (the `RestrictWorkspaceAdmins` setting); if it is on, check that it does not block the steps below.
 
@@ -377,13 +377,13 @@ are workspace files, so publishing them always needs workspace admin rights.
 
 ### Enabling Genie Code's agent
 
-The agentic capabilities hang on one setting, **Partner-powered AI features**. The models behind them are hosted by Azure OpenAI, OpenAI on Databricks and Anthropic on Databricks. With the
-setting off, Genie Code still works but without its agentic capabilities (no skills-driven agent, no running of cells), using a Databricks-hosted model.
+The agentic capabilities hang on one setting, **Partner-powered AI features**. The models behind them are hosted by Azure OpenAI, OpenAI and Anthropic models served by the platform. With the
+setting off, Genie Code still works but without its agentic capabilities (no skills-driven agent, no running of cells), using a platform-hosted model.
 
 1. **Account admin**: account console, **Settings**, **Feature enablement**, set **Enable partner-powered AI features** to **On**. **Enforce** stops workspaces from overriding it. It is on by default.
 2. **Workspace admin**: in the workspace, username, **Settings**, **Workspace admin**, **Advanced**, the **Partner-powered AI features** toggle (on by default when the account allows it).
-   Databricks is removing this setting: where it is already on, the toggles are greyed out and it can only be changed through the Settings API until it goes.
-3. Check the data rules: workspaces under a compliance security profile and those outside the Americas and Europe have extra conditions in the same Databricks page.
+   The vendor is removing this setting: where it is already on, the toggles are greyed out and it can only be changed through the Settings API until it goes.
+3. Check the data rules: workspaces under a compliance security profile and those outside the Americas and Europe have extra conditions in the same vendor page.
 
 ### Then, once per workspace
 
@@ -436,7 +436,7 @@ The rule across every row: **the engineer approves every change to the mapping f
   - `write_gold` refuses to write while there are errors, and writes the expected rows when clean (stand-in Spark);
   - `validate_dataframe` on pandas and on the stand-in Spark DataFrame.
 - **`publish.py`**, tested against a temporary folder: it replaces only the skill folders it owns, and only the marked section of the instructions file.
-- **The demo notebook** runs end to end against the stand-in, as the existing ones did, then once on Databricks.
+- **The demo notebook** runs end to end against the stand-in, as the existing ones did, then once in a real workspace.
 - **The agent** is not scored in the first version. Its work is bounded by `load_mapping` and `validate_mapping`, and every change is approved by the engineer. The demo walk-through (Part 5, step 7) is
   tried by hand once, and the engineer's corrections are the first measure of quality. A scored set of silver tables with known mappings is under "Future".
 
@@ -463,9 +463,9 @@ Steps 1 to 5 are implemented; the rest is still to do.
    code that ranked and guessed (`candidates`, `enum_candidates`, `lint_columns`, `suggest_unit`, the key search in `profile`) and its tests are removed, and `catalog.py` and `alignment` are reshaped as described in Part 2.
 3. `apply_mapping`, `validate_mapping`, `write_gold` and `validate_dataframe`, with tests against the stand-in Spark.
 4. The demo notebook, run end to end against the stand-in.
-5. `databricks/genie-code`: the skill (check, map, write gold), the judgment guidance, the instructions section, and `publish.py`, with its test.
+5. `.ci/databricks/genie-code`: the skill (check, map, write gold), the judgment guidance, the instructions section, and `publish.py`, with its test.
 6. **Test build**: `run-all.ps1` (build, NUnit, pytest, Pyright) and building the wheel, so the new package and its optional dependency install cleanly.
-7. On Databricks: make yourself workspace admin from the account console if needed, confirm the partner-powered AI setting, publish with `publish.py`, run the demo notebook, then the Genie Code
+7. In the workspace: make yourself workspace admin from the account console if needed, confirm the partner-powered AI setting, publish with `publish.py`, run the demo notebook, then the Genie Code
    walk-through on at least one real silver table, and note the corrections the engineer makes.
 8. Update the README (a short "From Revit Parquet to BHoM tables" section) and the Testing Guide.
 
@@ -476,7 +476,7 @@ Kept for later; none of it is needed for the first version.
 ### Automatic background checks of silver tables
 
 The first version relies on the engineer asking, helped by the one-line reminder. If that proves too easy to forget, Genie Code can run without anyone typing a prompt. Both ways below run with
-**auto-approve always on**: nobody confirms the agent's actions during the run, and the AI classifier that blocks out-of-scope actions is, in Databricks' words, "a productivity feature, not a security
+**auto-approve always on**: nobody confirms the agent's actions during the run, and the AI classifier that blocks out-of-scope actions is, in the vendor's words, "a productivity feature, not a security
 boundary". So automatic runs would only read, check and write a proposal file, never the mapping or gold.
 
 - **A Genie Code scheduled task per engineer** (generally available since 1 September 2026). Created in chat or in the Scheduled tasks pane; runs with the creator's permissions on a schedule;
@@ -486,7 +486,7 @@ boundary". So automatic runs would only read, check and write a proposal file, n
   2. `propose`, a Genie Code task run only when `check` found something (an If/else condition task), writes `bhom-mappings/<table>.proposed.yml` and summarises; its answer
      (`{{tasks.propose.output.response}}`) can be sent to the owner.
 
-  The Genie Code task can only be added in the Jobs UI (not with the Jobs API, the SDKs or bundles), a Databricks blog called it Beta, and whether it loads workspace skills and which identity it
+  The Genie Code task can only be added in the Jobs UI (not with the Jobs API, the SDKs or bundles), a vendor blog called it Beta, and whether it loads workspace skills and which identity it
   runs as are not documented. Give the identity no write permission on gold.
 - The skill would gain a **proposal mode** (propose only, write `<table>.proposed.yml`, never the mapping), and `@bhom-mapping review the proposal` would take a proposal through the normal **Map**
   procedure in the panel.

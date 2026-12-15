@@ -1,4 +1,4 @@
-"""Helpers that turn one schema class into one table (Databricks, Spark SQL), one class at a time; the user decides which tables exist and how they link."""
+"""Helpers that turn one schema class into one table (Spark SQL), one class at a time; the user decides which tables exist and how they link."""
 
 from bhom_schema.tables.check import TableCheck, check_table
 from bhom_schema.tables.columns import ColumnInfo, UndecidedField, UnmappedType, column_type, custom_fields, describe, require_decided

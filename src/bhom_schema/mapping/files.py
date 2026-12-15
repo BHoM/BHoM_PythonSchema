@@ -1,7 +1,7 @@
 """Where a mapping file lives and how it is read and written.
 
 One file per silver table, named after the table, in a `bhom-mappings` folder of the tool: the folder that holds its notebooks. A notebook finds the file by the table name, in its own folder
-or in any folder above it, so a notebook in a subfolder uses the tool's mapping without a copy. Reading and writing need PyYAML (`pip install bhom-schema[mapping]`; Databricks runtimes have it).
+or in any folder above it, so a notebook in a subfolder uses the tool's mapping without a copy. Reading and writing need PyYAML (`pip install bhom-schema[mapping]`; most notebook runtimes have it).
 """
 
 from __future__ import annotations

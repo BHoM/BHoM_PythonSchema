@@ -118,7 +118,7 @@ One distribution (`bhom-schema`, the same `pip install`) ships two top-level imp
 - `BH` holds only the mirror of the C# object model.
 - `bhom_schema` holds the Python-only machinery: JSON support, tables, mapping and the type index.
 
-Keeping them apart stops non-C# names from showing up in the `BH.oM` tree. It also leaves `import bhom_schema.mapping` and `%pip install bhom-schema` in the Databricks skill unchanged.
+Keeping them apart stops non-C# names from showing up in the `BH.oM` tree. It also leaves `import bhom_schema.mapping` and `%pip install bhom-schema` in the Genie Code skill unchanged.
 
 ### Does it work? Checked against today's classes
 
@@ -401,7 +401,7 @@ These were agreed:
   - There is no `__init__.py` under `BH`, and every module under `BH` loads from the same root as `bhom_schema`.
   - The best-match rules, with a case for each row of the two tables.
   - The integer range check.
-- User guides (`User-Guide-2-Extending-The-Schema.md` no longer mentions `ClrType`), `.github/PULL_REQUEST_TEMPLATE.md`, `databricks/genie-code/skills/bhom-mapping` (`schema_overview("bhom_schema.Structure_oM")`, `class: bhom_schema.DataSchema_oM...`), `Interface-Implementers.md`, `templates/NewClass.py`.
+- User guides (`User-Guide-2-Extending-The-Schema.md` no longer mentions `ClrType`), `.github/PULL_REQUEST_TEMPLATE.md`, `.ci/databricks/genie-code/skills/bhom-mapping` (`schema_overview("bhom_schema.Structure_oM")`, `class: bhom_schema.DataSchema_oM...`), `Interface-Implementers.md`, `templates/NewClass.py`.
 
 ## Part 4: rolling it out safely
 
@@ -477,7 +477,7 @@ Each of these merges on its own. None of them changes the generated tree, so the
    gh workflow disable alpha-release.yml
    ```
 
-3. Tell the Databricks users which alpha will change the imports.
+3. Tell the users which alpha will change the imports.
 
 ### Phase 2: the switch PR
 
@@ -488,7 +488,7 @@ The branch is cut from develop after Phase 0. It has the label `layout-migration
    - The output of the new generator: no markers, no `ClrType`, `BH` imports, `_index`.
    - The per-folder `_registry.py` and empty `__init__.py` files deleted.
    - The workflows: `--output src`, `git add src/BH src/bhom_schema/_index`, and the path filters without the old folders.
-   - The guides, the PR template and the Databricks skill.
+   - The guides, the PR template and the Genie Code skill.
 
 Checks on the PR; all must pass before merge:
 
@@ -507,7 +507,7 @@ Checks on the PR; all must pass before merge:
 
 1. The merge is a push to develop under the new paths, so `alpha-release.yml` would publish an alpha. Keep it disabled until checks 2 and 3 pass, then run it by hand (`dry_run: false`). That alpha is the first with the new imports; its notes say so and show the old and new import side by side.
 2. Run `python-schema-generation.yml` by hand with `dry_run: true`, then for real. It must report "No changes: the Python already matches the C#."
-3. Install the alpha in a Databricks notebook and run the guide's flat-table-to-gold example and the `bhom-mapping` skill.
+3. Install the alpha in a Spark notebook and run the guide's flat-table-to-gold example and the `bhom-mapping` skill.
 4. Re-enable the scheduled workflows:
 
    ```powershell
@@ -549,7 +549,7 @@ Done after Phase 3, when no release tag existed (`release.yml` compares a releas
 4. Phase 0.4 to 0.6: workflow roots and path filters; the C# PR guard; the `assembly:<Assembly>` label.
 5. Phase 1: freeze.
 6. Phase 2: generator namespace layout, no markers, no `ClrType`, no `__init__.py` under `BH`, clash checks; the two-commit switch PR with its checks.
-7. Phase 3: alpha, generation no-op, Databricks check, re-enable schedules.
+7. Phase 3: alpha, generation no-op, notebook check, re-enable schedules.
 8. Test build, at the end of every phase that changes code:
    - `dotnet build .ci/generation/PythonSchemaGeneration.sln -c Release` and `dotnet test .ci/generation/PythonSchemaGeneration.sln -c Release`
    - `pytest` and `pyright`

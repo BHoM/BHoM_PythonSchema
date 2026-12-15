@@ -71,7 +71,7 @@ One field at a time on `Grid`, adding it, checking the draft, then removing it. 
 The offline rehearsal (adding all of these to `Grid` in a scratch copy) planned one file and `check` reported 0 errors. The real test is the same, one pull request, followed by the build of the draft
 (a type the C# project cannot compile, such as a missing `using`, only shows up there).
 
-After the merge and the removal, run the type-validation notebook against the new package, and `describe` on the class in the Databricks notebook: a new field type is also a new column type.
+After the merge and the removal, run the type-validation notebook against the new package, and `describe` on the class in the Spark notebook: a new field type is also a new column type.
 
 ## F. Quantities, display text and `long`
 
@@ -89,7 +89,7 @@ After the merge and the removal, run the type-validation notebook against the ne
 ## H. An enum
 
 Add a dummy enum in `DataSchema_oM` (one enum per file), with three members, then add a fourth and remove one. Expect: a new enum file; a member added is not breaking; a member removed or renumbered is
-breaking and is labelled. After the merge, use the enum as the type of a field of the dummy class, and in the Databricks notebook watch `enum_constraints_sql` list the new members for it.
+breaking and is labelled. After the merge, use the enum as the type of a field of the dummy class, and in the Spark notebook watch `enum_constraints_sql` list the new members for it.
 
 ## I. Two classes, and two repositories, in one pull request
 
@@ -136,7 +136,7 @@ After each of the three tests of the main procedure, install the alpha built aft
 - the new field is in `Grid.model_fields`, has its description, and `Grid(SyncTestField="x")` works; `Grid(SyncTestField=3)` is refused when the type is `str`;
 - JSON written by the new version and read by the old one (and the other way round): an unknown field must not break `model_validate_json`; a missing field takes its default;
 - the table helpers: `describe(Grid)` shows the new column, `create_table_sql` includes it, and an existing table gets it from `add_columns_sql`;
-- the `Databricks-DataSchema-Demo` and `Type-Validation-Showcase` notebooks still run end to end.
+- the `DataSchema-Demo` and `Type-Validation-Showcase` notebooks still run end to end.
 
 ## O. The formatting of the patched C# file
 
