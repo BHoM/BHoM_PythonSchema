@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from bhom_schema.DataSchema_oM.Building import Building
-from bhom_schema.DataSchema_oM.Storey import Storey
+from BH.oM.DataSchema.Building import Building
+from BH.oM.DataSchema.Storey import Storey
 from bhom_schema.mapping import (
     alignment, check_key, check_key_rows, describe_class, parse_mapping, profile, profile_rows, sample_rows, save_mapping, schema_classes, schema_overview, search_properties)
 from bhom_schema.mapping.profile import profile_column
@@ -32,7 +32,7 @@ def test_the_overview_lists_each_real_class_once_without_the_demo():
 
     assert {"Building", "Storey", "Beam", "Grid"} <= set(names)
     assert len(names) == len(set(names)) and "ExampleObject" not in names and "BHoMObject" not in names
-    assert storey.path == "bhom_schema.DataSchema_oM.Storey.Storey" and storey.properties == 4
+    assert storey.path == "BH.oM.DataSchema.Storey.Storey" and storey.properties == 4
     assert storey.summary == "Typical storey properties of a building: slab-to-slab height, and the floor slab areas below and at the roof."
     assert [model.__name__ for model in schema_classes()] == names
 
@@ -44,7 +44,7 @@ def test_a_class_card_gives_what_a_reader_needs_to_judge_each_property():
     card = describe_class("Storey")
     height = next(entry for entry in card.properties if entry.name == "TypicalHeight")
 
-    assert (card.name, card.path) == ("Storey", "bhom_schema.DataSchema_oM.Storey.Storey")
+    assert (card.name, card.path) == ("Storey", "BH.oM.DataSchema.Storey.Storey")
     assert [entry.name for entry in card.properties] == ["Name", "TypicalHeight", "NonRoofArea", "RoofArea"]
     assert (height.kind, height.quantity.unit if height.quantity else None) == ("number", "m")
     assert height.display_text == "Typical slab-to-slab height"
@@ -65,9 +65,9 @@ def test_a_class_is_found_by_name_or_path_and_a_wrong_name_lists_the_classes():
     """
     by_name = describe_class("Building")
 
-    assert by_name == describe_class("bhom_schema.DataSchema_oM.Building.Building") == describe_class(Building)
+    assert by_name == describe_class("BH.oM.DataSchema.Building.Building") == describe_class(Building)
 
-    with pytest.raises(KeyError, match="'Floor' is not a class of the package; the classes are bhom_schema.DataSchema_oM.Building.Building"):
+    with pytest.raises(KeyError, match="'Floor' is not a class of the package; the classes are BH.oM.DataSchema.Building.Building"):
         describe_class("Floor")
 
 def test_a_search_finds_properties_by_words_and_ranks_nothing():

@@ -30,16 +30,16 @@ def genie_mapping() -> dict[str, Any]:
         "gold_schema": GOLD,
         "entities": {
             "Project": {
-                "class": "bhom_schema.DataSchema_oM.Project.Project", "key": ["project_number"], "fields": dict(BASE),
+                "class": "BH.oM.DataSchema.Project.Project", "key": ["project_number"], "fields": dict(BASE),
                 "columns": {"Number": {"from": "project_number"}, "Name": {"from": "project_name"}}},
             "Building": {
-                "class": "bhom_schema.DataSchema_oM.Building.Building", "key": ["project_number", "model_name"], "parent": "Project", "fields": dict(BASE),
+                "class": "BH.oM.DataSchema.Building.Building", "key": ["project_number", "model_name"], "parent": "Project", "fields": dict(BASE),
                 "columns": {"Name": {"from": "model_name"}, "StoreysAboveGround": {"from": "levels_above_ground"}}},
             "Storey": {
-                "class": "bhom_schema.DataSchema_oM.Storey.Storey", "key": ["project_number", "model_name"], "parent": "Building", "fields": dict(BASE),
+                "class": "BH.oM.DataSchema.Storey.Storey", "key": ["project_number", "model_name"], "parent": "Building", "fields": dict(BASE),
                 "columns": {"TypicalHeight": {"from": "typical_level_gap", "unit": "mm"}}},
             "Beam": {
-                "class": "bhom_schema.DataSchema_oM.Elements.Beam.Beam", "key": ["project_number", "model_name", "family_type"], "parent": "Building",
+                "class": "BH.oM.DataSchema.Elements.Beam.Beam", "key": ["project_number", "model_name", "family_type"], "parent": "Building",
                 "fields": {**BASE, "MaterialDistribution": "json"},
                 "columns": {
                     "TypicalMaterial": {"from": "structural_material", "values": {"Steel - hot rolled": "SteelHotRolled", "glulam": "TimberGlulam"}},

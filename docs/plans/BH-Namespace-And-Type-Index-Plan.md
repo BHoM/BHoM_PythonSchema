@@ -359,7 +359,7 @@ These were agreed:
 
 **Generator (C#, `.ci/generation`)**
 
-- `Mapping/Naming.cs`, `PyRef`, `TypeRegistry`: a type's relative path becomes its namespace path (`BH/oM/Structure/Elements/Bar`), not `<Assembly>/<namespace below its root>`. Import aliases for clashing names are built from the namespace (`Structure_Offsets_Offset`), not the assembly folder.
+- `Mapping/Naming.cs`, `PyRef`, `TypeRegistry`: a type's relative path becomes its namespace path (`BH/oM/Structure/Elements/Bar`), not `<Assembly>/<namespace below its root>`. Import aliases for clashing names keep the assembly (`Loadcase as Structure_oM_Loadcase`), which `PyRef.Assembly` now gives. Decided in Phase 2: building them from the namespace would rewrite the bodies of 133 files in the switch, and `migrate-layout` keeps them as they are.
 - `Emission/PythonEmitter.cs`:
   - Drop `Marker` and the `ClrType` marker. Write `notes` as comments.
   - Imports point to `BH...`.

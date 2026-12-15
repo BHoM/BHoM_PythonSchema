@@ -32,8 +32,8 @@ namespace PythonSchemaGeneration.Emission
 
         /***************************************************/
 
-        [Description("Renders one language-neutral type model to the text of its Python module (header, imports, class with the __bhom__ marker and fields) and "
-            + "returns it with its properties and the types it references. The generator calls it for every selected type, then again with an early-import "
+        [Description("Renders one language-neutral type model to the text of its Python module (header, imports, class and fields) and returns it with its "
+            + "properties, the details the type index records for it, and the types it references. The generator calls it for every selected type, then again with an early-import "
             + "test from the CycleDetector so imports that would form a cycle move below the class.")]
         public RenderedType Render(TypeModel model, Func<Type, bool> isSafeForEarlyImport = null)
         {
@@ -49,14 +49,16 @@ namespace PythonSchemaGeneration.Emission
             if (model.Description != null)
                 body.Append(Indent).Append(Docstring(model.Description)).Append('\n');
 
-            body.Append(Marker(model, tracker, baseConstraintNotes, rendered));
-
+            rendered.Details = Details(model, tracker, baseConstraintNotes, rendered);
             if (model.Kind == TypeKind.Enum)
                 AddEnumMembers(model, body);
             else if (model.Kind != TypeKind.Interface)
                 AddFields(model, body, tracker, rendered);
 
-            string text = Assemble(model, classLine, body.ToString(), tracker, pyRef);
+            if (body.Length == 0)
+                body.Append(Indent).Append("pass\n");
+
+            string text = Assemble(model, classLine, body.ToString(), tracker, pyRef, baseConstraintNotes);
             rendered.Text = text;
             rendered.References = tracker.References;
             rendered.ClosureReferences = new HashSet<Type>(tracker.References.Concat(tracker.MentionedOnly));
@@ -129,29 +131,12 @@ namespace PythonSchemaGeneration.Emission
 
         /***************************************************/
 
-        [Description("Builds the indented __bhom__ dictionary that records the C# name, assembly, namespace, repo, kind, generic parameters, interface members and "
-            + "renamed enum members. Interface members are also added to the rendered properties; Render places the result at the top of every generated "
-            + "class.")]
-        private string Marker(TypeModel model, NameTracker tracker, List<string> notes, RenderedType rendered)
+        [Description("Builds the details of a type that its class file cannot say, as Python literals for the type index: generic parameters, the C# bases when "
+            + "they use another collection, notes, interface members and renamed enum members. Interface members are also added to the rendered properties. "
+            + "Render calls it for every type; the C# name, namespace, assembly, repo and kind are in the index too, but need no details.")]
+        private List<KeyValuePair<string, string>> Details(TypeModel model, NameTracker tracker, List<string> notes, RenderedType rendered)
         {
-            string any = tracker.AddStandardName("typing", "Any");
-            string classVar = tracker.AddStandardName("typing", "ClassVar");
-
-            List<KeyValuePair<string, string>> entries = new List<KeyValuePair<string, string>>
-            {
-                new KeyValuePair<string, string>("clr_name", PyLiteral.Str(model.ClrName)),
-                new KeyValuePair<string, string>("assembly", PyLiteral.Str(model.Assembly)),
-                new KeyValuePair<string, string>("namespace", PyLiteral.Str(model.Namespace)),
-            };
-
-            if (model.Repo != null)
-                entries.Add(new KeyValuePair<string, string>("repo", PyLiteral.Str(model.Repo)));
-
-            entries.Add(new KeyValuePair<string, string>("kind", PyLiteral.Str(KindText(model.Kind))));
-            if (model.IsFlags)
-                entries.Add(new KeyValuePair<string, string>("flags", "True"));
-
-            //What only some types have; the type index records the same entries
+            //What only some types have, as Python literals; the type index records them, since the class file cannot say them
             List<KeyValuePair<string, string>> details = new List<KeyValuePair<string, string>>();
             if (model.GenericParams.Count > 0)
             {
@@ -182,7 +167,7 @@ namespace PythonSchemaGeneration.Emission
 
                     props.Add(PyLiteral.Str(p.Name) + ": " + entry + "}");
 
-                    //Interface members are only listed in the marker, but the types they use still need a Python class
+                    //Interface members are only listed in the type index, but the types they use still need a Python class
                     rendered.Properties.Add(new RenderedProperty
                     {
                         Name = p.Name,
@@ -207,23 +192,13 @@ namespace PythonSchemaGeneration.Emission
                         "{" + string.Join(", ", renamed.Select(kv => PyLiteral.Str(kv.Key) + ": " + PyLiteral.Str(kv.Value))) + "}"));
             }
 
-            entries.AddRange(details);
-            rendered.Details = details;
-
-            StringBuilder sb = new StringBuilder();
-            sb.Append(Indent).Append($"__bhom__: {classVar}[dict[str, {any}]] = {{\n");
-
-            foreach (KeyValuePair<string, string> kv in entries)
-                sb.Append(Indent).Append(Indent).Append(PyLiteral.Str(kv.Key)).Append(": ").Append(kv.Value).Append(",\n");
-
-            sb.Append(Indent).Append("}\n");
-            return sb.ToString();
+            return details;
         }
 
         /***************************************************/
 
         [Description("Records the registered types used by an interface member type (looking inside arrays and generic arguments) so they are generated too, "
-            + "without importing them. Marker calls it for interface properties, because their types still need a Python class.")]
+            + "without importing them. Details calls it for interface properties, because their types still need a Python class.")]
         private void Mention(Type type, NameTracker tracker)
         {
             if (type.FullName == "BH.oM.Base.FragmentSet")     //written as a list of fragments, see TypeMapper
@@ -266,16 +241,10 @@ namespace PythonSchemaGeneration.Emission
 
         /***************************************************/
 
-        [Description("Appends the member lines of an enum class (name = value, with the member description as a comment) to the class body, or a pass line when "
-            + "there are none. Render calls it for enum types.")]
+        [Description("Appends the member lines of an enum class (name = value, with the member description as a comment) to the class body. Render calls it for "
+            + "enum types, and writes a pass line when the class has no body.")]
         private void AddEnumMembers(TypeModel model, StringBuilder body)
         {
-            body.Append('\n');
-            if (model.EnumMembers.Count == 0)
-            {
-                body.Append(Indent).Append("pass\n");
-                return;
-            }
 
             foreach (EnumMemberModel member in model.EnumMembers)
             {
@@ -289,11 +258,10 @@ namespace PythonSchemaGeneration.Emission
         /***************************************************/
 
         [Description("Appends one annotated field line per property to the class body: maps the type, adds | None for null defaults, wraps the annotation with "
-            + "ClrType, Quantity, DisplayText and DynamicProperty markers, and writes the default, description and alias through Field. Also fills the "
+            + "Quantity, DisplayText and DynamicProperty markers, and writes the default, description and alias through Field. Also fills the "
             + "rendered property list that the manifest uses; Render calls it for classes and structs.")]
         private void AddFields(TypeModel model, StringBuilder body, NameTracker tracker, RenderedType rendered)
         {
-            bool first = true;
             TypeMapper mapper = new TypeMapper(m_TypeRegistry, m_Reporter, tracker, model.ClrName) { WrapPolymorphic = true };
             IEnumerable<string> typeParams = model.GenericParams.Select(g => g.Name);
             DefaultFormatter formatter = new DefaultFormatter(m_TypeRegistry, m_Reporter, tracker, model.ClrName, typeParams);
@@ -310,13 +278,12 @@ namespace PythonSchemaGeneration.Emission
                 if (addNone)
                     expression += " | None";
 
+                //The C# type is only recorded, in the type index, when it is not the default for the Python type
                 string actualClrName = ClrNames.Format(property.Type);
                 string defaultClrName = mapped.DefaultClr;
                 string clrNameOverride = actualClrName != defaultClrName ? actualClrName : null;
 
                 List<string> markers = new List<string>();
-                if (clrNameOverride != null)
-                    markers.Add($"{tracker.AddStandardName("bhom_schema._support", "ClrType")}({PyLiteral.Str(clrNameOverride)})");
 
                 if (property.Quantity != null)
                     markers.Add($"{tracker.AddStandardName("bhom_schema._support", "Quantity")}({PyLiteral.Str(property.Quantity.Category)}, {PyLiteral.Str(property.Quantity.Unit ?? "")})");
@@ -355,10 +322,6 @@ namespace PythonSchemaGeneration.Emission
                 else
                     assignment = $" = {tracker.AddStandardName("pydantic", "Field")}({string.Join(", ", fieldArgs)})";
 
-                if (first)
-                    body.Append('\n');
-                first = false;
-
                 body.Append(Indent).Append(pyName).Append(": ").Append(annotation).Append(assignment).Append('\n');
 
                 rendered.Properties.Add(new RenderedProperty
@@ -380,9 +343,9 @@ namespace PythonSchemaGeneration.Emission
 
         /***************************************************/
 
-        [Description("Joins the header comment, grouped imports, class line and body into the final module text, with imports of types in a cycle placed after the "
-            + "class followed by model_rebuild. The last step of Render.")]
-        private string Assemble(TypeModel model, string classLine, string body, NameTracker tracker, PyRef pyRef)
+        [Description("Joins the header comment, grouped imports, the notes as comments, the class line and body into the final module text, with imports of types "
+            + "in a cycle placed after the class followed by model_rebuild. The last step of Render.")]
+        private string Assemble(TypeModel model, string classLine, string body, NameTracker tracker, PyRef pyRef, List<string> notes)
         {
             StringBuilder sb = new StringBuilder();
             sb.Append($"# Generated by BHoM_PythonSchema from the C# oM type {model.ClrName}. Do not edit by hand.\n");
@@ -419,6 +382,11 @@ namespace PythonSchemaGeneration.Emission
             }
 
             sb.Append('\n').Append('\n');
+
+            //The notes are for people; the type index also records them
+            foreach (string note in notes)
+                sb.Append("# ").Append(note).Append('\n');
+
             sb.Append(classLine).Append('\n');
             sb.Append(body);
 

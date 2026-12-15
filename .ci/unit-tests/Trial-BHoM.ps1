@@ -47,7 +47,7 @@ Copy-Item -Recurse src\bhom_schema\_support "$trial\bhom_schema"
 # ---- generate (the baseline only reports here: a new warning kind is reviewed, not fatal, in a trial)
 Step "dotnet build (generator and tests)" { dotnet build .ci\generation\PythonSchemaGeneration.sln -c Release --nologo -v quiet }
 Step "generate BHoM/BHoM" {
-    dotnet $generator --output "$trial\bhom_schema" --assemblies "$trial\assemblies" --repos BHoM/BHoM --manifest "$trial\manifest.json" --report "$trial\report.txt" --write-baseline "$trial\warnings-baseline.txt"
+    dotnet $generator --output $trial --assemblies "$trial\assemblies" --repos BHoM/BHoM --manifest "$trial\manifest.json" --report "$trial\report.txt" --write-baseline "$trial\warnings-baseline.txt"
 }
 Get-Content "$trial\report.txt" -TotalCount 5
 
@@ -55,7 +55,7 @@ Get-Content "$trial\report.txt" -TotalCount 5
 Step "import, structural comparison and JSON schema type list" { & $python (Join-Path $PSScriptRoot "python\trial_checks.py") $trial $JsonSchema }
 
 if (-not $SkipPyright) {
-    '{ "include": ["bhom_schema"], "typeCheckingMode": "strict", "pythonVersion": "3.12", "extraPaths": ["."] }' | Out-File -Encoding ascii "$trial\pyrightconfig.json"
+    '{ "include": ["BH", "bhom_schema"], "typeCheckingMode": "strict", "pythonVersion": "3.12", "extraPaths": ["."] }' | Out-File -Encoding ascii "$trial\pyrightconfig.json"
     Push-Location $trial
     try { Step "pyright strict" { & $python -m pyright --pythonpath $python } }
     finally { Pop-Location }

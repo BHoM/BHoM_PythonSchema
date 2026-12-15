@@ -12,7 +12,7 @@ namespace PythonSchemaGeneration
         //Options that stand alone, without a value
         private static readonly string[] m_Flags = { "clean-missing-assemblies" };
 
-        public const string Usage = "Usage: PythonSchemaGeneration --output <bhom_schema folder> [--assemblies <folder>] [--org BHoM,Other] [--repos BHoM/BHoM,BHoM/Other_Toolkit] "
+        public const string Usage = "Usage: PythonSchemaGeneration --output <src folder, which holds BH and bhom_schema> [--assemblies <folder>] [--org BHoM,Other] [--repos BHoM/BHoM,BHoM/Other_Toolkit] "
             + "[--types A,B] [--manifest <file>] [--report <file>] [--baseline-warnings <file>] [--write-baseline <file>] [--release <Major.Minor>] [--clean-missing-assemblies]";
 
         public GenerationOptions Options { get; private set; }
@@ -55,7 +55,7 @@ namespace PythonSchemaGeneration
             }
 
             if (!arguments.ContainsKey("output"))
-                return result.Fail("Missing --output <path to the bhom_schema package folder>.");
+                return result.Fail("Missing --output <path to the folder that holds BH and bhom_schema, such as src>.");
 
             result.Options = new GenerationOptions
             {

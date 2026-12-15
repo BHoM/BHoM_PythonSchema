@@ -12,7 +12,7 @@ from py2cs.__main__ import main
 from py2cs.align import BUILD_HINT, default_generator
 from support import REPO, require_output
 
-BEAM = "FixtureAlpha_oM/Beam.py"
+BEAM = "BH/oM/FixtureAlpha/Beam.py"
 TEST_BUILD = REPO / ".ci" / "unit-tests" / "csharp" / "PythonSchemaGeneration.Tests" / "bin" / "Release" / "net8.0"
 
 @pytest.fixture
@@ -35,19 +35,19 @@ def assemblies(tmp_path: Path) -> Path:
     return folder
 
 def copy_fixtures(destination: Path) -> Path:
-    """Copies the generated fixtures package into a `bhom_schema` folder under the given folder and returns it.
+    """Copies the generated fixtures, their `BH` folder and `bhom_schema` package, under the given folder and returns the `bhom_schema` folder.
 
     Builds the base and head package roots that the `py2cs align` tests compare.
     """
-    shutil.copytree(require_output("fixtures"), destination / "bhom_schema")
+    shutil.copytree(require_output("fixtures").parent, destination, ignore=shutil.ignore_patterns("__pycache__", "*.json", "*.txt"))
     return destination / "bhom_schema"
 
 def edit(package: Path, old: str, new: str) -> None:
-    """Replaces a text in the generated `Beam.py` of a package, asserting that the text exists, and writes the file back.
+    """Replaces a text in the generated `Beam.py` beside a package, asserting that the text exists, and writes the file back.
 
     Lets the align tests make a Python PR that differs from the C#.
     """
-    path = package / BEAM
+    path = package.parent / BEAM
     text = path.read_text(encoding="utf-8")
     assert old in text
     path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
@@ -58,8 +58,8 @@ def test_a_pr_that_matches_the_csharp_passes(tmp_path: Path, assemblies: Path, c
     Protects the pull request check that lets a correct Python change through.
     """
     base = copy_fixtures(tmp_path / "base")
-    text = (base / BEAM).read_text(encoding="utf-8")
-    (base / BEAM).write_text("".join(line for line in text.splitlines(keepends=True) if not line.startswith("    Small:")), encoding="utf-8", newline="\n")
+    text = (base.parent / BEAM).read_text(encoding="utf-8")
+    (base.parent / BEAM).write_text("".join(line for line in text.splitlines(keepends=True) if not line.startswith("    Small:")), encoding="utf-8", newline="\n")
     head = copy_fixtures(tmp_path / "head")
 
     status = main(["align", "--base-root", str(base), "--head-root", str(head), "--assemblies", str(assemblies)])
@@ -73,7 +73,7 @@ def test_a_pr_that_differs_from_the_csharp_lists_the_difference(tmp_path: Path, 
     """
     base = copy_fixtures(tmp_path / "base")
     head = copy_fixtures(tmp_path / "head")
-    edit(head, "Count: Annotated[int, ClrType('long')] = 3", "Count: Annotated[int, ClrType('long')] = 4")
+    edit(head, "Count: int = 3", "Count: int = 4")
 
     status = main(["align", "--base-root", str(base), "--head-root", str(head), "--assemblies", str(assemblies)])
     assert status == 1
@@ -86,8 +86,9 @@ def test_a_class_the_csharp_does_not_have_fails(tmp_path: Path, assemblies: Path
     """
     base = copy_fixtures(tmp_path / "base")
     head = copy_fixtures(tmp_path / "head")
-    (head / "FixtureAlpha_oM" / "Proposed.py").write_text(
-        (head / "FixtureAlpha_oM" / "Beam.py").read_text(encoding="utf-8").replace("class Beam(", "class Proposed(").replace("BH.oM.FixtureAlpha.Beam", "BH.oM.FixtureAlpha.Proposed"),
+    folder = head.parent / "BH" / "oM" / "FixtureAlpha"
+    (folder / "Proposed.py").write_text(
+        (folder / "Beam.py").read_text(encoding="utf-8").replace("class Beam(", "class Proposed(").replace("BH.oM.FixtureAlpha.Beam", "BH.oM.FixtureAlpha.Proposed"),
         encoding="utf-8", newline="\n")
 
     status = main(["align", "--base-root", str(base), "--head-root", str(head), "--assemblies", str(assemblies)])

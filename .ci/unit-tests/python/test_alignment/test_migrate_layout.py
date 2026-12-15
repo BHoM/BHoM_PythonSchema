@@ -1,5 +1,5 @@
-"""Checks `py2cs migrate-layout` on the generated packages and on the committed classes: the moved tree reads back as the same manifest, its type
-index is the one the generator writes, and every module imports and type-checks."""
+"""Checks `py2cs migrate-layout` on the fixture package as the generator wrote it before the namespace layout (kept in `old_layout`): the moved tree
+reads back as the same manifest, is the tree the generator writes now, and every module imports and type-checks."""
 
 from __future__ import annotations
 
@@ -17,6 +17,9 @@ from py2cs.migrate import MigrationError, ancestors_from_bases, migrate_layout
 from py2cs.reader import read_package
 from support import REPO, require_output, run_pyright
 
+# The fixture package as the generator wrote it before the namespace layout, without its support package
+OLD_LAYOUT = Path(__file__).parent / "old_layout" / "bhom_schema"
+
 IMPORT_ALL = """
 import importlib, pathlib, sys
 root = pathlib.Path(sys.argv[1])
@@ -33,15 +36,21 @@ print('\\n'.join(failures[:10]))
 """
 
 def copy_package(source: Path, folder: Path) -> Path:
-    """Copies a bhom_schema folder into a new folder and returns the copy."""
+    """Copies a bhom_schema folder into a new folder, with the support package of `src` when it has none, and returns the copy."""
     package = folder / "bhom_schema"
     shutil.copytree(source, package, ignore=shutil.ignore_patterns("__pycache__", "pyrightconfig.json"))
+    if not (package / "_support").exists():
+        shutil.copytree(REPO / "src" / "bhom_schema" / "_support", package / "_support", ignore=shutil.ignore_patterns("__pycache__"))
+
     return package
 
-@pytest.mark.parametrize("name", ["fixtures", "spike"])
-def test_a_migrated_package_reads_back_as_the_same_manifest(tmp_path: Path, name: str):
+def old_package(folder: Path) -> Path:
+    """Copies the old-layout fixture package into a new folder and returns the copy."""
+    return copy_package(OLD_LAYOUT, folder)
+
+def test_a_migrated_package_reads_back_as_the_same_manifest(tmp_path: Path):
     """Checks that the moved classes read back as the same manifest, file paths aside, so the C# they stand for is unchanged."""
-    package = copy_package(require_output(name), tmp_path)
+    package = old_package(tmp_path)
     before = read_package(package)
 
     migration = migrate_layout(package)
@@ -51,24 +60,30 @@ def test_a_migrated_package_reads_back_as_the_same_manifest(tmp_path: Path, name
     assert compare_manifests(before, after, allow_extra=False, ignore=frozenset({"path"})) == []
     assert all(info.relative_path.startswith("BH/") for info in after.values())
 
-@pytest.mark.parametrize("name", ["fixtures", "spike"])
-def test_the_migrated_type_index_is_the_one_the_generator_writes(tmp_path: Path, name: str):
-    """Checks that the index written from the markers is, byte for byte, the index the generator wrote, and that the ancestors worked out from the bases
-    are the ones the generator worked out."""
-    source = require_output(name)
-    package = copy_package(source, tmp_path)
+def test_the_migrated_tree_is_the_one_the_generator_writes(tmp_path: Path):
+    """Checks that the moved classes and the index written from the markers are, byte for byte, the files the generator writes now, and that the
+    ancestors worked out from the bases are the ones the generator worked out.
+
+    When the generator's output for the fixtures changes, regenerate `old_layout` with the generator of the commit before the namespace layout.
+    """
+    source = require_output("fixtures")
+    package = old_package(tmp_path)
     generated = read_index(source / "_index")
     assert ancestors_from_bases(read_package(package)) == generated.ancestors_by_type
 
     migrate_layout(package)
 
-    for path in sorted((source / "_index").glob("*.py")):
-        assert (package / "_index" / path.name).read_text(encoding="utf-8") == path.read_text(encoding="utf-8"), path.name
+    expected = {p.relative_to(source.parent).as_posix(): p for p in sorted((source.parent / "BH").rglob("*.py"))}
+    expected.update({p.relative_to(source.parent).as_posix(): p for p in sorted((source / "_index").glob("*.py"))})
+    actual = {p.relative_to(tmp_path).as_posix(): p for p in sorted((tmp_path / "BH").rglob("*.py"))}
+    actual.update({p.relative_to(tmp_path).as_posix(): p for p in sorted((package / "_index").glob("*.py"))})
+    assert sorted(actual) == sorted(expected)
+    assert [name for name in expected if actual[name].read_bytes() != expected[name].read_bytes()] == []
 
 def test_a_migrated_class_has_no_marker_and_imports_from_bh(tmp_path: Path):
     """Checks the files of the new layout: no `__bhom__` or `ClrType`, no `__init__.py`, imports from `BH`, the assembly folders gone, and the other
     markers kept."""
-    package = copy_package(require_output("fixtures"), tmp_path)
+    package = old_package(tmp_path)
     migrate_layout(package)
 
     files = sorted((tmp_path / "BH").rglob("*.py"))
@@ -85,7 +100,7 @@ def test_a_migrated_class_has_no_marker_and_imports_from_bh(tmp_path: Path):
 
 def test_every_migrated_module_imports_and_type_checks(tmp_path: Path):
     """Checks that each module of the migrated fixture package imports, in a fresh process, and that pyright in strict mode finds no error in it."""
-    package = copy_package(require_output("fixtures"), tmp_path)
+    package = old_package(tmp_path)
     migrate_layout(package)
 
     done = subprocess.run([sys.executable, "-I", "-c", IMPORT_ALL, str(tmp_path)], capture_output=True, text=True, timeout=600)
@@ -98,7 +113,7 @@ def test_migration_is_deterministic_and_happens_once(tmp_path: Path, capsys: pyt
     """Checks that two migrations of the same package give the same files, and that a migrated package is refused."""
     trees: list[dict[str, str]] = []
     for name in ("a", "b"):
-        package = copy_package(require_output("fixtures"), tmp_path / name)
+        package = old_package(tmp_path / name)
         assert main(["migrate-layout", str(package)]) == 0
         trees.append({p.relative_to(tmp_path / name).as_posix(): p.read_text(encoding="utf-8") for p in sorted((tmp_path / name).rglob("*.py"))})
 
@@ -109,35 +124,13 @@ def test_migration_is_deterministic_and_happens_once(tmp_path: Path, capsys: pyt
     assert main(["migrate-layout", str(tmp_path / "a")]) == 1
     assert "already in the namespace layout" in capsys.readouterr().err
 
-def test_the_committed_classes_migrate_to_the_same_manifest(tmp_path: Path):
-    """Checks every committed class: the migrated package reads back as the same manifest, and the ancestors worked out from the bases are the ones the
-    generator wrote in the registries."""
-    package = copy_package(REPO / "src" / "bhom_schema", tmp_path)
-    before = read_package(package)
-    registered = {clr: tuple(entry[1]) for clr, entry in read_index_registries(package).items()}
-    worked_out = ancestors_from_bases(before)
-    assert {clr: worked_out[clr] for clr in registered} == registered
-
-    migrate_layout(package)
-
-    assert compare_manifests(before, read_package(package), allow_extra=False, ignore=frozenset({"path"})) == []
-
-def read_index_registries(package: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
-    """Reads the `_registry.py` of every assembly folder of a package."""
-    from py2cs.layout import index_values
-    found: dict[str, tuple[str, tuple[str, ...]]] = {}
-    for registry in sorted(package.glob("*/_registry.py")):
-        found.update(index_values(registry.read_text(encoding="utf-8")).get("CLASSES", {}))
-
-    return found
-
 def test_verify_and_skip_failing_work_in_the_namespace_layout(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """Checks `py2cs verify` on a migrated package, given as `bhom_schema` or as the folder holding it: every class module under BH is imported. Then
     `--skip-failing` deletes a module that does not import, with its lines in the type index, and the package passes.
 
     Protects the generation and release workflows, which keep passing `src/bhom_schema`, across the switch.
     """
-    package = copy_package(require_output("fixtures"), tmp_path)
+    package = old_package(tmp_path)
     migrate_layout(package)
     count, problems = verify_package(package)
     assert count == len(list((tmp_path / "BH").rglob("*.py"))) and problems == []
@@ -156,7 +149,7 @@ def test_verify_and_skip_failing_work_in_the_namespace_layout(tmp_path: Path, ca
 
 def test_the_alpha_version_reads_the_version_file_from_either_root(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """Checks that `py2cs alpha-version` finds `bhom_schema/_version.py` whether it is given the `bhom_schema` folder or the folder that holds BH."""
-    package = copy_package(require_output("fixtures"), tmp_path)
+    package = old_package(tmp_path)
     migrate_layout(package)
     for root in (package, tmp_path):
         assert main(["alpha-version", "--package", str(root)]) == 0

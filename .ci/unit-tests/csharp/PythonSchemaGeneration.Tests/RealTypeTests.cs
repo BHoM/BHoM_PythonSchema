@@ -46,7 +46,7 @@ namespace PythonSchemaGeneration.Tests
             Assert.That(Names(R("BH.oM.Geometry.ICurve").Model.Bases), Is.EqualTo("IElement1D,IGeometry"));
             Assert.That(R("BH.oM.Geometry.Line").Text, Does.Contain("Start: Point = Field(default_factory=lambda: Point())"));
             Assert.That(m_Result.Types.Any(t => t.Model.ClrName == "BH.oM.Geometry.Point"), Is.True, "dependencies are generated too");
-            Assert.That(R("BH.oM.Geometry.Line").Ref.RelativePath, Is.EqualTo("Geometry_oM/Line"));
+            Assert.That(R("BH.oM.Geometry.Line").Ref.RelativePath, Is.EqualTo("BH/oM/Geometry/Line"));
         }
 
         [Test]
@@ -58,7 +58,8 @@ namespace PythonSchemaGeneration.Tests
             Assert.That(text, Does.Contain("BHoM_Guid: UUID = Field(default_factory=uuid4)"));
             Assert.That(text, Does.Contain("Tags: set[str] = Field(default_factory=set)"));
             Assert.That(text, Does.Contain("CustomData: dict[str, Any] = Field(default_factory=dict)"));
-            Assert.That(text, Does.Contain("ClrType('BH.oM.Base.FragmentSet')"));
+            Assert.That(text, Does.Contain("Fragments: list[Polymorphic[IFragment]]"));
+            Assert.That(R("BH.oM.Base.BHoMObject").Properties.Single(p => p.Name == "Fragments").ClrTypeOverride, Is.EqualTo("BH.oM.Base.FragmentSet"));
         }
 
         [Test]
@@ -77,7 +78,7 @@ namespace PythonSchemaGeneration.Tests
         {
             string text = R("BH.oM.Graphics.Enums.GradientCenteringOptions").Text;
             Assert.That(text, Does.Contain("None_ = 0"));
-            Assert.That(text, Does.Contain("'renamed_members': {'None_': 'None'}"));
+            Assert.That(R("BH.oM.Graphics.Enums.GradientCenteringOptions").RenamedMembers["None_"], Is.EqualTo("None"));
         }
 
         [Test]
@@ -90,11 +91,13 @@ namespace PythonSchemaGeneration.Tests
         }
 
         [Test]
-        [Description("Checks that the two Room types from different assemblies get different module paths. Protects TypeRegistry placement of same-named real types.")]
+        [Description("Checks that the two Room types from different assemblies get different module paths and keep their assemblies. Protects TypeRegistry placement " +
+            "of same-named real types.")]
         public void SameNamedRoomsLiveInDifferentAssemblies()
         {
-            Assert.That(R("BH.oM.Acoustic.Room").Ref.RelativePath, Is.EqualTo("Acoustic_oM/Room"));
-            Assert.That(R("BH.oM.Architecture.Elements.Room").Ref.RelativePath, Is.EqualTo("Architecture_oM/Elements/Room"));
+            Assert.That(R("BH.oM.Acoustic.Room").Ref.RelativePath, Is.EqualTo("BH/oM/Acoustic/Room"));
+            Assert.That(R("BH.oM.Architecture.Elements.Room").Ref.RelativePath, Is.EqualTo("BH/oM/Architecture/Elements/Room"));
+            Assert.That(R("BH.oM.Architecture.Elements.Room").Ref.Assembly, Is.EqualTo("Architecture_oM"));
         }
 
         [Test]
@@ -112,7 +115,9 @@ namespace PythonSchemaGeneration.Tests
         public void ComparisonConfigHasSetsOfObjects()
         {
             string text = R("BH.oM.Base.BaseComparisonConfig").Text;
-            Assert.That(text, Does.Contain("PropertyNumericTolerances: Annotated[list[NamedNumericTolerance], ClrType('System.Collections.Generic.HashSet<BH.oM.Base.NamedNumericTolerance>')]"));
+            Assert.That(text, Does.Contain("PropertyNumericTolerances: list[NamedNumericTolerance]"));
+            Assert.That(R("BH.oM.Base.BaseComparisonConfig").Properties.Single(p => p.Name == "PropertyNumericTolerances").ClrTypeOverride,
+                Is.EqualTo("System.Collections.Generic.HashSet<BH.oM.Base.NamedNumericTolerance>"));
         }
 
         [Test]

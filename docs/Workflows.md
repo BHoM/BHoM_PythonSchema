@@ -17,17 +17,17 @@ BHoM_Engine and JSONSchema_Toolkit are only cloned and built (read only) because
 ┌──────────────────────────────┐   commit straight to develop   ┌───┴───────────────────────┐
 │ python-schema-generation.yml │ ─────────────────────────────► │      linked-csharp-pr.yml │
 │ Saturday 4 AM UTC, or manual │                                │ (see below)               │
-│ C# ──► src/bhom_schema       │                                └───────────────────────────┘
+│ C# ──► src/BH                │                                └───────────────────────────┘
 └──────────────┬───────────────┘
                │ develop (regenerated every week)
                ▼
-   a person changes src/bhom_schema on a branch and opens a pull request to develop
+   a person changes src/BH on a branch and opens a pull request to develop
                │
                ├────────────────────────────────────────────┐
                ▼                                            ▼
 ┌──────────────────────────────┐              ┌─────────────────────────────────────────────────┐
 │ pr-checks.yml                │              │ linked-csharp-pr.yml                            │
-│ on every PR to develop       │              │ on a PR that changes src/bhom_schema            │
+│ on every PR to develop       │              │ on a PR that changes src/BH                     │
 │ build, NUnit, pytest,        │              │                                                 │
 │ Pyright; py2cs check;        │              │ one job: raise or update the draft, and add     │
 │ C# alignment (own job,       │              │ a comment on the Python PR with its link        │
@@ -40,7 +40,7 @@ BHoM_Engine and JSONSchema_Toolkit are only cloned and built (read only) because
 ┌──────────────────────────────┐                                    │ the C# draft is reviewed and merged in C#
 │ build-cache.yml              │                                    ▼
 │ gate (ubuntu): is the        │                  next weekly generation: the C# is the source of truth,
-│ current state on develop?    │                  so src/bhom_schema ends up matching the merged C#
+│ current state on develop?    │                  so src/BH ends up matching the merged C#
 │ if not, refresh (windows):   │
 │ build from develop and save  │
 │ the cache on develop, where  │
@@ -70,11 +70,11 @@ draft is merged → the next **generation** brings the Python back in line → *
 
 | Workflow | When | What it does |
 |---|---|---|
-| [python-schema-generation.yml](../.github/workflows/python-schema-generation.yml) | Every Saturday at 4 AM UTC, and by hand | Clones and builds the C# repositories, generates `src/bhom_schema` from the C#, checks it, and commits it straight to `develop`. Not a pull request. A class that cannot be converted, or does not import, is skipped with the classes that use it; if another check fails, nothing is committed |
-| [pr-checks.yml](../.github/workflows/pr-checks.yml) | Every pull request to `develop` | Two jobs. **Build and tests**: installs the built assemblies of the repositories in `Included-repositories.txt` (the shared action `.github/actions/bhom-assemblies` keeps a build cache with one entry per repository, keyed by its commit, its dependencies' keys and the build tools, so only a changed repository and what depends on it are rebuilt), clones BHoM_JSONSchema read only as the test oracle for the JSON, runs `run-all.ps1` (build, NUnit, pytest, Pyright) and, for a PR that changes `src/bhom_schema`, `py2cs check`. **C# alignment (fails until the linked C# PR is merged)**: after the first job (so a changed C# repository is built once), and even when its tests fail; for such a PR, builds the generator and runs `py2cs align`; when it fails it explains in the job summary that the linked C# pull request has to be merged first, then the job re-run |
+| [python-schema-generation.yml](../.github/workflows/python-schema-generation.yml) | Every Saturday at 4 AM UTC, and by hand | Clones and builds the C# repositories, generates `src/BH` and the type index from the C#, checks it, and commits it straight to `develop`. Not a pull request. A class that cannot be converted, or does not import, is skipped with the classes that use it; if another check fails, nothing is committed |
+| [pr-checks.yml](../.github/workflows/pr-checks.yml) | Every pull request to `develop` | Two jobs. **Build and tests**: installs the built assemblies of the repositories in `Included-repositories.txt` (the shared action `.github/actions/bhom-assemblies` keeps a build cache with one entry per repository, keyed by its commit, its dependencies' keys and the build tools, so only a changed repository and what depends on it are rebuilt), clones BHoM_JSONSchema read only as the test oracle for the JSON, runs `run-all.ps1` (build, NUnit, pytest, Pyright) and, for a PR that changes `src/BH` or `src/bhom_schema`, `py2cs check`. **C# alignment (fails until the linked C# PR is merged)**: after the first job (so a changed C# repository is built once), and even when its tests fail; for such a PR, builds the generator and runs `py2cs align`; when it fails it explains in the job summary that the linked C# pull request has to be merged first, then the job re-run |
 | [build-cache.yml](../.github/workflows/build-cache.yml) | After every run of `pr-checks.yml` from this repository, and by hand on `develop` | A cache saved by a pull request is only visible to that pull request. **Does develop need a refresh?** (ubuntu, a few seconds) plans the build and looks for the current state among the caches of `develop`. When it is missing, **Build and save on develop** clones and builds the changed repositories from `develop`, never from the pull request, and saves the cache where every pull request can read it |
-| [linked-csharp-pr.yml](../.github/workflows/linked-csharp-pr.yml) | A pull request that changes `src/bhom_schema`, and by hand | One job, **Raise or update draft**: finds the C# repositories the change touches, raises or updates a linked **draft** pull request in each, and comments on the Python PR with its link. A class removed in Python is removed from its C# file (the file is deleted when nothing meaningful is left), so a removal-only change gets a draft too. The shared action `.github/actions/linked-pr-context` does the finding |
-| [linked-csharp-pr-close.yml](../.github/workflows/linked-csharp-pr-close.yml) | A Python pull request that changes `src/bhom_schema` is closed, and by hand | Closes the linked C# draft with a comment when the Python PR was closed unmerged, or only comments when it was merged. A separate workflow so that nothing of it shows on an open pull request |
+| [linked-csharp-pr.yml](../.github/workflows/linked-csharp-pr.yml) | A pull request that changes `src/BH` or `src/bhom_schema`, and by hand | One job, **Raise or update draft**: finds the C# repositories the change touches, raises or updates a linked **draft** pull request in each, and comments on the Python PR with its link. A class removed in Python is removed from its C# file (the file is deleted when nothing meaningful is left), so a removal-only change gets a draft too. The shared action `.github/actions/linked-pr-context` does the finding |
+| [linked-csharp-pr-close.yml](../.github/workflows/linked-csharp-pr-close.yml) | A Python pull request that changes `src/BH` or `src/bhom_schema` is closed, and by hand | Closes the linked C# draft with a comment when the Python PR was closed unmerged, or only comments when it was merged. A separate workflow so that nothing of it shows on an open pull request |
 | [release.yml](../.github/workflows/release.yml) | By hand only (dry run by default) | Regenerates with `--release X.Y`, checks, builds the wheel and the release notes; when not a dry run, pushes branch `vX.Y` and tag `vX.Y.0`, creates the GitHub Release and publishes to TestPyPI. See "Making a release" |
 | [alpha-release.yml](../.github/workflows/alpha-release.yml) | A push to `develop` that changes the package, every day at 6 AM UTC, and by hand (dry run by default) | Publishes `develop` as it is, as the pre-release `X.Y.0aYYMMDDHHmm`, to TestPyPI. No C# build. Skipped when `develop` has not moved since the last alpha. See "Making an alpha release" |
 
@@ -82,13 +82,13 @@ draft is merged → the next **generation** brings the Python back in line → *
 
 | | Reads | Writes |
 |---|---|---|
-| Generation | `Included-repositories.txt` (what to build), `Converted-repositories.txt` (what to convert), `.ci/generation/warnings-baseline.txt` | `src/bhom_schema` on `develop`; a class that cannot be converted or does not import is skipped, with the classes that use it, and listed in the log |
+| Generation | `Included-repositories.txt` (what to build), `Converted-repositories.txt` (what to convert), `.ci/generation/warnings-baseline.txt` | `src/BH` and the type index in `src/bhom_schema/_index` on `develop`; a class that cannot be converted or does not import is skipped, with the classes that use it, and listed in the log |
 | PR checks | the same, and the build cache of its pull request or of `develop` | the build cache of its own pull request, which no other pull request sees |
 | Build cache | `Included-repositories.txt`, the `dependencies.txt` of each C# repository, and the caches of `develop` | the build cache on `develop` |
 | Linked C# PR | `Linked-PR-repositories.txt`, `Converted-repositories.txt` | a branch `python-schema/pr-<N>` and a draft PR in the C# repository, and one comment on the Python PR |
 
 `Linked-PR-repositories.txt` is the list of repositories a C# pull request may be raised in. A Python class names its own
-repository (`__bhom__["repo"]`), so without that list a pull request could aim at any repository the GitHub App can reach. A class of a
+repository (the `REPO` of its assembly in the type index), so without that list a pull request could aim at any repository the GitHub App can reach. A class of a
 repository that is converted but not in that list (BHoM/BHoM) is not an error: the run lists it in its summary, "make the C# change by hand",
 and raises nothing for it. To add a repository to the loop, add it to the three text files (`Included-repositories.txt` so it is built,
 `Converted-repositories.txt` so it is converted, `Linked-PR-repositories.txt` so it gets linked pull requests), and install the App on it.
@@ -112,7 +112,7 @@ Someone with admin rights on the organisation does this once.
 ### Example: from a new Python field to a published package
 
 This follows one change through every workflow: a property `NumberOfLifts` added to the existing class `Building`, in
-`src/bhom_schema/DataSchema_oM/Building.py`. The class belongs to `BHoM/DataSchema_Toolkit` (its `__bhom__["repo"]`), which is in
+`src/BH/oM/DataSchema/Building.py`. The class belongs to `BHoM/DataSchema_Toolkit` (the `REPO` of `DataSchema_oM` in the type index), which is in
 `Linked-PR-repositories.txt`. Say the Python pull request gets the number 42. User guide 2 describes the same journey for the
 person proposing the change; this is what the workflows do at each step.
 
@@ -169,7 +169,7 @@ the pull request): copy the change into the Python and push, which runs the chec
 **5. Merge the Python pull request into `develop`.** `linked-csharp-pr-close.yml` then adds a comment to the merged C# pull request.
 When a Python pull request is closed without merging, it closes the C# draft instead.
 
-**6. The package is published again, with nothing done by hand.** The merge is a push to `develop` that changes `src/bhom_schema`, so
+**6. The package is published again, with nothing done by hand.** The merge is a push to `develop` that changes `src/BH`, so
 `alpha-release.yml` starts. It stamps a version made of the BHoM version and the UTC time (for example `10.0.0a2612081430`), checks
 that every module imports, runs the tests that need no C# and Pyright, builds the wheel and publishes it to TestPyPI. A few minutes after
 the merge, a notebook gets the new property with:
@@ -178,7 +178,7 @@ the merge, a notebook gets the new property with:
 %pip install --upgrade --pre --no-cache-dir --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "bhom-schema[mapping]"
 ```
 
-**7. The next weekly generation changes nothing.** `python-schema-generation.yml` regenerates `src/bhom_schema` from the C#, which now
+**7. The next weekly generation changes nothing.** `python-schema-generation.yml` regenerates `src/BH` from the C#, which now
 has `NumberOfLifts`. The Python already matches it, so `Building.py` is left as it is. Had the Python been merged without its C#
 (step 4 prevents this), the generation would have removed the property again.
 
@@ -189,7 +189,7 @@ has `NumberOfLifts`. The Python already matches it, so `Building.py` is left as 
 - **The linked C# pull request, on GitHub:** run *C# PR* with the number of an open Python pull request. With `dry_run` ticked (the
   default) it makes the App token for each repository and prints what it would do, which proves the installation and permissions.
   Unticked, it pushes `python-schema/pr-<N>` and opens or updates the draft, as in step 2.
-- **The linked C# pull request, on a laptop, without writing anything.** In a scratch copy of `src/bhom_schema`, change a class, then
+- **The linked C# pull request, on a laptop, without writing anything.** In a scratch copy of `src` (its `BH` and `bhom_schema` folders), change a class, then
   (with the C# repository cloned next to this one):
 
   ```powershell
@@ -226,7 +226,7 @@ the alpha workflow fails on purpose: an alpha of `10.0` would sort below the rel
 
 ## Making an alpha release
 
-Alphas are made by `alpha-release.yml` when a change to `src/bhom_schema` or `pyproject.toml` is pushed to `develop` (a merged pull request), and every day at 6 AM UTC (the
+Alphas are made by `alpha-release.yml` when a change to `src/BH`, `src/bhom_schema` or `pyproject.toml` is pushed to `develop` (a merged pull request), and every day at 6 AM UTC (the
 weekly generation pushes with the workflow token, which starts no workflow, so the daily run picks it up), so nothing is done by hand. Python users install the
 latest alpha with `pip install --pre bhom-schema`; without `--pre` they get the release. pip has no `--alpha` option.
 
@@ -254,7 +254,7 @@ the C# draft. To stop a Python PR being merged first, make **PR / C# alignment**
 
 ## The alignment check
 
-`pr-checks.yml` runs `py2cs align` for a PR that changes `src/bhom_schema`. It generates the Python for the changed classes from
+`pr-checks.yml` runs `py2cs align` for a PR that changes `src/BH`. It generates the Python for the changed classes from
 the C# `develop` branches it has just built, and compares it with the PR. So it fails until the linked C# PR is merged, which is the
 rule: a Python PR is a proposal and is only merged after its C# PR. After the C# PR is merged, re-run the workflow.
 

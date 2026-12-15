@@ -7,12 +7,12 @@ from typing import Any, ClassVar
 import pytest
 
 from bhom_schema._support import SchemaModel
-from bhom_schema.FixtureAlpha_oM.Beam import Beam
-from bhom_schema.FixtureAlpha_oM.LineLike import LineLike
-from bhom_schema.FixtureAlpha_oM.Options import Options
-from bhom_schema.FixtureAlpha_oM.PointLike import PointLike
-from bhom_schema.FixtureAlpha_oM.SparseHolder import SparseHolder
-from bhom_schema.FixtureAlpha_oM.SupportKind import SupportKind
+from BH.oM.FixtureAlpha.Beam import Beam
+from BH.oM.FixtureAlpha.LineLike import LineLike
+from BH.oM.FixtureAlpha.Options import Options
+from BH.oM.FixtureAlpha.PointLike import PointLike
+from BH.oM.FixtureAlpha.SparseHolder import SparseHolder
+from BH.oM.FixtureAlpha.SupportKind import SupportKind
 from bhom_schema.tables import BASE_SKIPPED, Ref, Skip, Struct, UnmappedType, enum_columns, enum_constraints_sql, to_row
 
 BEAM_FIELDS = {**BASE_SKIPPED, "Start": Struct()}

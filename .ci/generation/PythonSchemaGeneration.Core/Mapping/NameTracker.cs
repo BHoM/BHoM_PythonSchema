@@ -61,7 +61,7 @@ namespace PythonSchemaGeneration.Mapping
             if (def == m_Self)
                 return m_SelfName;
 
-            string assembly = pyRef.RelativePath.Split('/')[0];
+            string assembly = pyRef.Assembly;
             isSafeForEarlyImport |= IsSafeForEarlyImport != null && IsSafeForEarlyImport(def);
             return Add(pyRef.Module, pyRef.Name, pyRef.Name, isSafeForEarlyImport, true, def, assembly);
         }

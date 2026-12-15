@@ -182,20 +182,20 @@ def read_decision(value: object, where: str, problems: list[str]) -> Decision | 
     return None
 
 def load_class(path: object, where: str, problems: list[str]) -> type[BaseModel] | None:
-    """Imports the BHoM class a mapping names, such as `bhom_schema.DataSchema_oM.Storey.Storey`. Only classes of `bhom_schema` are accepted."""
+    """Imports the BHoM class a mapping names, such as `BH.oM.DataSchema.Storey.Storey`. Only the generated classes, under `BH.oM.`, are accepted."""
     if not isinstance(path, str) or "." not in path:
-        problems.append(f"{where} must be the full path of a class, such as bhom_schema.DataSchema_oM.Storey.Storey")
+        problems.append(f"{where} must be the full path of a class, such as BH.oM.DataSchema.Storey.Storey")
         return None
 
     module_name, _, class_name = path.rpartition(".")
-    if not module_name.startswith("bhom_schema."):
-        problems.append(f"{where}: {path} is not a class of bhom_schema")
+    if not module_name.startswith("BH.oM."):
+        problems.append(f"{where}: {path} is not a BHoM class: its path starts with BH.oM.")
         return None
 
     try:
         found: Any = getattr(importlib.import_module(module_name), class_name)
     except (ImportError, AttributeError):
-        problems.append(f"{where}: {path} was not found in bhom_schema")
+        problems.append(f"{where}: {path} was not found")
         return None
 
     if not (isinstance(found, type) and issubclass(found, BaseModel)):

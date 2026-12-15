@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from bhom_schema.FixtureAlpha_oM.LineLike import LineLike
-from bhom_schema.FixtureAlpha_oM.PointLike import PointLike
+from BH.oM.FixtureAlpha.LineLike import LineLike
+from BH.oM.FixtureAlpha.PointLike import PointLike
 from bhom_schema.tables import Ref, Struct, UnmappedType, rows_to_objects
 from bhom_schema.tables.spark import create_table, fetch_by_ids, read_objects, read_rows, write_objects
 

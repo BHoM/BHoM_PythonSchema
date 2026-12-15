@@ -1,6 +1,6 @@
-"""Template for a hand-written class in src/bhom_schema. Copy it to <Assembly>/<namespace folders>/<ClassName>.py and edit it.
+"""Template for a hand-written class in src/BH. Copy it to the path of its C# name, such as src/BH/oM/DataSchema/Example.py, and edit it.
 
-No __bhom__ marker is needed: py2cs works it out from the folder and the generated classes next to it.
+Nothing else is needed: the path is the C# name, and py2cs finds the assembly and repository in the type index, from the namespace.
 """
 
 from __future__ import annotations
@@ -9,15 +9,15 @@ from typing import Annotated
 
 from pydantic import Field
 
+from BH.oM.Base.BHoMObject import BHoMObject
 from bhom_schema._support import ClrType, Quantity
-from bhom_schema.BHoM.BHoMObject import BHoMObject
 
 # Derive from SchemaModel (from bhom_schema._support) instead when the class has no BHoM base class
 class Example(BHoMObject):
     """What this class describes. BHoM requires a description on every oM class."""
     # Text, with a default and a description
     Reference: str = Field("", description="The project reference.")
-    # A whole number; ClrType('long') says the C# type is long rather than int
+    # A whole number; ClrType('long') says the C# type is long rather than int (the generator moves it to the type index)
     Count: Annotated[int, ClrType("long")] = Field(0, description="How many there are.")
     # A physical quantity: the C# property gets the [Length] attribute
     Span: Annotated[float, Quantity("Length", "m")] = Field(1.5, description="Distance between the supports.")

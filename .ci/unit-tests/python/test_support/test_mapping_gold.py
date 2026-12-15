@@ -11,9 +11,9 @@ from typing import Any
 
 import pytest
 
-from bhom_schema.DataSchema_oM.Elements.Beam import Beam
-from bhom_schema.DataSchema_oM.Enums.StructuralMaterial import StructuralMaterial
-from bhom_schema.DataSchema_oM.Storey import Storey
+from BH.oM.DataSchema.Elements.Beam import Beam
+from BH.oM.DataSchema.Enums.StructuralMaterial import StructuralMaterial
+from BH.oM.DataSchema.Storey import Storey
 from bhom_schema.mapping import (
     GoldRefused, TableMapping, apply_mapping, gold_id, gold_table, parse_mapping, save_mapping, validate_dataframe, validate_mapping, validate_rows, write_gold)
 from bhom_schema.mapping.apply import ordered

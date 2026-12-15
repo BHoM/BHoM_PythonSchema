@@ -9,7 +9,8 @@ namespace PythonSchemaGeneration.Emission
     {
         /***************************************************/
 
-        public const string Folder = "_index";
+        //Relative to the output root, which holds BH and bhom_schema
+        public const string Folder = "bhom_schema/_index";
 
         private const string TypesOpening = "TYPES: dict[str, tuple[str, tuple[str, ...]]] = {\n";
 
@@ -17,7 +18,7 @@ namespace PythonSchemaGeneration.Emission
 
         /***************************************************/
 
-        [Description("Builds the text of the type index, by path relative to the package root: _index/__init__.py, and one _index/<Assembly>.py per assembly with its " +
+        [Description("Builds the text of the type index, by path relative to the output root: bhom_schema/_index/__init__.py, and one module per assembly with its " +
             "repository (REPO), every generated type with its kind and the generated, non-generic interfaces and abstract classes it implements (TYPES), and what only " +
             "some types have (DETAILS): the marker entries generic_params, clr_bases, notes, properties and renamed_members, and fields, the C# type of each field that " +
             "is not the default of its Python type. Generator passes the files to OutputWriter with the classes; type_info in bhom_schema._support reads them.")]
@@ -65,6 +66,55 @@ namespace PythonSchemaGeneration.Emission
 
             string merged = MergeBlock(existing, generated, TypesOpening, regenerated);
             return MergeBlock(existing, merged, DetailsOpening, regenerated);
+        }
+
+        /***************************************************/
+
+        [Description("Returns the repository an index module names in REPO, or null when it names none. OutputWriter uses it to tell which repository an "
+            + "assembly that was not generated belongs to.")]
+        public static string Repo(string text)
+        {
+            const string key = "\nREPO = ";
+            text = "\n" + text.Replace("\r\n", "\n");
+            int start = text.IndexOf(key, StringComparison.Ordinal);
+            if (start < 0)
+                return null;
+
+            start += key.Length;
+            int end = text.IndexOf('\n', start);
+            string literal = text.Substring(start, end - start).Trim();
+            return literal.Length >= 2 ? literal.Substring(1, literal.Length - 2) : null;
+        }
+
+        /***************************************************/
+
+        [Description("Returns the C# names of the types an index module lists in TYPES. OutputWriter uses them to find the class files of an assembly.")]
+        public static List<string> TypeNames(string text)
+        {
+            return Lines(text.Replace("\r\n", "\n"), TypesOpening).Keys.Select(key => key.Trim().Trim('\'')).ToList();
+        }
+
+        /***************************************************/
+
+        [Description("Reads every module of an index folder and returns the assembly of each type it lists, by C# name; empty when the folder is missing. "
+            + "OutputWriter uses it to tell which assembly a class file that was not written belongs to.")]
+        public static Dictionary<string, string> AssemblyByType(string folder)
+        {
+            Dictionary<string, string> assemblyByType = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (!Directory.Exists(folder))
+                return assemblyByType;
+
+            foreach (string file in Directory.GetFiles(folder, "*.py"))
+            {
+                string assembly = Path.GetFileNameWithoutExtension(file);
+                if (assembly.StartsWith("_"))
+                    continue;
+
+                foreach (string clrName in TypeNames(File.ReadAllText(file)))
+                    assemblyByType[clrName] = assembly;
+            }
+
+            return assemblyByType;
         }
 
         /***************************************************/

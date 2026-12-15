@@ -12,6 +12,9 @@ namespace PythonSchemaGeneration.Tests
             "Python text, bases and properties.")]
         private static RenderedType R(Type type) { return FixtureOutput.Rendered(type.FullName); }
 
+        [Description("Returns the C# type recorded in the type index for a field, when it is not the default for its Python type. Used by the type mapping tests.")]
+        private static string Recorded(Type type, string field) { return R(type).Properties.Single(p => p.Name == field).ClrTypeOverride; }
+
         [Description("Joins the simple names of the given types with commas so a type's bases can be compared as one string. Used by the base-type tests.")]
         private static string Names(IEnumerable<Type> types) { return string.Join(",", types.Select(t => t.Name)); }
 
@@ -67,29 +70,27 @@ namespace PythonSchemaGeneration.Tests
         /***************************************************/
 
         [Test]
-        [Description("Checks that the repository of a type is read from the GitHub URL in its assembly description and written into the generated class marker. " +
-            "Protects the provenance that py2cs later uses to find the owning C# repository.")]
+        [Description("Checks that the repository of a type is read from the GitHub URL in its assembly description and written into the type index of its " +
+            "assembly. Protects the provenance that py2cs later uses to find the owning C# repository.")]
         public void RepoComesFromTheAssemblyDescription()
         {
             Assert.That(R(typeof(ProjectLike)).Model.Repo, Is.EqualTo("BHoM/CSharpSchema_Test"));
             Assert.That(FixtureOutput.Rendered(typeof(BH.oM.FixtureBeta.PointLike).FullName).Model.Repo, Is.EqualTo("BHoM/CSharpSchema_Test"));
-            Assert.That(R(typeof(ProjectLike)).Text, Does.Contain("'repo': 'BHoM/CSharpSchema_Test'"));
-            Assert.That(R(typeof(ProjectLike)).Text, Does.Contain("'namespace': 'BH.oM.FixtureAlpha'"));
-            Assert.That(R(typeof(ProjectLike)).Text, Does.Contain("'assembly': 'FixtureAlpha_oM'"));
+            Assert.That(FixtureOutput.Result.IndexFiles["bhom_schema/_index/FixtureAlpha_oM.py"], Does.Contain("\nREPO = 'BHoM/CSharpSchema_Test'\n"));
+            Assert.That(R(typeof(ProjectLike)).Model.Namespace, Is.EqualTo("BH.oM.FixtureAlpha"));
+            Assert.That(R(typeof(ProjectLike)).Model.Assembly, Is.EqualTo("FixtureAlpha_oM"));
         }
 
         [Test]
-        [Description("Checks that every generated class carries the clr_name, namespace, assembly, repo and kind marker entries. Protects the marker that py2cs, " +
-            "alignment and verification rely on.")]
-        public void EveryGeneratedClassCarriesTheFullMarker()
+        [Description("Checks that every generated type is in the type index module of its assembly, with its kind, and that its module path is its C# name. " +
+            "Protects what py2cs, alignment and verification read instead of the markers.")]
+        public void EveryGeneratedTypeIsInTheIndexOfItsAssembly()
         {
             foreach (RenderedType type in FixtureOutput.Result.Types)
             {
-                Assert.That(type.Text, Does.Contain("'clr_name': '" + type.Model.ClrName + "'"), type.Model.ClrName);
-                Assert.That(type.Text, Does.Contain("'namespace':"), type.Model.ClrName);
-                Assert.That(type.Text, Does.Contain("'assembly':"), type.Model.ClrName);
-                Assert.That(type.Text, Does.Contain("'repo': '"), type.Model.ClrName);
-                Assert.That(type.Text, Does.Contain("'kind':"), type.Model.ClrName);
+                string index = FixtureOutput.Result.IndexFiles[$"bhom_schema/_index/{type.Model.Assembly}.py"];
+                Assert.That(index, Does.Contain($"\n    '{type.Model.ClrName}': ('{PythonEmitter.KindText(type.Model.Kind)}', ("), type.Model.ClrName);
+                Assert.That(type.Ref.Module, Is.EqualTo(type.Model.ClrName.Replace("`", "_")), type.Model.ClrName);
             }
         }
 
@@ -138,7 +139,8 @@ namespace PythonSchemaGeneration.Tests
             string text = R(typeof(Scalars)).Text;
             Assert.That(text, Does.Contain("Created: datetime = Field(default_factory=datetime.now)"));
             Assert.That(text, Does.Contain("Fixed: datetime = datetime(2020, 1, 2, 3, 4, 5, 0)"));
-            Assert.That(text, Does.Contain("Stamp: Annotated[datetime, ClrType('System.DateTimeOffset')]"), "a DateTimeOffset keeps its C# type in the ClrType marker");
+            Assert.That(text, Does.Contain("Stamp: datetime"));
+            Assert.That(Recorded(typeof(Scalars), "Stamp"), Is.EqualTo("System.DateTimeOffset"), "a DateTimeOffset keeps its C# type in the type index");
             Assert.That(text, Does.Contain("Key: UUID = UUID(int=0)"));
             Assert.That(text, Does.Contain("Cost: Decimal = Decimal('1.5')"));
             Assert.That(text, Does.Contain("Colour: Color = Field(default_factory=Color)"));
@@ -156,7 +158,7 @@ namespace PythonSchemaGeneration.Tests
             string text = R(typeof(Beam)).Text;
             Assert.That(text, Does.Contain("Support: SupportKind = SupportKind.Pinned"));
             Assert.That(text, Does.Contain("Flags: Options = Options.A"));
-            Assert.That(text, Does.Contain("from bhom_schema.FixtureAlpha_oM.SupportKind import SupportKind\n"), "enum defaults need a top level import");
+            Assert.That(text, Does.Contain("from BH.oM.FixtureAlpha.SupportKind import SupportKind\n"), "enum defaults need a top level import");
         }
 
         /***************************************************/
@@ -164,17 +166,20 @@ namespace PythonSchemaGeneration.Tests
         /***************************************************/
 
         [Test]
-        [Description("Checks that CLR types with no exact Python equivalent (long, float, arrays, enumerables) are kept in a ClrType annotation, while tuples and " +
-            "nullables map directly. Protects TypeMapper, which lets the Python round trip back to the same C# types.")]
+        [Description("Checks that CLR types with no exact Python equivalent (long, float, arrays, enumerables) are written as plain Python types, with the C# type " +
+            "kept for the type index, while tuples and nullables map directly. Protects TypeMapper, which lets the Python round trip back to the same C# types.")]
         public void NonDefaultClrTypesAreKept()
         {
             string beam = R(typeof(Beam)).Text;
-            Assert.That(beam, Does.Contain("Count: Annotated[int, ClrType('long')] = 3"));
-            Assert.That(beam, Does.Contain("Small: Annotated[float, ClrType('float')] = 0.5"));
+            Assert.That(beam, Does.Contain("Count: int = 3").And.Contain("Small: float = 0.5").And.Not.Contain("ClrType"));
+            Assert.That(Recorded(typeof(Beam), "Count"), Is.EqualTo("long"));
+            Assert.That(Recorded(typeof(Beam), "Small"), Is.EqualTo("float"));
 
             string collections = R(typeof(Collections)).Text;
-            Assert.That(collections, Does.Contain("Values: Annotated[list[float], ClrType('double[]')]"));
-            Assert.That(collections, Does.Contain("Words: Annotated[list[str], ClrType('System.Collections.Generic.IEnumerable<string>')]"));
+            Assert.That(collections, Does.Contain("Values: list[float]").And.Contain("Words: list[str]"));
+            Assert.That(Recorded(typeof(Collections), "Values"), Is.EqualTo("double[]"));
+            Assert.That(Recorded(typeof(Collections), "Words"), Is.EqualTo("System.Collections.Generic.IEnumerable<string>"));
+            Assert.That(Recorded(typeof(Collections), "Names"), Is.Null, "a field of the default C# type records nothing");
             Assert.That(collections, Does.Contain("Pair: tuple[int, str] | None = None"));
             Assert.That(collections, Does.Contain("OptionalCount: int | None = None"));
             Assert.That(collections, Does.Contain("Anything: Any | None = None").Or.Contain("Anything: Any = None"));
@@ -188,8 +193,9 @@ namespace PythonSchemaGeneration.Tests
             string text = R(typeof(Collections)).Text;
             Assert.That(text, Does.Contain("Names: set[str] = Field(default_factory=set)"));
             Assert.That(text, Does.Contain("Lookup: dict[str, float] = Field(default_factory=dict)"));
-            Assert.That(text, Does.Contain("Points: Annotated[list[PointLike], ClrType('System.Collections.Generic.HashSet<BH.oM.FixtureAlpha.PointLike>')]"));
-            Assert.That(text, Does.Contain("ByPoint: Annotated[list[tuple[PointLike, str]], ClrType('System.Collections.Generic.Dictionary<BH.oM.FixtureAlpha.PointLike, string>')]"));
+            Assert.That(text, Does.Contain("Points: list[PointLike]").And.Contain("ByPoint: list[tuple[PointLike, str]]"));
+            Assert.That(Recorded(typeof(Collections), "Points"), Is.EqualTo("System.Collections.Generic.HashSet<BH.oM.FixtureAlpha.PointLike>"));
+            Assert.That(Recorded(typeof(Collections), "ByPoint"), Is.EqualTo("System.Collections.Generic.Dictionary<BH.oM.FixtureAlpha.PointLike, string>"));
         }
 
         [Test]
@@ -211,8 +217,10 @@ namespace PythonSchemaGeneration.Tests
         public void UnsupportedTypesBecomeAnyWithTheOriginalTypeKept()
         {
             string text = R(typeof(Scalars)).Text;
-            Assert.That(text, Does.Contain("Callback: Annotated[SkipJsonSchema[Callable[..., Any]] | None, ClrType('System.Func<double, double>')] = None"));
-            Assert.That(text, Does.Contain("TypeRef: Annotated[Any, ClrType('System.Type')]").Or.Contain("TypeRef: Annotated[Any | None, ClrType('System.Type')]"));
+            Assert.That(text, Does.Contain("Callback: SkipJsonSchema[Callable[..., Any]] | None = None"));
+            Assert.That(text, Does.Contain("TypeRef: Any"));
+            Assert.That(Recorded(typeof(Scalars), "Callback"), Is.EqualTo("System.Func<double, double>"));
+            Assert.That(Recorded(typeof(Scalars), "TypeRef"), Is.EqualTo("System.Type"));
         }
 
         /***************************************************/
@@ -221,13 +229,13 @@ namespace PythonSchemaGeneration.Tests
 
         [Test]
         [Description("Checks that a generic oM class is named with its arity, declares its type parameter with its bound and keeps the original CLR name in the " +
-            "marker. Protects naming and emission of generics.")]
+            "type index. Protects naming and emission of generics.")]
         public void GenericTypeUsesArityNameAndBound()
         {
             RenderedType wrapper = R(typeof(Wrapper<>));
             Assert.That(wrapper.Ref.Name, Is.EqualTo("Wrapper_1"));
             Assert.That(wrapper.Text, Does.Contain("class Wrapper_1[T: Polymorphic[IBHoMObject]](BHoMObject):"));
-            Assert.That(wrapper.Text, Does.Contain("'clr_name': 'BH.oM.FixtureAlpha.Wrapper`1'"));
+            Assert.That(FixtureOutput.Result.IndexFiles["bhom_schema/_index/FixtureAlpha_oM.py"], Does.Contain("\n    'BH.oM.FixtureAlpha.Wrapper`1': ('class', ("));
             Assert.That(wrapper.Text, Does.Contain("Items: list[T] = Field(default_factory=lambda: [])"));
         }
 
@@ -284,34 +292,31 @@ namespace PythonSchemaGeneration.Tests
         }
 
         [Test]
-        [Description("Checks that the registry of an assembly folder has one line per concrete class, with its module path and the interfaces and abstract classes it " +
-            "implements, that a generic interface is never named there, and that no module lists implementers any more. Protects what the Polymorphic type accepts " +
-            "when it reads JSON.")]
-        public void TheRegistryListsEachClassWithItsInterfaces()
+        [Description("Checks that the type index gives each class the interfaces and abstract classes it implements, never one with type parameters, and that no " +
+            "class file has a marker, a ClrType or a registry next to it any more. Protects what the Polymorphic type accepts when it reads JSON.")]
+        public void TheTypeIndexListsEachClassWithItsInterfaces()
         {
-            string alpha = FixtureOutput.Result.RegistryFiles["FixtureAlpha_oM/_registry.py"];
-            Assert.That(alpha, Does.StartWith("# Generated by BHoM_PythonSchema"));
-            Assert.That(alpha, Does.Contain("\n    'BH.oM.FixtureAlpha.LineLike': ('FixtureAlpha_oM.LineLike', ("));
-
+            string alpha = FixtureOutput.Result.IndexFiles["bhom_schema/_index/FixtureAlpha_oM.py"];
             string line = alpha.Split('\n').Single(l => l.StartsWith("    'BH.oM.FixtureAlpha.LineLike'"));
+            Assert.That(line, Does.StartWith("    'BH.oM.FixtureAlpha.LineLike': ('class', ("));
             Assert.That(line, Does.Contain("'BH.oM.FixtureAlpha.ICurveLike'").And.Contain("'BH.oM.FixtureAlpha.ILabelled'"));
             Assert.That(line, Does.Not.Contain("IOpeningLike"), "an interface with type parameters cannot be told apart by _t");
 
-            Assert.That(alpha, Does.Not.Contain("'BH.oM.FixtureAlpha.ICurveLike': ("), "an interface is not a class JSON can name");
-            Assert.That(FixtureOutput.Result.Types.Where(t => t.Text.Contains("'implementers'")), Is.Empty, "the interfaces no longer list their implementers");
-            Assert.That(File.Exists(Path.Combine(FixtureOutput.Package, "FixtureAlpha_oM", "_registry.py")), Is.True);
+            Assert.That(FixtureOutput.Result.Types.Where(t => t.Text.Contains("__bhom__") || t.Text.Contains("ClrType")), Is.Empty, "the type index says what the markers said");
+            Assert.That(Directory.GetFiles(FixtureOutput.Folder, "_registry.py", SearchOption.AllDirectories), Is.Empty);
+            Assert.That(Directory.GetFiles(Path.Combine(FixtureOutput.Folder, "BH"), "__init__.py", SearchOption.AllDirectories), Is.Empty, "BH and its folders are namespace packages");
         }
 
         [Test]
         [Description("Checks that the type index has one module per assembly, listing every generated type of it with its kind and the generated, non-generic " +
-            "interfaces and abstract classes it implements, and the details its marker has: field C# types that are not the default, renamed enum members, interface " +
-            "members and generic parameters. Protects what type_info reads instead of the markers.")]
+            "interfaces and abstract classes it implements, and the details its file cannot say: field C# types that are not the default, renamed enum members, interface " +
+            "members and generic parameters. Protects what type_info reads.")]
         public void TheTypeIndexListsEveryTypeWithItsKindAndDetails()
         {
             Dictionary<string, string> files = FixtureOutput.Result.IndexFiles;
-            Assert.That(files.Keys, Does.Contain("_index/__init__.py").And.Contain("_index/FixtureAlpha_oM.py").And.Contain("_index/BHoM.py"));
+            Assert.That(files.Keys, Does.Contain("bhom_schema/_index/__init__.py").And.Contain("bhom_schema/_index/FixtureAlpha_oM.py").And.Contain("bhom_schema/_index/BHoM.py"));
 
-            string alpha = files["_index/FixtureAlpha_oM.py"];
+            string alpha = files["bhom_schema/_index/FixtureAlpha_oM.py"];
             Assert.That(alpha, Does.StartWith("# Generated by BHoM_PythonSchema").And.Contain("\nREPO = 'BHoM/CSharpSchema_Test'\n"));
             foreach (RenderedType type in FixtureOutput.Result.Types.Where(t => t.Model.Assembly == "FixtureAlpha_oM"))
                 Assert.That(alpha, Does.Contain($"\n    '{type.Model.ClrName}': ('"), type.Model.ClrName);
@@ -325,6 +330,7 @@ namespace PythonSchemaGeneration.Tests
             Assert.That(alpha, Does.Contain("\n    'BH.oM.FixtureAlpha.Wrapper`1': {'generic_params': {'T': ['BH.oM.Base.IBHoMObject']}},\n"));
             Assert.That(alpha, Does.Not.Contain("'flags'"), "a flags enum says so by its BHoMFlags base");
             Assert.That(File.Exists(Path.Combine(FixtureOutput.Package, "_index", "FixtureAlpha_oM.py")), Is.True);
+            Assert.That(alpha, Does.Contain("\n    'BH.oM.FixtureAlpha.Scalars': {'fields': {'Stamp': 'System.DateTimeOffset', "));
         }
 
         [Test]
@@ -337,14 +343,14 @@ namespace PythonSchemaGeneration.Tests
         }
 
         [Test]
-        [Description("Checks that an enum member named None is renamed to None_ and the original name is recorded in the marker, and that flag enums use the " +
+        [Description("Checks that an enum member named None is renamed to None_ and the original name is recorded in the type index, and that flag enums use the " +
             "BHoMFlags base. Protects enum emission and the reverse mapping used by py2cs.")]
         public void EnumMemberNamedNoneIsRenamedAndRecorded()
         {
             string text = R(typeof(SupportKind)).Text;
             Assert.That(text, Does.Contain("class SupportKind(BHoMEnum):"));
             Assert.That(text, Does.Contain("    None_ = 0"));
-            Assert.That(text, Does.Contain("'renamed_members': {'None_': 'None'}"));
+            Assert.That(FixtureOutput.Result.IndexFiles["bhom_schema/_index/FixtureAlpha_oM.py"], Does.Contain("'BH.oM.FixtureAlpha.SupportKind': {'renamed_members': {'None_': 'None'}}"));
             Assert.That(text, Does.Contain("# Fully fixed."));
             Assert.That(R(typeof(Options)).Text, Does.Contain("class Options(BHoMFlags):"));
         }
@@ -390,15 +396,17 @@ namespace PythonSchemaGeneration.Tests
         /***************************************************/
 
         [Test]
-        [Description("Checks that module paths and written files follow the namespace of each type, relative to its assembly folder. Protects TypeRegistry and " +
-            "OutputWriter placement.")]
+        [Description("Checks that module paths and written files follow the namespace of each type, so a module path is its C# name, and that the assembly is still " +
+            "known for import aliases. Protects TypeRegistry and OutputWriter placement.")]
         public void PathsFollowTheNamespaceNotTheSourceFolder()
         {
-            Assert.That(R(typeof(ProjectLike)).Ref.RelativePath, Is.EqualTo("FixtureAlpha_oM/ProjectLike"));
-            Assert.That(R(typeof(LineLike)).Ref.RelativePath, Is.EqualTo("FixtureAlpha_oM/LineLike"));
-            Assert.That(FixtureOutput.Rendered("BH.oM.FixtureBeta.Elements.UsesBoth").Ref.RelativePath, Is.EqualTo("FixtureBeta_oM/Elements/UsesBoth"));
-            Assert.That(File.Exists(Path.Combine(FixtureOutput.Package, "FixtureAlpha_oM", "ProjectLike.py")));
-            Assert.That(File.Exists(Path.Combine(FixtureOutput.Package, "FixtureBeta_oM", "Elements", "UsesBoth.py")));
+            Assert.That(R(typeof(ProjectLike)).Ref.RelativePath, Is.EqualTo("BH/oM/FixtureAlpha/ProjectLike"));
+            Assert.That(R(typeof(ProjectLike)).Ref.Module, Is.EqualTo("BH.oM.FixtureAlpha.ProjectLike"));
+            Assert.That(R(typeof(ProjectLike)).Ref.Assembly, Is.EqualTo("FixtureAlpha_oM"));
+            Assert.That(FixtureOutput.Rendered("BH.oM.FixtureBeta.Elements.UsesBoth").Ref.RelativePath, Is.EqualTo("BH/oM/FixtureBeta/Elements/UsesBoth"));
+            Assert.That(FixtureOutput.Rendered("BH.oM.FixtureAlpha.Wrapper`1").Ref.RelativePath, Is.EqualTo("BH/oM/FixtureAlpha/Wrapper_1"));
+            Assert.That(File.Exists(Path.Combine(FixtureOutput.Folder, "BH", "oM", "FixtureAlpha", "ProjectLike.py")));
+            Assert.That(File.Exists(Path.Combine(FixtureOutput.Folder, "BH", "oM", "FixtureBeta", "Elements", "UsesBoth.py")));
         }
 
         [Test]
@@ -410,7 +418,7 @@ namespace PythonSchemaGeneration.Tests
             string b = R(typeof(CycleB)).Text;
             Assert.That(a, Does.Contain("CycleA.model_rebuild()"));
             Assert.That(b, Does.Contain("CycleB.model_rebuild()"));
-            Assert.That(a.IndexOf("from bhom_schema.FixtureAlpha_oM.CycleB import CycleB"), Is.GreaterThan(a.IndexOf("class CycleA")));
+            Assert.That(a.IndexOf("from BH.oM.FixtureAlpha.CycleB import CycleB"), Is.GreaterThan(a.IndexOf("class CycleA")));
             Assert.That(R(typeof(PointLike)).Text, Does.Not.Contain("model_rebuild"), "types outside a cycle do not need a rebuild");
             Assert.That(FixtureOutput.Result.CyclicTypes, Is.EqualTo(2));
         }

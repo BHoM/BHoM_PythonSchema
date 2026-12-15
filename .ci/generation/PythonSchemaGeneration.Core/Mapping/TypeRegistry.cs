@@ -9,6 +9,7 @@ namespace PythonSchemaGeneration.Mapping
         /***************************************************/
 
         public const string RootPackage = "bhom_schema";
+        public const string NamespacePackage = "BH";
         private readonly HashSet<Type> m_Types = new HashSet<Type>();
         private readonly Dictionary<Type, PyRef> m_Refs = new Dictionary<Type, PyRef>();
 
@@ -36,23 +37,24 @@ namespace PythonSchemaGeneration.Mapping
 
         /***************************************************/
 
-        [Description("Returns the Python name, relative path and module of the class generated for a type, built from the same path layout as the JSON schema and cached per " +
-            "type. Used by the mapper to write imports and by the output writer to place files.")]
+        [Description("Returns the Python name, relative path and module of the class generated for a type, cached per type: the folders of its C# namespace and its " +
+            "Python name, so BH.oM.Structure.Elements.Bar is BH/oM/Structure/Elements/Bar.py and its module path is its C# name. Also gives the assembly, from the same " +
+            "path layout as the JSON schema. Used by the mapper to write imports and by the output writer to place files.")]
         public PyRef Ref(Type type)
         {
             Type def = Definition(type);
             if (m_Refs.TryGetValue(def, out PyRef pyRef))
                 return pyRef;
 
-            string path = BHoMAdapter.RelativeTypePath(def);
-            string[] segments = path.Split('/').Select(Naming.Identifier).ToArray();
-            segments[segments.Length - 1] = Naming.TypeName(def);
+            List<string> segments = (def.Namespace ?? "").Split('.').ToList();
+            segments.Add(Naming.TypeName(def));
 
             pyRef = new PyRef
             {
-                Name = segments[segments.Length - 1],
+                Name = segments[segments.Count - 1],
                 RelativePath = string.Join("/", segments),
-                Module = RootPackage + "." + string.Join(".", segments),
+                Module = string.Join(".", segments),
+                Assembly = BHoMAdapter.RelativeTypePath(def).Split('/')[0],
             };
 
             m_Refs[def] = pyRef;

@@ -1,6 +1,6 @@
 name: Python schema generation
 
-# Rewrites src/bhom_schema from the C# oM, straight on develop. It is not a pull request: the C# is the source of truth, so a
+# Rewrites the classes in src/BH and the type index in src/bhom_schema/_index from the C# oM, straight on develop. It is not a pull request: the C# is the source of truth, so a
 # change in C# simply becomes a change in the Python. If any check fails, nothing is committed.
 
 on:
@@ -60,13 +60,13 @@ jobs:
       - name: Build the generator
         run: dotnet build .ci/generation/PythonSchemaGeneration/PythonSchemaGeneration.csproj -c Release --nologo
 
-      - name: Generate src/bhom_schema
+      - name: Generate src/BH and the type index
         shell: pwsh
         run: |
           $repos = (Get-Content Converted-repositories.txt | Where-Object { $_.Trim() -ne "" -and -not $_.StartsWith("#") } | ForEach-Object { $_.Trim() }) -join ","
           Write-Host "Converting: $repos"
           dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll `
-            --output src/bhom_schema `
+            --output src `
             --repos $repos `
             --manifest "$env:RUNNER_TEMP/manifest.json" `
             --report "$env:RUNNER_TEMP/report.txt" `
@@ -112,7 +112,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # Generated files are written with LF line endings; keep them as they are
           git config core.autocrlf false
-          # All of src: the classes are in src/bhom_schema today and in src/BH once they are laid out by namespace
+          # All of src: the classes are in src/BH, the type index in src/bhom_schema/_index
           git add --all -- src
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) {

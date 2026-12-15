@@ -10,7 +10,7 @@ namespace PythonSchemaGeneration
 
         public List<string> Organisations = new List<string> { "BHoM" };
 
-        public string OutputFolder;                         //the bhom_schema package folder; null to render only
+        public string OutputFolder;                         //the folder that holds BH and bhom_schema (src), or the bhom_schema folder; null to render only
 
         public List<string> Repos;                          //Owner/Name of the repositories to convert (from the assembly descriptions); their dependencies are generated too. Null converts every loaded repository.
 

@@ -4,15 +4,16 @@
 package know which classes those are, so that it can load such a property from BHoM JSON?
 
 **Short answer:**
-- The generator writes one `_registry.py` per assembly folder, with one line per class: its C# name (the `_t` value), the file it is
-  in, and the interfaces and abstract classes it implements. The lines are text: reading them imports nothing.
+- The generator writes a type index, `bhom_schema/_index`, with one module per assembly and one line per type: its C# name (the `_t`
+  value), its kind, and the interfaces and abstract classes it implements. The file of a class is its C# name (`BH/oM/Geometry/Line.py`).
+  The lines are text: reading them imports nothing.
 - When a JSON value arrives for an interface-typed property, Python reads its `_t`, finds that class's line, checks that the class
   implements the interface, and imports that one file.
 - We compared six ways of doing this (section 3). This one loads every BHoM JSON value, imports only what is used, cannot create import
   cycles, gives the same answer whatever was imported before, accepts the same `_t` values as BHoM_JSONSchema, and changes one line when
   a class is added.
 
-Section 5 answers a related question: why an interface's own properties are kept in its `__bhom__` marker rather than written as fields.
+Section 5 answers a related question: why an interface's own properties are kept in the type index rather than written as fields.
 
 ## 1. The problem
 
@@ -37,7 +38,7 @@ So Python needs, for each interface, the list of classes that implement it and t
 ```mermaid
 flowchart LR
     J["JSON value of Edge.Curve<br/>_t = BH.oM.Geometry.Line"] --> Q{{"Which classes implement ICurve,<br/>and in which file is Line?"}}
-    Q --> L["Import Geometry_oM/Line.py only<br/>and build a Line"]
+    Q --> L["Import BH/oM/Geometry/Line.py only<br/>and build a Line"]
 ```
 
 ## 2. What a solution must do
@@ -64,9 +65,9 @@ one. A sketch, for the `Curve` property of `Edge`:
 
 ```python
 # Edge.py would have to import every class that implements ICurve...
-from bhom_schema.Geometry_oM.Arc import Arc
-from bhom_schema.Geometry_oM.Line import Line
-from bhom_schema.Geometry_oM.Polyline import Polyline
+from BH.oM.Geometry.Arc import Arc
+from BH.oM.Geometry.Line import Line
+from BH.oM.Geometry.Polyline import Polyline
 # ...and every other one, each of which imports what it uses in turn
 
 class Edge(BHoMObject, IEdge):
@@ -125,9 +126,9 @@ class SchemaModel(BaseModel):
         REGISTRY[cls.__bhom__["clr_name"]] = cls
 
 # In a fresh notebook:
-from bhom_schema.Structure_oM.Elements.Edge import Edge
+from BH.oM.Structure.Elements.Edge import Edge
 Edge.model_validate_json('{"Curve": {"_t": "BH.oM.Geometry.Arc", ...}}')  # fails: Arc.py was never imported
-import bhom_schema.Geometry_oM.Arc
+import BH.oM.Geometry.Arc
 Edge.model_validate_json('{"Curve": {"_t": "BH.oM.Geometry.Arc", ...}}')  # the same line now works
 ```
 
@@ -190,34 +191,38 @@ class IBHoMObject(IObject):
     any interface, and the duplication stays.
 - **Verdict:** right behaviour, wrong place to store it. Option F keeps the behaviour and stores each class once.
 
-### F. One generated registry per assembly folder (chosen)
+### F. One generated registry per assembly (chosen)
 
-The same information as E, stored **once per class** instead of **once per interface**: each assembly folder gets a `_registry.py`
-with one line per class, naming the interfaces it implements. The interface files stay as short as the C# interfaces. For example, from
-[Geometry_oM/_registry.py](../src/bhom_schema/Geometry_oM/_registry.py):
+The same information as E, stored **once per class** instead of **once per interface**: each assembly gets a module of the type index
+with one line per type, naming the interfaces it implements. The interface files stay as short as the C# interfaces. For example, from
+[_index/Geometry_oM.py](../src/bhom_schema/_index/Geometry_oM.py):
 
 ```python
-CLASSES: dict[str, tuple[str, tuple[str, ...]]] = {
-    # C# name (the _t value): (module below bhom_schema, the interfaces and abstract classes it implements)
-    'BH.oM.Geometry.Arc': ('Geometry_oM.Arc', ('BH.oM.Base.IObject', 'BH.oM.Dimensional.IElement', 'BH.oM.Dimensional.IElement1D', 'BH.oM.Geometry.ICurve', 'BH.oM.Geometry.IGeometry')),
+TYPES: dict[str, tuple[str, tuple[str, ...]]] = {
+    # C# name (the _t value): (kind, the interfaces and abstract classes it implements)
+    'BH.oM.Geometry.Arc': ('class', ('BH.oM.Base.IObject', 'BH.oM.Dimensional.IElement', 'BH.oM.Dimensional.IElement1D', 'BH.oM.Geometry.ICurve', 'BH.oM.Geometry.IGeometry')),
     ...
 }
 ```
+
+The module of a class is its C# name, so the line needs no file path. Before the classes were laid out by namespace, the same lines were
+in a `_registry.py` per assembly folder, with the module of each class.
 
 "The implementers of `ICurve`" is every line that names `BH.oM.Geometry.ICurve`. That answer is worked out once, on the first interface
 value of a session, and kept, still without importing any class.
 
 - **Pros:** everything E has (R1 to R5), and:
-  - 810 lines in 30 files, 197 KB, against E's 3,115 entries in 176 files;
+  - about 1,460 lines in 35 files, against E's 3,115 entries in 176 files (the index also lists the interfaces, enums and details that
+    the class files cannot say);
   - adding a class changes one line in one file (R6);
-  - it mirrors C#: a class declares what it implements, and the registries play the part of the loaded assemblies.
+  - it mirrors C#: a class declares what it implements, and the index plays the part of the loaded assemblies.
 - **Cons:** see section 4.5. In short, to see what can go in an `ICurve`, a reader calls `implementers_of(ICurve)` in a notebook rather
   than opening one file.
 - **Verdict:** chosen.
 
 ### Summary
 
-| | A. Union | B. `isinstance` only | C. Import-time registry | D. Import all | E. Lists in interfaces | **F. Registries (chosen)** |
+| | A. Union | B. `isinstance` only | C. Import-time registry | D. Import all | E. Lists in interfaces | **F. Index (chosen)** |
 |---|---|---|---|---|---|---|
 | R1 loads JSON | Yes | **No** | Sometimes | Yes | Yes | Yes |
 | R2 imports only what is used | **No** | Yes | Yes | **No** (about 11 s) | Yes | Yes |
@@ -236,7 +241,7 @@ flowchart TD
     R4 -- "no" --> C["C. Import-time registry"]
     R4 -- "yes" --> R6{"R6: one change<br/>per added class?"}
     R6 -- "no" --> E["E. Lists in interfaces"]
-    R6 -- "yes" --> F["F. One registry per folder<br/>(chosen)"]
+    R6 -- "yes" --> F["F. One registry per assembly<br/>(chosen)"]
 ```
 
 ## 4. How the chosen design works
@@ -246,15 +251,15 @@ flowchart TD
 ```mermaid
 flowchart LR
     A[("Compiled C# oM<br/>assemblies")] --> G["Generator<br/>(reflection)"]
-    G --> C["One .py file per class<br/>Geometry_oM/Line.py ..."]
-    G --> R["One _registry.py per folder<br/>Geometry_oM/_registry.py ..."]
-    R --> P["polymorphic.py<br/>reads every registry once,<br/>inverts them into<br/>interface → implementers"]
+    G --> C["One .py file per class<br/>BH/oM/Geometry/Line.py ..."]
+    G --> R["One index module per assembly<br/>_index/Geometry_oM.py ..."]
+    R --> P["polymorphic.py<br/>reads the index once,<br/>inverts it into<br/>interface → implementers"]
     C -. "imported only when<br/>a _t names the class" .-> P
 ```
 
-- **The generator** ([RegistryWriter.cs](../.ci/generation/PythonSchemaGeneration.Core/Emission/RegistryWriter.cs)) writes the
-  `_registry.py` of every assembly folder it generates. It writes one line per concrete, non-generic class, with the generated, non-generic
-  interfaces and abstract classes it implements, directly or through a base.
+- **The generator** ([IndexWriter.cs](../.ci/generation/PythonSchemaGeneration.Core/Emission/IndexWriter.cs)) writes the index module
+  of every assembly it generates. It writes one line per type, with its kind and the generated, non-generic interfaces and abstract
+  classes it implements, directly or through a base. The classes JSON can name are the classes and structs that are not generic.
 - **Properties typed with an interface or an abstract class** are written as `Polymorphic[...]` (section 4.2), including inside lists,
   dictionaries and nullable types.
 
@@ -273,12 +278,12 @@ sequenceDiagram
     participant U as Notebook
     participant E as Edge (Pydantic)
     participant P as Polymorphic[ICurve]
-    participant R as _registry.py files
-    participant L as Geometry_oM/Line.py
+    participant R as type index
+    participant L as BH/oM/Geometry/Line.py
     U->>E: Edge.model_validate_json(text)
     E->>P: the Curve value, with _t = BH.oM.Geometry.Line
     P->>R: implementers of ICurve (read once per session)
-    R-->>P: ..., BH.oM.Geometry.Line → Geometry_oM.Line, ...
+    R-->>P: ..., BH.oM.Geometry.Line, ...
     P->>L: import this one file
     L-->>P: class Line
     P->>P: Line.model_validate(value): errors name the Line
@@ -287,8 +292,8 @@ sequenceDiagram
 ```
 
 1. It reads `_t` in the curve: `BH.oM.Geometry.Line`.
-2. It looks that name up among the implementers of `ICurve`, which come from the registries. They say the class is in the file
-   `Geometry_oM/Line.py`.
+2. It looks that name up among the implementers of `ICurve`, which come from the type index. The file of the class is its C# name,
+   `BH/oM/Geometry/Line.py`.
 3. It imports that one file, and nothing else.
 4. It builds a `Line` from the JSON. If something is wrong, for example `Start` is missing, the error is about the `Line`. It is not a
    confusing list of failures for every possible curve.
@@ -304,11 +309,11 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
   on a C# property: the property type does not change, but loading it follows the four steps above.
 - **Where it is.** [src/bhom_schema/_support/polymorphic.py](../src/bhom_schema/_support/polymorphic.py), in the hand-written `_support`
   folder that the generator never overwrites. It is about 140 lines. Besides `Polymorphic`, it has three helpers:
-  - `registered_classes` reads every `_registry.py` once and keeps the result;
+  - `registered_classes` reads the type index once and keeps the classes JSON can name;
   - `implementers_of` gives the implementers of an interface from it;
   - `load_class` imports the one file that a `_t` names.
 - **How it is used.** Users never write it themselves. The generator writes it on every property whose C# type is an interface or an
-  abstract class. For example, from the generated `Structure_oM/Elements/Edge.py`:
+  abstract class. For example, from the generated `BH/oM/Structure/Elements/Edge.py`:
 
   ```python
   Curve: Polymorphic[ICurve] | None = Field(default=None, description='Curve of the edge. ...')
@@ -321,24 +326,23 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
 - **The JSON Schema.** `model_json_schema()` describes an interface property as BHoM_JSONSchema does: `_t` is required and one of the
   implementers, and an if/then rule per class gives the rest.
 
-### 4.3 Keeping the registries right
+### 4.3 Keeping the index right
 
-- **One file per assembly folder, not one for the whole package.** The generator writes and cleans the package folder by folder. A run for
-  some repositories (`--repos`) rewrites only their folders, and the registries of the other folders stay as they are. A single file for
-  the whole package would lose the classes of the folders that the run left out.
-- **A run for some types (`--types`)** keeps the lines of the classes it did not generate: it merges into the existing registry instead of
+- **One module per assembly, not one for the whole package.** A run for some repositories (`--repos`) rewrites only the modules of their
+  assemblies, and the other modules stay as they are. A single file for the whole package would lose the classes the run left out.
+- **A run for some types (`--types`)** keeps the lines of the types it did not generate: it merges into the existing module instead of
   replacing it.
-- **`py2cs verify --skip-failing`**, which deletes a generated module that does not import, also removes that class's line from its
-  registry. So no interface keeps a class whose file is gone.
-- **py2cs and the other checks skip `_registry.py`**, as they skip `_version.py` and the type index in `_index`. They are generated, but they are not classes.
-- **An interface written by hand** may carry its own `implementers` list in its marker. When it does, that list is used instead of the
-  registries.
+- **`py2cs verify --skip-failing`**, which deletes a generated module that does not import, also removes that class's lines from the
+  index. So no interface keeps a class whose file is gone.
+- **An interface written by hand** may carry its own `implementers` list in a marker. When it does, that list is used instead of the
+  index.
 
 ### 4.4 How it is tested
 
-- **The generator (NUnit):** the registry lists each class with its interfaces; a run for one repository registers only the classes it
+- **The generator (NUnit):** the index lists each class with its interfaces; a run for one repository lists only the types it
   generates; a run for some types keeps the other lines.
-- **The generated test classes (pytest):** an interface finds exactly its implementers in the registries; an interface property accepts
+- **The generated test classes (pytest):** an interface finds exactly its implementers in the index; every entry of the index loads
+  from its C# name; an interface property accepts
   an implementer and refuses any other class; an error names the class that `_t` chose.
 - **The real package:** an `Edge` saved to JSON loads back with its `Curve` as a `Line`, and every class has a JSON Schema.
 - **BHoM_JSONSchema:** the JSON that Python writes is validated against the published schemas, and the JSON Schema of an interface
@@ -351,29 +355,30 @@ These steps are carried out by `Polymorphic`, a small piece of hand-written code
   BHoM_JSONSchema has the same limit.
 - **A class added by hand** in a Python pull request is accepted as an object at once, but not from JSON until the next generation adds its
   line. The author can add the line by hand if they need it sooner.
-- **A broken registry** would break JSON loading for every interface that its classes implement. Tests cover the registries.
-- **To see what can go in an interface,** a reader calls `implementers_of(ICurve)` in a notebook, or searches the registries.
+- **A broken index** would break JSON loading for every interface that its classes implement. Tests cover the index.
+- **To see what can go in an interface,** a reader calls `implementers_of(ICurve)` in a notebook, or searches the index.
 
 ### 4.6 A possible next step
 
 `registered_classes()` already maps every `_t` to its class's file. That makes a `load(json)` possible: it would load a BHoM object without
 the caller knowing its class, like C#'s `FromJson`. It is not built yet.
 
-## 5. Why an interface's own properties are in `__bhom__` too
+## 5. Why an interface's own properties are in the type index
 
 **Question:** `BHoMObject` declares `BHoM_Guid`, `Name`, `Fragments`, `Tags` and `CustomData` as fields. `IBHoMObject` declares the same
-five properties in C#, but in Python they are only text in its `__bhom__` marker. Why not write them as fields, like `BHoMObject`?
+five properties in C#, but in Python they are only text in the type index. Why not write them as fields, like `BHoMObject`?
 
 ```python
-# BHoM/IBHoMObject.py: the C# interface's properties, kept as text
-class IBHoMObject(IObject):
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.Base.IBHoMObject',
-        'kind': 'interface',
-        'properties': {'BHoM_Guid': {'type': 'System.Guid'}, 'Name': {'type': 'string'}, ...},
-    }
+# bhom_schema/_index/BHoM.py: the C# interface's properties, kept as text
+DETAILS: dict[str, dict[str, Any]] = {
+    'BH.oM.Base.IBHoMObject': {'properties': {'BHoM_Guid': {'type': 'System.Guid'}, 'Name': {'type': 'string'}, ...}},
+}
 
-# BHoM/BHoMObject.py: the class that stores them
+# BH/oM/Base/IBHoMObject.py: the interface itself
+class IBHoMObject(IObject):
+    pass
+
+# BH/oM/Base/BHoMObject.py: the class that stores them
 class BHoMObject(SchemaModel, IBHoMObject):
     BHoM_Guid: UUID = Field(default_factory=uuid4)
     Name: str = ''
@@ -401,7 +406,7 @@ storage, and the Python classes would stop matching C# and BHoM_JSONSchema.
    interface imports little more than the interfaces it inherits from ([Gotcha 6](research/CSharp-to-Python-Gotchas.md#6-interfaces-and-the-mro-error)). A field
    `Fragments` on `IBHoMObject` would import `FragmentSet`, then `IFragment` and what they use, and some of those paths lead back to
    classes that import `IBHoMObject`. Today the generator only *mentions* those types: it generates them without importing them.
-4. **The marker keeps what a Python annotation loses.** It holds the C# type (`System.Guid`, `HashSet<string>`) and the description of
+4. **The index keeps what a Python annotation loses.** It holds the C# type (`System.Guid`, `HashSet<string>`) and the description of
    each property. `py2cs` and the manifest read it to draft the C# interface back. `py2cs` drafts each property as `{ get; }`, the one form
    that every implementer can satisfy, including immutable classes.
 
@@ -416,13 +421,11 @@ autocomplete on a live object works too.
 
 ### If we want to remove that cost
 
-The members could be declared for type checkers only, inside `if TYPE_CHECKING:`, as read-only properties, with the marker kept as the
+The members could be declared for type checkers only, inside `if TYPE_CHECKING:`, as read-only properties, with the index kept as the
 source of truth:
 
 ```python
 class IBHoMObject(IObject):
-    __bhom__: ClassVar[dict[str, Any]] = {...}
-
     if TYPE_CHECKING:
         @property
         def Name(self) -> str: ...

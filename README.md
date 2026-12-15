@@ -3,8 +3,11 @@
 Python (Pydantic) classes generated from the BHoM C# object model (oM), the Python counterpart of
 [BHoM_JSONSchema](https://github.com/BHoM/BHoM_JSONSchema).
 
-- `src/bhom_schema/`: the generated Python package (`bhom_schema.<Assembly>.<Namespace>.<Type>`): every oM class of
-  [BHoM/BHoM](https://github.com/BHoM/BHoM) (`Geometry_oM`, `Structure_oM`, `Environment_oM`...), plus the repositories in `Converted-repositories.txt`.
+- `src/BH/`: the generated classes, one file per class at the path of its C# name: `BH.oM.Structure.Elements.Bar` is
+  `from BH.oM.Structure.Elements.Bar import Bar`. Every oM class of [BHoM/BHoM](https://github.com/BHoM/BHoM) (`Geometry_oM`, `Structure_oM`,
+  `Environment_oM`...), plus the repositories in `Converted-repositories.txt`.
+- `src/bhom_schema/`: what the classes use: the support package, the type index (`_index`, one module per assembly, with what a class file cannot
+  say, such as the C# type of a `long` field), the table helpers and the mapping tools.
 - `.ci/generation/PythonSchemaGeneration*`: the C# to Python converter (reads the compiled oM assemblies).
 - `.ci/generation/py2cs`: the Python to C# converter, used by the linked-PR workflow to draft aligned C#.
 - `.ci/unit-tests`: NUnit and pytest tests, plus `run-all.ps1` that runs everything.
@@ -49,31 +52,32 @@ To upgrade, read the release notes first. See [docs/Workflows.md](docs/Workflows
 The classes read and write the JSON that [BHoM_JSONSchema](https://github.com/BHoM/BHoM_JSONSchema) describes, the same as BHoM in C#:
 
 ```python
-from bhom_schema.FixtureAlpha_oM.GeometryHolder import GeometryHolder
+from BH.oM.FixtureAlpha.GeometryHolder import GeometryHolder
 
 text = holder.model_dump_json()           # every object carries "_t", its C# class name
 GeometryHolder.model_validate_json(text)  # an interface field (Geometry: IGeometryLike) loads the class that "_t" names
 GeometryHolder.model_json_schema()        # the JSON Schema of the class
 ```
 
-A value in an interface field needs `_t`, and only classes that are in `bhom_schema` are accepted. Enums are written by name. See
+A value in an interface field needs `_t`, and only classes of the package (those its type index lists) are accepted. Enums are written by name. See
 [docs/research/Fix-Plan.md](docs/research/Fix-Plan.md) (step 5) for the rules and their limits.
 
 ## Changing the Python classes
 
-A change to `src/bhom_schema` in a pull request is turned into a draft C# pull request by `py2cs`. It reads the Python
+A change to `src/BH` in a pull request is turned into a draft C# pull request by `py2cs`. It reads the Python
 without running it, so it only understands these rules:
 
-- **One class per file**, in `src/bhom_schema/<Assembly>/<namespace folders>/<ClassName>.py`, inside an assembly folder that
-  already exists (for example `Structure_oM/Elements/Bar.py` for `BH.oM.Structure.Elements.Bar`).
-- **A new class needs no `__bhom__` marker**: its C# name, namespace and repository are worked out from the folder and the
-  generated classes next to it, and the PR report says so.
+- **One class per file**, at the path of its C# name: `src/BH/oM/Structure/Elements/Bar.py` for `BH.oM.Structure.Elements.Bar`. The
+  folders are namespace packages: add no `__init__.py`.
+- **A new class needs nothing else**: its C# name is its path, and its assembly and repository come from the type index, through the namespace
+  of the classes next to it. A class in a namespace no assembly owns needs the label `assembly:<Assembly>` on the pull request.
 - **Every field has a default** where C# would have one: `Name: str = ""`, `Stage: int = Field(0, description="...")`,
   `Tags: list[str] = Field(default_factory=list)`. A field without a default becomes a C# property without an initial value.
 - **Every class and field has a description**: a docstring on the class, `Field(description="...")` on a field.
 - **Supported types**: `str`, `int`, `float`, `bool`, `Decimal`, `datetime`, `timedelta`, `UUID`, `Any`, `list[...]`,
-  `dict[...]`, `set[...]`, `tuple[...]`, `X | None` (or `Optional[X]`), and other `bhom_schema` classes. Use
-  `Annotated[int, ClrType("long")]` when the C# type is not the usual one, and `Quantity("Length", "m")` for physical quantities.
+  `dict[...]`, `set[...]`, `tuple[...]`, `X | None` (or `Optional[X]`), and other classes of `BH`. Use
+  `Annotated[int, ClrType("long")]` when the C# type is not the usual one (the generator moves it to the type index), and
+  `Quantity("Length", "m")` for physical quantities.
 - **Existing C# files are changed member by member**: only the properties that changed in Python are touched.
 - **Where the C# pull request is raised**: only in the repositories listed in `Linked-PR-repositories.txt`. A class of BHoM/BHoM (converted, but not
   listed there) gets no linked pull request: the run says so, and the C# change is made by hand in BHoM/BHoM.

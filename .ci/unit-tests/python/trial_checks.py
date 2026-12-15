@@ -1,5 +1,5 @@
-"""Checks a trial conversion folder (bhom_schema, manifest.json): every module imports, the C# manifest equals the Python read back, and the
-type list equals BHoM_JSONSchema's for the same assembly folders. Run by Trial-BHoM.ps1; exits with 1 on a problem.
+"""Checks a trial conversion folder (BH, bhom_schema, manifest.json): every module imports, the C# manifest equals the Python read back, and the
+type list equals BHoM_JSONSchema's for the same assemblies. Run by Trial-BHoM.ps1; exits with 1 on a problem.
 
 Usage: python trial_checks.py <trial folder> [<BHoM_JSONSchema folder>]
 """
@@ -9,17 +9,15 @@ import sys
 import time
 from pathlib import Path
 from py2cs.compare import compare_manifests
+from py2cs.layout import read_index
 from py2cs.model import load_manifest
 from py2cs.reader import read_package
 
 def import_all(base: Path) -> list[str]:
-    """Imports every generated module under base/bhom_schema and returns one line per failure."""
+    """Imports every generated module under base/BH and returns one line per failure."""
     sys.path.insert(0, str(base))
     failures: list[str] = []
-    for path in sorted((base / "bhom_schema").rglob("*.py")):
-        if path.name in ("__init__.py", "_version.py", "_registry.py") or "_support" in path.parts or "_index" in path.parts:
-            continue
-
+    for path in sorted((base / "BH").rglob("*.py")):
         module = ".".join(path.relative_to(base).with_suffix("").parts)
         try:
             importlib.import_module(module)
@@ -28,15 +26,14 @@ def import_all(base: Path) -> list[str]:
 
     return failures
 
-def type_names(root: Path, folders: list[str], suffix: str) -> set[str]:
-    """Returns the relative paths, without suffix, of the type files of the given assembly folders, with ` written as _ as the Python files do."""
-    found: set[str] = set()
-    for folder in folders:
-        for file in (root / folder).rglob("*" + suffix):
-            if file.name not in ("__init__.py", "_registry.py"):
-                found.add("/".join(file.relative_to(root).parts)[: -len(suffix)].replace("`", "_"))
+def json_names(root: Path, folders: list[str]) -> set[str]:
+    """Returns `Assembly/Name` for every schema file of the given assembly folders of BHoM_JSONSchema, with ` written as _ as the Python files do."""
+    return {f"{folder}/{file.stem.replace('`', '_')}" for folder in folders for file in (root / folder).rglob("*.json")}
 
-    return found
+def python_names(package: Path) -> set[str]:
+    """Returns `Assembly/Name` for every type of the type index of a package, the same form as `json_names`."""
+    index = read_index(package / "_index")
+    return {f"{index.assembly_by_type[clr]}/{clr.rsplit('.', 1)[-1].replace('`', '_')}" for clr in index.kind_by_type}
 
 def main() -> int:
     """Runs the three checks and prints a summary of each."""
@@ -57,9 +54,10 @@ def main() -> int:
     problems += len(structural)
 
     if json_root is not None and json_root.exists():
-        folders = sorted(p.name for p in (base / "bhom_schema").iterdir() if p.is_dir() and not p.name.startswith("_") and (json_root / p.name).exists())
-        python = type_names(base / "bhom_schema", folders, ".py")
-        json = type_names(json_root, folders, ".json")
+        python = python_names(base / "bhom_schema")
+        folders = sorted({name.split("/")[0] for name in python if (json_root / name.split("/")[0]).exists()})
+        python = {name for name in python if name.split("/")[0] in folders}
+        json = json_names(json_root, folders)
         # Attribute classes are in the JSON schema but are not converted (see TypeSelector)
         only_json = sorted(n for n in json - python if not n.endswith("Attribute") and "/Attributes/" not in n)
         print(f"Type list against BHoM_JSONSchema ({len(folders)} folders): {len(python - json)} only in Python, {len(only_json)} only in JSON (attributes left out)")

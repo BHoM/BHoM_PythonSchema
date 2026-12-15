@@ -28,14 +28,14 @@ namespace PythonSchemaGeneration.Tests
         //One fixture class per output shape of the generator. Keep it short: add a class only for a shape that no listed class shows.
         private static readonly string[] m_PinnedClasses =
         {
-            "FixtureAlpha_oM/Beam",
-            "FixtureAlpha_oM/CycleA",
-            "FixtureAlpha_oM/ICurveLike",
-            "FixtureAlpha_oM/ImmutableThing",
-            "FixtureAlpha_oM/Options",
-            "FixtureAlpha_oM/SupportKind",
-            "FixtureAlpha_oM/Wrapper_1",
-            "FixtureBeta_oM/PointLike"
+            "BH/oM/FixtureAlpha/Beam",
+            "BH/oM/FixtureAlpha/CycleA",
+            "BH/oM/FixtureAlpha/ICurveLike",
+            "BH/oM/FixtureAlpha/ImmutableThing",
+            "BH/oM/FixtureAlpha/Options",
+            "BH/oM/FixtureAlpha/SupportKind",
+            "BH/oM/FixtureAlpha/Wrapper_1",
+            "BH/oM/FixtureBeta/PointLike"
         };
 
         /***************************************************/
@@ -56,10 +56,10 @@ namespace PythonSchemaGeneration.Tests
 
         [Test]
         [Description("Checks that the type index module of the first fixture assembly is identical to its committed golden file. Protects the exact form type_info " +
-            "reads, and the details that come from the same entries as the markers.")]
+            "reads.")]
         public void FixtureTypeIndexMatchesItsGoldenFile()
         {
-            GoldenAssert.Matches("fixtures", "_index/FixtureAlpha_oM.py", FixtureOutput.Result.IndexFiles["_index/FixtureAlpha_oM.py"]);
+            GoldenAssert.Matches("fixtures", "bhom_schema/_index/FixtureAlpha_oM.py", FixtureOutput.Result.IndexFiles["bhom_schema/_index/FixtureAlpha_oM.py"]);
         }
     }
 
@@ -80,7 +80,7 @@ namespace PythonSchemaGeneration.Tests
                 Assert.That(filesA, Is.EqualTo(filesB));
                 foreach (string file in filesA)
                     Assert.That(File.ReadAllBytes(Path.Combine(a, file)), Is.EqualTo(File.ReadAllBytes(Path.Combine(b, file))), file);
-                Assert.That(File.ReadAllText(Path.Combine(a, "bhom_schema", "FixtureAlpha_oM", "PointLike.py")), Does.Not.Contain("\r"));
+                Assert.That(File.ReadAllText(Path.Combine(a, "BH", "oM", "FixtureAlpha", "PointLike.py")), Does.Not.Contain("\r"));
             }
             finally
             {
@@ -98,10 +98,11 @@ namespace PythonSchemaGeneration.Tests
             try
             {
                 string package = Path.Combine(folder, "bhom_schema");
+                string alpha = Path.Combine(folder, "BH", "oM", "FixtureAlpha");
                 FixtureOutput.CopySupport(package);
-                Directory.CreateDirectory(Path.Combine(package, "FixtureAlpha_oM", "Old", "Deeper"));
-                File.WriteAllText(Path.Combine(package, "FixtureAlpha_oM", "Stale.py"), "x = 1\n");
-                File.WriteAllText(Path.Combine(package, "FixtureAlpha_oM", "Old", "Deeper", "Gone.py"), "x = 1\n");
+                Directory.CreateDirectory(Path.Combine(alpha, "Old", "Deeper"));
+                File.WriteAllText(Path.Combine(alpha, "Stale.py"), OutputWriter.GeneratedHeader + "\nx = 1\n");
+                File.WriteAllText(Path.Combine(alpha, "Old", "Deeper", "Gone.py"), OutputWriter.GeneratedHeader + "\nx = 1\n");
                 File.WriteAllText(Path.Combine(package, "_support", "keep_me.py"), "x = 1\n");
 
                 //Whole assembly run (no type filter) so the clean-up is active
@@ -112,10 +113,11 @@ namespace PythonSchemaGeneration.Tests
                     TypeFilter = null,
                 });
 
-                Assert.That(File.Exists(Path.Combine(package, "FixtureAlpha_oM", "Stale.py")), Is.False);
-                Assert.That(Directory.Exists(Path.Combine(package, "FixtureAlpha_oM", "Old")), Is.False, "empty folders are removed");
+                Assert.That(File.Exists(Path.Combine(alpha, "Stale.py")), Is.False);
+                Assert.That(Directory.Exists(Path.Combine(alpha, "Old")), Is.False, "empty folders are removed");
                 Assert.That(File.Exists(Path.Combine(package, "_support", "keep_me.py")), Is.True);
-                Assert.That(File.Exists(Path.Combine(package, "FixtureAlpha_oM", "PointLike.py")), Is.True);
+                Assert.That(File.Exists(Path.Combine(alpha, "PointLike.py")), Is.True);
+                Assert.That(Directory.GetFiles(Path.Combine(folder, "BH"), "__init__.py", SearchOption.AllDirectories), Is.Empty);
                 Assert.That(result.Types.Count, Is.GreaterThan(10));
             }
             finally
@@ -133,15 +135,16 @@ namespace PythonSchemaGeneration.Tests
             try
             {
                 string package = Path.Combine(folder, "bhom_schema");
-                Directory.CreateDirectory(Path.Combine(package, "FixtureAlpha_oM"));
-                File.WriteAllText(Path.Combine(package, "FixtureAlpha_oM", "Other.py"), "x = 1\n");
+                string other = Path.Combine(folder, "BH", "oM", "FixtureAlpha", "Other.py");
+                Directory.CreateDirectory(Path.GetDirectoryName(other));
+                File.WriteAllText(other, OutputWriter.GeneratedHeader + "\nx = 1\n");
                 Generator.Run(new GenerationOptions
                 {
                     Assemblies = new List<System.Reflection.Assembly> { FixtureOutput.Alpha, typeof(BH.oM.Base.BHoMObject).Assembly },
                     OutputFolder = package,
                     TypeFilter = new List<string> { "BH.oM.FixtureAlpha.PointLike" },
                 });
-                Assert.That(File.Exists(Path.Combine(package, "FixtureAlpha_oM", "Other.py")), Is.True);
+                Assert.That(File.Exists(other), Is.True);
             }
             finally
             {
@@ -176,10 +179,11 @@ namespace PythonSchemaGeneration.Tests
         }
 
         [Test]
-        [Description("Checks that no generated type is placed in the hand-written support package. Protects TypeRegistry from overwriting support modules.")]
+        [Description("Checks that every generated type is placed under BH, never in the hand-written bhom_schema package. Protects TypeRegistry from overwriting " +
+            "support modules.")]
         public void HandWrittenSupportPackageIsNotGenerated()
         {
-            Assert.That(FixtureOutput.Result.Types.Any(t => t.Ref.Module.StartsWith("bhom_schema._support")), Is.False);
+            Assert.That(FixtureOutput.Result.Types.Where(t => !t.Ref.Module.StartsWith("BH.oM.")), Is.Empty);
         }
     }
 }
