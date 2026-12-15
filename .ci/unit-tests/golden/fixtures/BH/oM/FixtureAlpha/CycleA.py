@@ -5,24 +5,14 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
-
-from bhom_schema.BHoM.IObject import IObject
+from BH.oM.Base.IObject import IObject
 from bhom_schema._support import SchemaModel
 
 
 class CycleA(SchemaModel, IObject):
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.FixtureAlpha.CycleA',
-        'assembly': 'FixtureAlpha_oM',
-        'namespace': 'BH.oM.FixtureAlpha',
-        'repo': 'BHoM/CSharpSchema_Test',
-        'kind': 'class',
-    }
-
     Other: CycleB | None = None
 
 
-from bhom_schema.FixtureAlpha_oM.CycleB import CycleB
+from BH.oM.FixtureAlpha.CycleB import CycleB
 
 CycleA.model_rebuild()

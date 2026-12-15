@@ -4,21 +4,10 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
-
 from bhom_schema._support import BHoMFlags
 
 
 class Options(BHoMFlags):
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.FixtureAlpha.Options',
-        'assembly': 'FixtureAlpha_oM',
-        'namespace': 'BH.oM.FixtureAlpha',
-        'repo': 'BHoM/CSharpSchema_Test',
-        'kind': 'enum',
-        'flags': True,
-    }
-
     A = 1
     B = 2
     Both = 3

@@ -5,20 +5,10 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
-
-from bhom_schema.BHoM.BHoMObject import BHoMObject
-from bhom_schema.BHoM.IImmutable import IImmutable
+from BH.oM.Base.BHoMObject import BHoMObject
+from BH.oM.Base.IImmutable import IImmutable
 
 
 class ImmutableThing(BHoMObject, IImmutable):
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.FixtureAlpha.ImmutableThing',
-        'assembly': 'FixtureAlpha_oM',
-        'namespace': 'BH.oM.FixtureAlpha',
-        'repo': 'BHoM/CSharpSchema_Test',
-        'kind': 'class',
-    }
-
     Id: str
     Length: float

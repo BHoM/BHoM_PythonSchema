@@ -5,19 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
-
-from bhom_schema.BHoM.IObject import IObject
+from BH.oM.Base.IObject import IObject
 from bhom_schema._support import SchemaModel
 
 
 class PointLike(SchemaModel, IObject):
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.FixtureBeta.PointLike',
-        'assembly': 'FixtureBeta_oM',
-        'namespace': 'BH.oM.FixtureBeta',
-        'repo': 'BHoM/CSharpSchema_Test',
-        'kind': 'class',
-    }
-
     X: float = 0.0

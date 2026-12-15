@@ -4,22 +4,11 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
-
 from bhom_schema._support import BHoMEnum
 
 
 class GradientCenteringOptions(BHoMEnum):
     """Either do not centre the range of the gradient, extend the range to be centred around 0, or make 0 the midpoint of the gradient while keeping UpperBound and LowerBound as the ends."""
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.Graphics.Enums.GradientCenteringOptions',
-        'assembly': 'Graphics_oM',
-        'namespace': 'BH.oM.Graphics.Enums',
-        'repo': 'BHoM/BHoM',
-        'kind': 'enum',
-        'renamed_members': {'None_': 'None'},
-    }
-
     # No change to the gradient range.
     None_ = 0
     # Make 0 the midpoint of the gradient while keeping UpperBound and LowerBound as the ends.

@@ -4,22 +4,11 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
-
 from bhom_schema._support import BHoMEnum
 
 
 class SupportKind(BHoMEnum):
     """Kinds of support."""
-    __bhom__: ClassVar[dict[str, Any]] = {
-        'clr_name': 'BH.oM.FixtureAlpha.SupportKind',
-        'assembly': 'FixtureAlpha_oM',
-        'namespace': 'BH.oM.FixtureAlpha',
-        'repo': 'BHoM/CSharpSchema_Test',
-        'kind': 'enum',
-        'renamed_members': {'None_': 'None'},
-    }
-
     None_ = 0
     # Fully fixed.
     Fixed = 1
