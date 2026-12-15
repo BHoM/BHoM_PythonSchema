@@ -20,7 +20,7 @@ namespace PythonSchemaGeneration.Emission
         /***************************************************/
 
         [Description("Returns the folder the package is written into, which holds BH and bhom_schema (src), from the --output option, which may also name the "
-            + "bhom_schema folder itself, as it did before the classes were laid out by namespace. Generator calls it once per run.")]
+            + "bhom_schema folder itself. Generator calls it once per run.")]
         public static string OutputRoot(string output)
         {
             string trimmed = output.TrimEnd('/', '\\');
@@ -145,22 +145,6 @@ namespace PythonSchemaGeneration.Emission
             File.Delete(module);
             RemoveEmptyDirectories(Path.Combine(root, TypeRegistry.NamespacePackage));
             return count + 1;
-        }
-
-        /***************************************************/
-
-        [Description("Lists the assembly folders of the bhom_schema folder from before the classes were laid out by namespace (Structure_oM and so on): every folder "
-            + "but the support, tables, mapping, type index and hidden ones. Generator warns about them, or deletes them with --clean-missing-assemblies.")]
-        public static List<string> OldAssemblyFolders(string root)
-        {
-            string package = PackageFolder(root);
-            if (!Directory.Exists(package))
-                return new List<string>();
-
-            return Directory.GetDirectories(package).Select(Path.GetFileName)
-                .Where(name => !name.StartsWith("_") && !name.StartsWith(".") && name != "tables" && name != "mapping")
-                .OrderBy(name => name, StringComparer.Ordinal)
-                .ToList();
         }
 
         /***************************************************/

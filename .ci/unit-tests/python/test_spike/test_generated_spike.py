@@ -143,14 +143,14 @@ def test_comparison_config_holds_object_collections_as_lists():
 def test_type_info_agrees_with_the_csharp_manifest(spike_package):
     """Checks every generated class against the manifest the generator wrote from C# reflection: C# name, namespace, assembly, repository, kind and the C# type of every field.
 
-    These facts come from the type index, which replaced the markers.
+    These facts come from the type index.
     """
     problems = type_info_problems(spike_package, load_manifest(OUTPUT / "spike" / "manifest.json"))
     assert not problems, "\n".join(problems[:30])
 
 
 def test_the_type_index_and_the_classes_agree(spike_package):
-    """Checks that every generated class is in the type index and loads from it by its C# name, from the generated folder alone, that no class keeps a
-    marker and that no folder of BH has an `__init__.py`."""
+    """Checks that every generated class is in the type index and loads from it by its C# name, from the generated folder alone, that no class has a
+    `__bhom__` or `ClrType` and that no folder of BH has an `__init__.py`."""
     problems = index_problems(spike_package)
     assert not problems, "\n".join(problems[:30])

@@ -22,8 +22,6 @@ from bhom_schema.tables.enums import names_of
 
 # An assembly of the type index, or a C# namespace under BH.
 DEFAULT_PACKAGE = "DataSchema_oM"
-# How the assembly folders of bhom_schema were named before the classes were laid out by namespace
-OLD_PACKAGE_PREFIX = "bhom_schema."
 # Fields every BHoM object has that a silver column is never mapped to (`Name` is kept: it is often a real column)
 BASE_FIELDS = {"BHoM_Guid", "Fragments", "Tags", "CustomData", "bhom_version"}
 # The demo classes of the package are not offered as a place for real data
@@ -185,14 +183,13 @@ def entries_of(model: type[BaseModel]) -> tuple[PropertyEntry, ...]:
 def schema_classes(package: str = DEFAULT_PACKAGE) -> tuple[type[BaseModel], ...]:
     """Lists the BHoM classes of a package, each once, sorted by C# name, without the demo classes.
 
-    The package is an assembly of the type index (`DataSchema_oM` by default; `bhom_schema.DataSchema_oM` is read the same way) or a C# namespace
+    The package is an assembly of the type index (`DataSchema_oM` by default) or a C# namespace
     such as `BH.oM.DataSchema`, which takes the namespaces under it too. The classes are listed by the index and imported, so the first call takes a moment.
     """
     found = index()
-    assembly = package.removeprefix(OLD_PACKAGE_PREFIX)
     names = sorted(
         clr for clr, kind in found.kind_by_type.items()
-        if kind == "class" and (clr.startswith(package + ".") if package.startswith(NAMESPACE_ROOT) else found.assembly_by_type.get(clr) == assembly))
+        if kind == "class" and (clr.startswith(package + ".") if package.startswith(NAMESPACE_ROOT) else found.assembly_by_type.get(clr) == package))
 
     classes: list[type[BaseModel]] = []
     for name in names:

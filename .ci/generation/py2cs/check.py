@@ -30,10 +30,10 @@ def description_warnings(before: TypeInfo | None, after: TypeInfo) -> list[str]:
     return warnings
 
 def check_package(root: Path, base_root: Path | None = None, default_assembly: str | None = None, allowed: Listing | None = None) -> CheckResult:
-    """Reads a bhom_schema folder strictly and collects every problem of the hand-written Python (errors) and every missing description or worked-out marker (warnings), without drafting any C#.
+    """Reads a bhom_schema folder strictly and collects every problem of the hand-written Python (errors) and every missing description or worked-out class (warnings), without drafting any C#.
 
     The `check` command and the PR checks workflow run it first. With base_root (the package before the change) the new classes and properties are checked
-    for descriptions; without it, only classes that have no written __bhom__ marker are, since those were written by hand.
+    for descriptions; without it, only classes that are not in the type index are, since those were written by hand.
 
     `default_assembly` is the assembly the PR label `assembly:<Assembly>` names, for a class in a namespace no assembly owns. A class placed by it must
     land in a repository of `allowed` (Linked-PR-repositories.txt), where its draft C# pull request can be raised.

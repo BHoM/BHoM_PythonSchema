@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import csharp_tree, demo_package, module, package, require_patcher
+from helpers import csharp_tree, demo_package, module, package, remove_class, require_patcher, write_class
 from py2cs.__main__ import main
 from py2cs.align import align
 from py2cs.diff import Diff, breaking_changes, diff_manifests
@@ -75,7 +75,7 @@ def test_removed_base_and_changed_kind_are_breaking(tmp_path: Path):
     Protects the breaking-change rules for inheritance and class kind.
     """
     interface = {"Demo_oM/IdentityBase.py": module("IdentityBase", "BH.oM.Demo.IdentityBase", "BH.oM.Demo", "Demo_oM", kind="interface", bases="ABC", imports=["from abc import ABC"])}
-    imports = ["from bhom_schema.Demo_oM.IdentityBase import IdentityBase"]
+    imports = ["from BH.oM.Demo.IdentityBase import IdentityBase"]
 
     def version(name: str, **options: object):
         """Builds a package with the IdentityBase interface and a Thing class made with the given options, and returns the manifest entry of Thing.
@@ -98,10 +98,10 @@ def test_diff_carries_breaking_changes_and_keeps_them_through_json(tmp_path: Pat
     """
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head")
-    (head_root / "Demo_oM" / "Mode.py").unlink()
-    (head_root / "Demo_oM" / "ProjectInfo.py").write_text(module(
+    remove_class(head_root, "BH.oM.Demo.Mode")
+    write_class(head_root, module(
         "ProjectInfo", "BH.oM.Demo.ProjectInfo", "BH.oM.Demo", "Demo_oM", bases="SchemaModel, IdentityBase",
-        imports=["from bhom_schema.Demo_oM.IdentityBase import IdentityBase"], body=["Reference: str = ''", "Title: str = ''"]), encoding="utf-8")
+        imports=["from BH.oM.Demo.IdentityBase import IdentityBase"], body=["Reference: str = ''", "Title: str = ''"]))
     diff = diff_manifests(base, read_package(head_root))
     by_name = {c.clr_name: c for c in diff.changes}
     assert by_name["BH.oM.Demo.Mode"].breaking == ["type removed"]
@@ -117,7 +117,7 @@ def test_plan_labels_and_reports_breaking_changes(tmp_path: Path):
     repo = csharp_tree(clones)
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head")
-    (head_root / "Demo_oM" / "Mode.py").unlink()
+    remove_class(head_root, "BH.oM.Demo.Mode")
     head = read_package(head_root)
     plan = make_plan(diff_manifests(base, head), head, base, lambda r: repo, {"BHoM/Demo_Toolkit": ["Demo_oM"]})
     assert plan.labels() == ["breaking-change"]
@@ -199,8 +199,8 @@ def test_a_class_not_yet_in_the_csharp_or_not_yet_removed_fails(tmp_path: Path):
     """
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head")
-    (head_root / "Demo_oM" / "Mode.py").unlink()
-    (head_root / "Demo_oM" / "Fresh.py").write_text(module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]), encoding="utf-8")
+    remove_class(head_root, "BH.oM.Demo.Mode")
+    write_class(head_root, module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]))
     generated = read_package(demo_package(tmp_path / "generated"))
     assert align(base, read_package(head_root), generated).problems == [
         "BH.oM.Demo.Fresh: not found in the C#; merge and build the linked C# pull request first",

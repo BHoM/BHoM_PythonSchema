@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import cs, csharp_tree, demo_package, module, package, require_patcher
+from helpers import cs, csharp_tree, demo_package, module, package, remove_class, require_patcher, write_class
 from py2cs.__main__ import main
 from py2cs.diff import diff_manifests
 from py2cs.locate import locate, place
@@ -205,8 +205,8 @@ def test_plan_for_a_modified_new_and_removed_type(tmp_path: Path):
 
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head", ["ProjectNumber: str = ''"])
-    (head_root / "Demo_oM" / "Mode.py").unlink()
-    (head_root / "Demo_oM" / "Fresh.py").write_text(module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]), encoding="utf-8")
+    remove_class(head_root, "BH.oM.Demo.Mode")
+    write_class(head_root, module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]))
     head = read_package(head_root)
 
     plan = make_plan(diff_manifests(base, head), head, base, lambda r: repo if r == "BHoM/Demo_Toolkit" else None, {"BHoM/Demo_Toolkit": ["Demo_oM"]})
@@ -235,7 +235,7 @@ def test_a_new_python_class_that_the_csharp_already_declares_is_not_an_error(tmp
     repo = csharp_tree(clones)
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head")
-    (head_root / "Demo_oM" / "Door.py").write_text(module("Door", "BH.oM.Demo.Elements.Door", "BH.oM.Demo.Elements", "Demo_oM", body=["X: float = 0.0"]), encoding="utf-8")
+    write_class(head_root, module("Door", "BH.oM.Demo.Elements.Door", "BH.oM.Demo.Elements", "Demo_oM", body=["X: float = 0.0"]))
     head = read_package(head_root)
 
     plan = make_plan(diff_manifests(base, head), head, base, lambda r: repo, {"BHoM/Demo_Toolkit": ["Demo_oM"]})

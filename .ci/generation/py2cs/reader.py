@@ -1,25 +1,23 @@
 """Static reader: turns bhom_schema Python files into the type manifest. Files are parsed with ast, never imported.
 
-Either layout of the package is read (see layout.py). In today's layout generated files carry a __bhom__ marker, and a hand-written class may leave it
-out: it is then worked out from the folder the file is in and from the generated classes next to it (see infer_marker). In the namespace layout no file
-has a marker: the C# name comes from the module path and the rest from the type index, or for a class not in it yet, is worked out (see index_marker).
+The package is read from the `BH` folder (see layout.py): a class's C# name comes from its module path and the rest from the type index. A class that is
+not in the index yet is worked out (see index_marker).
 
-A field's C# type is the best match (`best_match` in the runtime's clr_types) between the default for its Python type and the C# type recorded for it:
-in a `ClrType` marker, or in the type index.
+A field's C# type is the best match (`best_match` in the runtime's clr_types) between the default for its Python type and the C# type recorded for it
+in the type index.
 """
 
 from __future__ import annotations
 
 import ast
 import keyword
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from py2cs.compare import same_collections
-from py2cs.layout import NOT_CLASS_FILES, Layout, TypeIndex, layout_of, read_index
+from py2cs.layout import Layout, TypeIndex, layout_of, read_index
 from py2cs.model import GenericParam, Manifest, MemberInfo, PropertyInfo, TypeInfo
 from py2cs.shared import clr_types
 
@@ -65,13 +63,13 @@ class ReadErrors(ValueError):
 
 @dataclass
 class RefInfo:
-    """What a referenced class declares about itself in its __bhom__ marker (written or worked out)."""
+    """What a referenced class declares about itself: its C# name, assembly, kind and details, from its module path and the type index."""
     module: str
     marker: dict[str, Any]
 
     @property
     def clr_name(self) -> str:
-        """Returns the full C# name (with generic arity) of the referenced class from its marker.
+        """Returns the full C# name (with generic arity) of the referenced class.
 
         The reader uses it to turn a Python import back into a C# type name.
         """
@@ -87,7 +85,7 @@ class RefInfo:
 
     @property
     def kind(self) -> str:
-        """Returns the kind of the referenced type (class, abstract, interface, enum or struct) from its marker, defaulting to class.
+        """Returns the kind of the referenced type (class, abstract, interface, enum or struct), defaulting to class.
 
         The reader uses it to decide whether a referenced type is a value type and whether it counts as a model base.
         """
@@ -99,10 +97,10 @@ class Inferred:
     notes: list[str]
 
 class Resolver:
-    """Finds the marker of other modules, so a reference can be turned back into its C# name."""
+    """Finds what other modules say about their class, so a reference can be turned back into its C# name."""
 
     def __init__(self, package_root: Path, default_assembly: str | None = None):
-        """Creates a resolver for a package root in either layout, with empty caches for references, written markers and assembly markers.
+        """Creates a resolver for a package root, with an empty cache of references.
 
         `default_assembly` is the assembly of a class in a namespace no assembly owns (the PR label `assembly:<Assembly>`). `read_package` makes one per run
         so each module is parsed once.
@@ -112,8 +110,6 @@ class Resolver:
         self.default_assembly = default_assembly
         self._index: TypeIndex | None = None
         self._refs: dict[str, RefInfo | None] = {}
-        self._written: dict[Path, dict[str, Any] | None] = {}
-        self._assemblies: dict[str, list[tuple[tuple[str, ...], dict[str, Any]]]] = {}
 
     @property
     def index(self) -> TypeIndex:
@@ -130,19 +126,12 @@ class Resolver:
         return self.layout.path_of(module)
 
     def marker_of(self, path: Path, cls: ast.ClassDef, tree: ast.Module) -> Inferred:
-        """Returns what a class says about itself, as a marker: written in its file, else worked out (today's layout), or from its path and the type index
-        (the namespace layout). Raises ValueError when it cannot be worked out."""
-        imports = collect_imports(tree)
-        if self.layout.namespaced:
-            return index_marker(path, cls, imports, self)
-
-        written = find_marker(tree)
-        if written is not None:
-            return Inferred(written, [])
-        return infer_marker(path, self.root, cls, imports, self)
+        """Returns what a class says about itself: its C# name and namespace from its module path, the rest from the type index, or worked out for a class
+        that is not in it yet. Raises ValueError when it cannot be worked out."""
+        return index_marker(path, cls, collect_imports(tree), self)
 
     def ref(self, module: str) -> RefInfo | None:
-        """Returns what the module of an imported bhom_schema class says about itself (its written marker, else a worked-out one) or None when it cannot be found.
+        """Returns what the module of an imported bhom_schema class says about itself, or None when it cannot be found.
 
         The Converter calls it to translate a field type or base class into a C# type name. A placeholder guards against classes that refer to each other.
         """
@@ -153,49 +142,14 @@ class Resolver:
         info: RefInfo | None = None
         path = self.path_of(module)
         if path is not None:
-            marker = None if self.layout.namespaced else self.written_marker(path)
-            if marker is None:
-                marker = self._inferred_marker(path)
+            marker = self._marker_of_file(path)
             if marker is not None:
                 info = RefInfo(module, marker)
         self._refs[module] = info
         return info
 
-    def written_marker(self, path: Path) -> dict[str, Any] | None:
-        """Returns the `__bhom__` marker written in a file, or None when it has none or the file cannot be parsed. Results are cached.
-
-        Generated files always carry one; hand-written classes usually do not.
-        """
-        if path not in self._written:
-            try:
-                self._written[path] = find_marker(ast.parse(path.read_text(encoding="utf-8")))
-            except (SyntaxError, ValueError):
-                self._written[path] = None
-        return self._written[path]
-
-    def assembly_markers(self, assembly: str) -> list[tuple[tuple[str, ...], dict[str, Any]]]:
-        """Lists the written markers of every class in an assembly folder, each with its folders below the assembly folder. Results are cached.
-
-        `infer_marker` uses them to work out the namespace and repository of a hand-written class from the generated classes around it.
-        """
-        if assembly not in self._assemblies:
-            found: list[tuple[tuple[str, ...], dict[str, Any]]] = []
-            folder = self.root / assembly
-            if folder.is_dir():
-                for path in sorted(folder.rglob("*.py")):
-                    if path.name in NOT_CLASS_FILES:
-                        continue
-                    marker = self.written_marker(path)
-                    if marker is not None:
-                        found.append((path.relative_to(folder).parts[:-1], marker))
-            self._assemblies[assembly] = found
-        return self._assemblies[assembly]
-
-    def _inferred_marker(self, path: Path) -> dict[str, Any] | None:
-        """Parses a file and works out the marker of its first class, returning None if the file has no class or the marker cannot be worked out.
-
-        Used by `ref` when a referenced module has no written marker: a hand-written one, or any in the namespace layout.
-        """
+    def _marker_of_file(self, path: Path) -> dict[str, Any] | None:
+        """Parses a file and returns what its first class says about itself, or None if the file has no class or that cannot be worked out. Used by `ref`."""
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"))
         except SyntaxError:
@@ -207,16 +161,6 @@ class Resolver:
             return self.marker_of(path, classes[0], tree).marker
         except ValueError:
             return None
-
-def find_marker(tree: ast.Module) -> dict[str, Any] | None:
-    """Finds the `__bhom__` annotated assignment in a parsed module and returns its literal value, or None when there is none.
-
-    The reader's first look at a file: generated classes state their C# name, namespace and repository this way.
-    """
-    for node in ast.walk(tree):
-        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "__bhom__" and node.value is not None:
-            return ast.literal_eval(node.value)
-    return None
 
 def collect_imports(tree: ast.Module) -> dict[str, tuple[str, str]]:
     """Maps each name imported with `from ... import` in a parsed module to its (module, original name), using the alias as the key.
@@ -241,26 +185,12 @@ def name_of(node: ast.expr, imports: dict[str, tuple[str, str]]) -> str | None:
         return node.attr
     return None
 
-# ------------------------------------------------------------------------------------------------ inferring the marker
-
-def namespace_prefix(markers: list[tuple[tuple[str, ...], dict[str, Any]]]) -> str | None:
-    """Works out the C# namespace of an assembly folder itself from its generated classes, as the most common prefix once the class's folders are removed.
-
-    Lets `infer_marker` give a hand-written class in a new subfolder the right namespace.
-    """
-    prefixes: Counter[str] = Counter()
-    for folders, marker in markers:
-        segments = str(marker["namespace"]).split(".")
-        if not folders:
-            prefixes[".".join(segments)] += 1
-        elif tuple(segments[-len(folders):]) == folders:
-            prefixes[".".join(segments[:-len(folders)])] += 1
-    return prefixes.most_common(1)[0][0] if prefixes else None
+# ------------------------------------------------------------------------------------------------ working out a class
 
 def infer_kind(cls: ast.ClassDef, imports: dict[str, tuple[str, str]], resolver: Resolver) -> tuple[str, bool]:
-    """Decides the kind (class, abstract, interface or enum) and whether it is a flags enum from the base classes of a class that has no marker.
+    """Decides the kind (class, abstract, interface or enum) and whether it is a flags enum from the base classes of a class that is not in the type index.
 
-    Part of working out a hand-written class's marker; raises ValueError when the class has no usable base.
+    Part of working out a hand-written class; raises ValueError when the class has no usable base.
     """
     originals: set[str] = set()
     referenced: list[str] = []
@@ -283,50 +213,6 @@ def infer_kind(cls: ast.ClassDef, imports: dict[str, tuple[str, str]], resolver:
         return "interface", False
     raise ValueError(f"{cls.name} has no base class; derive it from SchemaModel, a bhom_schema class, Enum or an interface")
 
-def infer_marker(path: Path, root: Path, cls: ast.ClassDef, imports: dict[str, tuple[str, str]], resolver: Resolver) -> Inferred:
-    """Works out the `__bhom__` marker of a hand-written class from its folder and the generated classes around it: namespace, repository, kind and C# name.
-
-    Lets a developer add a class in a pull request without writing a marker; the reader records a note saying it was worked out.
-    """
-    parts = path.relative_to(root).parts
-    if len(parts) < 2:
-        raise ValueError("the file must be inside an assembly folder, for example Structure_oM/Elements/<Name>.py")
-    assembly = parts[0]
-    folders = tuple(parts[1:-1])
-    markers = resolver.assembly_markers(assembly)
-    if not markers:
-        raise ValueError(f"{assembly} is not an existing assembly folder (it has no generated class); put new classes in an existing assembly folder")
-
-    siblings: Counter[str] = Counter(str(m["namespace"]) for f, m in markers if f == folders)
-    if siblings:
-        namespace = siblings.most_common(1)[0][0]
-    else:
-        prefix = namespace_prefix(markers)
-        if prefix is None:
-            raise ValueError(f"the namespace of the folders in {assembly} could not be worked out; add a __bhom__ marker")
-        namespace = ".".join([prefix, *folders])
-
-    repos: Counter[str] = Counter(str(m["repo"]) for _, m in markers if m.get("repo"))
-    repo = repos.most_common(1)[0][0] if repos else None
-    kind, flags = infer_kind(cls, imports, resolver)
-
-    marker: dict[str, Any] = {
-        "clr_name": f"{namespace}.{clr_simple_name(cls)}",
-        "assembly": assembly,
-        "namespace": namespace,
-        "kind": kind,
-    }
-    if repo:
-        marker["repo"] = repo
-    if flags:
-        marker["flags"] = True
-    if kind == "enum":
-        renamed = renamed_members(cls)
-        if renamed:
-            marker["renamed_members"] = renamed
-    note = f"no __bhom__ marker was written, so it was worked out: C# name {marker['clr_name']}, repository {repo or 'unknown'}, kind {kind}"
-    return Inferred(marker, [note])
-
 def clr_simple_name(cls: ast.ClassDef) -> str:
     """Returns the C# name of a class without its namespace: its Python name, with the `_N` of a generic class written as `` `N ``."""
     count = len(cls.type_params)
@@ -346,7 +232,7 @@ def is_flags(cls: ast.ClassDef, imports: dict[str, tuple[str, str]]) -> bool:
     return any(name_of(base, imports) in FLAG_BASES for base in cls.bases)
 
 def index_marker(path: Path, cls: ast.ClassDef, imports: dict[str, tuple[str, str]], resolver: Resolver) -> Inferred:
-    """Builds the marker of a class in the namespace layout: its C# name and namespace from its module path, the rest from the type index.
+    """Builds what a class says about itself: its C# name and namespace from its module path, the rest from the type index.
 
     A class that is not in the index yet (added by hand) is worked out: its assembly is the one that owns its namespace or the longest namespace above
     it, else `resolver.default_assembly` (the PR label `assembly:<Assembly>`); its kind comes from its bases. Raises ValueError when no assembly is found.
@@ -428,7 +314,6 @@ class Converter:
             return self.convert(ast.parse(node.value, mode="eval").body)
 
         if isinstance(node, ast.Subscript) and self.original(node.value) == "Annotated":
-            # A ClrType marker is not the type: read_field matches it with what this gives
             elements = list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
             self.metadata = elements[1:]
             return self.convert(elements[0])
@@ -560,7 +445,7 @@ def read_file(path: Path, root: Path, resolver: Resolver | None = None, errors: 
     return info
 
 def _read(path: Path, resolver: Resolver, error: Callable[[int, str], None]) -> TypeInfo | None:
-    """Parses a module with ast and builds its TypeInfo: marker (written or worked out), generic parameters, bases, fields or enum members, and interface properties. Problems are passed to `error`.
+    """Parses a module with ast and builds its TypeInfo: C# name, assembly and kind (from the type index, or worked out), generic parameters, bases, fields or enum members, and interface properties. Problems are passed to `error`.
 
     The working part of `read_file`; this is how the Python side of the schema becomes a manifest.
     """
@@ -583,8 +468,7 @@ def _read(path: Path, resolver: Resolver, error: Callable[[int, str], None]) -> 
     try:
         inferred = resolver.marker_of(path, cls, tree)
     except ValueError as e:
-        what = "is not in the type index and it" if resolver.layout.namespaced else "has no __bhom__ marker and it"
-        error(cls.lineno, f"{cls.name} {what} could not be worked out: {e}")
+        error(cls.lineno, f"{cls.name} is not in the type index and it could not be worked out: {e}")
         return None
     marker, notes = inferred.marker, inferred.notes
 
@@ -616,7 +500,7 @@ def _read(path: Path, resolver: Resolver, error: Callable[[int, str], None]) -> 
         except ValueError as e:
             error(cls.lineno, f"base {ast.unparse(base)}: {e}")
 
-    # A Python base only says list, dict or set: the marker keeps the C# base when it uses another collection
+    # A Python base only says list, dict or set: the type index keeps the C# base when it uses another collection
     exact = {same_collections(str(b)): str(b) for b in marker.get("clr_bases", [])}
     bases = [exact.get(b, b) for b in bases]
 
@@ -629,7 +513,7 @@ def _read(path: Path, resolver: Resolver, error: Callable[[int, str], None]) -> 
     lines = source.splitlines()
     renamed: dict[str, str] = dict(marker.get("renamed_members", {}))
     for stmt in cls.body:
-        if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.target.id != "__bhom__":
+        if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
             name = stmt.target.id
             if is_class_var(stmt.annotation, converter):
                 continue
@@ -667,14 +551,14 @@ def is_ellipsis(node: ast.expr) -> bool:
 def read_field(stmt: ast.AnnAssign, converter: Converter) -> PropertyInfo:
     """Reads one annotated class attribute into a PropertyInfo: C# type, quantity, display text and dynamic markers from `Annotated`, and default, factory, description and alias from `Field`.
 
-    The C# type is the best match between the default for the Python type and the one recorded for the field, in a `ClrType` marker or the type index.
+    The C# type is the best match between the default for the Python type and the one the type index records for the field.
     Called by `_read` for each field of a class.
     """
     assert isinstance(stmt.target, ast.Name)
     py_name = stmt.target.id
     converter.metadata = []
     default, _ = converter.convert(stmt.annotation)
-    recorded = declared_clr(stmt.annotation, converter) or converter.self_marker.get("fields", {}).get(py_name)
+    recorded = converter.self_marker.get("fields", {}).get(py_name)
     clr = clr_types.best_match(default, recorded)
 
     prop = PropertyInfo(name=py_name, py_name=py_name, clr_type=clr)
@@ -707,20 +591,8 @@ def read_field(stmt: ast.AnnAssign, converter: Converter) -> PropertyInfo:
         prop.has_default, prop.default = True, ast.unparse(value)
     return prop
 
-def declared_clr(node: ast.expr, converter: Converter) -> str | None:
-    """Returns the C# type of a `ClrType` marker in the outer `Annotated` of a field annotation, or None when it has none."""
-    if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        node = ast.parse(node.value, mode="eval").body
-    if not isinstance(node, ast.Subscript) or name_of(node.value, converter.imports) != "Annotated" or not isinstance(node.slice, ast.Tuple):
-        return None
-    for meta in node.slice.elts[1:]:
-        if isinstance(meta, ast.Call) and name_of(meta.func, converter.imports) == "ClrType" and meta.args:
-            return str(ast.literal_eval(meta.args[0]))
-    return None
-
 def read_package(package_root: Path, errors: list[ReadError] | None = None, default_assembly: str | None = None) -> Manifest:
-    """Reads every class module of a package in either layout (see layout.py) into a manifest keyed by C# name. Both layouts of the same classes give the
-    same manifest but for the file paths.
+    """Reads every class module of a package (see layout.py) into a manifest keyed by C# name.
 
     `default_assembly` is the assembly of a class in a namespace no assembly owns (the PR label `assembly:<Assembly>`). Problems go into `errors`, or are
     raised together as ReadErrors when no list is given. It is the Python side of every py2cs command: manifest, diff, check, align, plan and verify.
@@ -731,9 +603,6 @@ def read_package(package_root: Path, errors: list[ReadError] | None = None, defa
     for path in resolver.layout.class_files():
         info = read_file(path, resolver.root, resolver, problems)
         if info is None:
-            continue
-        if info.clr_name in manifest:
-            problems.append(ReadError(info.relative_path, 0, f"{info.clr_name} is already declared in {manifest[info.clr_name].relative_path}"))
             continue
         manifest[info.clr_name] = info
     if errors is not None:

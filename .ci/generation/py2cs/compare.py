@@ -20,7 +20,7 @@ def clean(text: str | None) -> str | None:
 def same_collections(text: str) -> str:
     """Rewrites collection types in a base-type string (IList, ReadOnlyDictionary, ISet and so on) to the default List, Dictionary or HashSet.
 
-    Bases carry no ClrType marker, so `compare_types` needs this to compare C# bases with the Python read back. The families are those of the runtime's tables.
+    A base has no recorded C# type, so `compare_types` needs this to compare C# bases with the Python read back. The families are those of the runtime's tables.
     """
     return clr_types.same_collections(text)
 

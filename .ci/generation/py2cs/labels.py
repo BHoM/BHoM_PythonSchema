@@ -35,7 +35,7 @@ def label_name(assembly: str) -> str:
     return ASSEMBLY_LABEL_PREFIX + assembly
 
 def index_assemblies(root: Path) -> list[str]:
-    """Lists, sorted, the assemblies of the type index of a package in either layout."""
+    """Lists, sorted, the assemblies of the type index of a package."""
     return sorted(read_index(layout_of(root).index_folder).assemblies)
 
 def missing_labels(assemblies: list[str], existing: list[str]) -> list[str]:

@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from helpers import Recorder, csharp_tree, demo_package, mock_github, module, package, require_patcher
+from helpers import csharp_tree, demo_package, mock_github, module, package, Recorder, remove_class, require_patcher, write_class
 from py2cs.__main__ import main
 from py2cs.ci import affected_repos, load_allowed, make_client
 from py2cs.diff import diff_manifests
@@ -33,9 +33,9 @@ def written_plan(tmp_path: Path, extra: list[str] | None = None, new_class: bool
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head", extra if extra is not None else ["ProjectNumber: str = ''"])
     if new_class:
-        (head_root / "Demo_oM" / "Fresh.py").write_text(module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]), encoding="utf-8")
+        write_class(head_root, module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]))
     if remove_enum:
-        (head_root / "Demo_oM" / "Mode.py").unlink()
+        remove_class(head_root, "BH.oM.Demo.Mode")
     head = read_package(head_root)
     plan = make_plan(diff_manifests(base, head), head, base, lambda r: repo_root, {REPO: ["Demo_oM"]})
     assert plan.errors == []
@@ -303,56 +303,6 @@ def linked_run(tmp_path: Path, labels: str, remote: MockGitHub, capsys: pytest.C
         raise_pr(remote, plan, repo, PR, python_client=remote)
 
     return repos, captured.err
-
-def migrated_head(tmp_path: Path, extra: list[str] | None = None) -> None:
-    """Builds the demo package as the base, and as the head the same package (with the extra fields) moved to the namespace layout."""
-    import shutil
-    from py2cs.migrate import migrate_layout
-
-    demo_package(tmp_path / "base")
-    shutil.copytree(demo_package(tmp_path / "source", extra or []), tmp_path / "head" / "bhom_schema")
-    migrate_layout(tmp_path / "head" / "bhom_schema")
-    assert (tmp_path / "head" / "BH" / "oM" / "Demo" / "ProjectInfo.py").is_file()
-
-def test_moving_the_classes_to_the_namespace_layout_raises_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """Checks that a pull request whose base and head describe the same C# in two layouts names no repository, so nothing is written to GitHub, even
-    without the label.
-
-    Protects the C# repositories from a draft pull request for the switch to the namespace layout, which moves 1,200 files and changes no C#.
-    """
-    migrated_head(tmp_path)
-    remote = mock_github(REPO)
-
-    repos, notes = linked_run(tmp_path, "", remote, capsys)
-
-    assert repos == [] and remote.calls == []
-    assert "the C# is the same before and after the change" in notes
-
-def test_a_real_change_in_the_namespace_layout_still_raises_its_draft(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """Checks that the guard only holds back a change that leaves the C# as it is: a new field next to the move still names its repository."""
-    migrated_head(tmp_path, ["ProjectNumber: str = ''"])
-    roots = ["--base-root", str(tmp_path / "base" / "bhom_schema"), "--head-root", str(tmp_path / "head" / "bhom_schema")]
-
-    assert main(["repos", *roots]) == 0
-    assert json.loads(capsys.readouterr().out) == [REPO]
-
-def test_the_layout_migration_label_raises_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """Checks that a pull request labelled layout-migration names no repository whatever it changes, so nothing is written to GitHub, and that the same
-    change without the label names its repository.
-
-    Protects the C# repositories during the switch, should the switch pull request also change the C# that the classes describe.
-    """
-    demo_package(tmp_path / "base")
-    demo_package(tmp_path / "head", ["ProjectNumber: str = ''"])
-    remote = mock_github(REPO)
-
-    repos, notes = linked_run(tmp_path, "documentation, layout-migration", remote, capsys)
-
-    assert repos == [] and remote.calls == []
-    assert "the label layout-migration" in notes
-    roots = ["--base-root", str(tmp_path / "base" / "bhom_schema"), "--head-root", str(tmp_path / "head" / "bhom_schema")]
-    assert main(["repos", *roots, "--labels", "documentation"]) == 0
-    assert json.loads(capsys.readouterr().out) == [REPO]
 
 def test_plan_only_repo_leaves_the_other_repositories_out(tmp_path: Path):
     """Checks that make_plan restricted to one repository (matching case-insensitively) leaves the files of other repositories out.

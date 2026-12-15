@@ -9,88 +9,95 @@ import json
 import sys
 import types
 from abc import ABC
-from typing import Any, ClassVar
+from collections.abc import Iterator
 
 import pytest
 from pydantic import ValidationError
 
-import bhom_schema._support.polymorphic as polymorphic
 from bhom_schema._support import BHoMEnum, BHoMFlags, Polymorphic, SchemaModel
 from bhom_schema._support.polymorphic import implementers_of
+from index_fakes import Registry
 
+registry = Registry()
+
+CURVE = "BH.oM.Geometry.ICurve"
+
+@registry.named(CURVE, "interface")
 class ICurve(ABC):
     """A stand-in interface with two implementers."""
-    __bhom__: ClassVar[dict[str, Any]] = {
-        "clr_name": "BH.oM.Geometry.ICurve", "kind": "interface",
-        "implementers": {"BH.oM.Geometry.Line": "TestAsm.Line", "BH.oM.Geometry.Arc": "TestAsm.Arc"},
-    }
 
+@registry.named("BH.oM.Geometry.INothing", "interface")
 class INothing(ABC):
     """A stand-in interface that nothing implements."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Geometry.INothing", "kind": "interface"}
 
+@registry.named("BH.oM.Geometry.Point")
 class Point(SchemaModel):
     """A stand-in class."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Geometry.Point", "kind": "class"}
     X: float = 0.0
 
+@registry.named("BH.oM.Geometry.Line", ancestors=(CURVE,))
 class Line(SchemaModel, ICurve):
     """A stand-in implementer with required fields."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Geometry.Line", "kind": "class"}
     Start: Point
     End: Point
 
+@registry.named("BH.oM.Geometry.Arc", ancestors=(CURVE,))
 class Arc(SchemaModel, ICurve):
     """A stand-in implementer with defaults only."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Geometry.Arc", "kind": "class"}
     Radius: float = 1.0
 
+@registry.named("BH.oM.Structure.Edge")
 class Edge(SchemaModel):
     """A stand-in class with interface fields of every shape."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Structure.Edge", "kind": "class"}
     Curve: Polymorphic[ICurve]
     Curves: list[Polymorphic[ICurve]] = []
     Maybe: Polymorphic[ICurve] | None = None
     Never: Polymorphic[INothing] | None = None
 
+@registry.named("BH.oM.Mode", "enum", renamed_members={"None_": "None"})
 class Mode(BHoMEnum):
     """A stand-in enum with a member that C# calls None."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Mode", "kind": "enum", "renamed_members": {"None_": "None"}}
     None_ = 0
     Fast = 1
 
+@registry.named("BH.oM.Options", "enum")
 class Options(BHoMFlags):
     """A stand-in flags enum with a named combination."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Options", "kind": "enum", "flags": True}
     A = 1
     B = 2
     Both = 3
 
+@registry.named("BH.oM.Finish", "enum")
 class Finish(BHoMFlags):
     """A stand-in flags enum with no named combination."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Finish", "kind": "enum", "flags": True}
     Painted = 1
     Insulated = 2
     Sealed = 4
 
+@registry.named("BH.oM.Holder")
 class Holder(SchemaModel):
     """A stand-in class with enum fields."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Holder", "kind": "class"}
     Level: Mode = Mode.Fast
     Flags: Options = Options.A
 
+@registry.named("BH.oM.Sets")
 class Sets(SchemaModel):
     """A stand-in class with a list that BHoM may write as a FragmentSet."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Sets", "kind": "class"}
     Fragments: list[Point] = []
 
 LINE = {"_t": "BH.oM.Geometry.Line", "Start": {"X": 1}, "End": {"X": 2}}
 
 @pytest.fixture(autouse=True)
+def type_index() -> Iterator[None]:
+    """Makes the stand-in classes the whole type index of the test."""
+    with registry.installed(layered=False):
+        yield
+
+@pytest.fixture(autouse=True)
 def implementer_modules(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Makes `bhom_schema.TestAsm.Line` and `.Arc` importable, as the generated modules of the implementers would be."""
+    """Makes the modules of `Line` and `Arc` importable by their C# names, as the generated modules of the implementers would be."""
     for cls in (Line, Arc):
-        module = types.ModuleType(f"bhom_schema.TestAsm.{cls.__name__}")
+        module = types.ModuleType(f"BH.oM.Geometry.{cls.__name__}")
         setattr(module, cls.__name__, cls)
         monkeypatch.setitem(sys.modules, module.__name__, module)
 
@@ -144,7 +151,7 @@ def test_the_class_is_imported_only_when_a_type_tag_names_it(monkeypatch: pytest
     real = __import__("importlib").import_module
     monkeypatch.setattr("bhom_schema._support.polymorphic.importlib.import_module", lambda name: (imported.append(name), real(name))[1])
     Edge.model_validate({"Curve": {"_t": "BH.oM.Geometry.Arc"}})
-    assert imported == ["bhom_schema.TestAsm.Arc"]
+    assert imported == ["BH.oM.Geometry.Arc"]
 
 def test_objects_of_the_interface_are_accepted_as_they_are_and_others_are_not():
     """Checks that an object of an implementing class needs no `_t`, and an object of an unrelated class is refused."""
@@ -180,23 +187,21 @@ def test_an_interface_with_no_implementers_accepts_objects_only():
     with pytest.raises(ValidationError, match="is not a class of INothing"):
         Edge.model_validate({"Curve": {"_t": "BH.oM.Geometry.Arc"}, "Never": {"_t": "BH.oM.Geometry.Arc"}})
 
-def test_an_interface_without_a_list_finds_its_implementers_in_the_registries(monkeypatch: pytest.MonkeyPatch):
-    """Checks that an interface whose marker lists no implementers gets them from the registries of the package, and that a list written in a marker wins.
+def test_an_interface_finds_its_implementers_in_the_type_index():
+    """Checks that the implementers of an interface are the classes the index lists it as an ancestor of, sorted by C# name, each at its own module path.
 
-    Protects the registries that replaced the lists in the generated interfaces, and the hand-written markers that still carry a list.
+    Protects the index that holds what the generated interfaces once listed themselves.
     """
-    registries = {"BH.oM.Geometry.INothing": {"BH.oM.Geometry.Line": "TestAsm.Line"}, "BH.oM.Geometry.ICurve": {"BH.oM.Geometry.Arc": "TestAsm.Arc"}}
-    monkeypatch.setattr(polymorphic, "_implementers_by_interface", lambda: registries)
-    assert implementers_of(INothing) == {"BH.oM.Geometry.Line": "TestAsm.Line"}
-    assert list(implementers_of(ICurve)) == ["BH.oM.Geometry.Line", "BH.oM.Geometry.Arc"]
+    assert implementers_of(INothing) == {}
+    assert implementers_of(ICurve) == {"BH.oM.Geometry.Arc": "BH.oM.Geometry.Arc", "BH.oM.Geometry.Line": "BH.oM.Geometry.Line"}
 
 def test_the_json_schema_of_an_interface_field_is_the_one_of_bhom_json_schema():
     """Checks that the field's schema requires `_t`, lists the implementers as its allowed values, and picks each class with an if/then rule."""
     schema = Edge.model_json_schema()
     interface = schema["$defs"]["Polymorphic_ICurve_"]
     assert interface["required"] == ["_t"]
-    assert interface["properties"]["_t"]["enum"] == ["BH.oM.Geometry.Line", "BH.oM.Geometry.Arc"]
-    rule = interface["allOf"][0]
+    assert interface["properties"]["_t"]["enum"] == ["BH.oM.Geometry.Arc", "BH.oM.Geometry.Line"]
+    rule = interface["allOf"][1]
     assert rule["if"]["properties"]["_t"]["const"] == "BH.oM.Geometry.Line" and rule["if"]["required"] == ["_t"]
     assert rule["then"] == {"$ref": "#/$defs/Line"}
     assert schema["properties"]["Curve"] == {"$ref": "#/$defs/Polymorphic_ICurve_"}
@@ -204,7 +209,7 @@ def test_the_json_schema_of_an_interface_field_is_the_one_of_bhom_json_schema():
 # ---------------------------------------------------------------- enums
 
 def test_an_enum_is_written_as_its_name_and_none_keeps_its_csharp_spelling():
-    """Checks that members are saved by name, and that `None_` is saved as "None" from the renamed members of the marker."""
+    """Checks that members are saved by name, and that `None_` is saved as "None" from the renamed members of the index."""
     assert json.loads(Holder().model_dump_json())["Level"] == "Fast"
     assert json.loads(Holder(Level=Mode.None_).model_dump_json())["Level"] == "None"
 

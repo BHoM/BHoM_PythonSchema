@@ -84,3 +84,17 @@ def test_a_package_that_differs_from_the_csharp_manifest_fails(tmp_path: Path):
 
     _, problems = verify_package(package, OUTPUT / "fixtures" / "manifest.json")
     assert "BH.oM.FixtureAlpha.Scalars: missing" in problems
+
+def test_verify_accepts_the_bhom_schema_folder_or_the_folder_that_holds_bh(tmp_path: Path):
+    """Checks that `verify_package` imports the same class modules whether it is given the `bhom_schema` folder (as the workflows do) or the folder holding `BH`."""
+    package = copy_fixtures(tmp_path)
+    count, problems = verify_package(package)
+    assert count == len(list((tmp_path / "BH").rglob("*.py"))) and problems == []
+    assert verify_package(tmp_path)[0] == count
+
+def test_the_alpha_version_reads_the_version_file_from_either_root(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Checks that `py2cs alpha-version` finds `bhom_schema/_version.py` whether it is given the `bhom_schema` folder or the folder that holds BH."""
+    package = copy_fixtures(tmp_path)
+    for root in (package, tmp_path):
+        assert main(["alpha-version", "--package", str(root)]) == 0
+        assert capsys.readouterr().out.strip().split(".0a")[0] in (package / "_version.py").read_text(encoding="utf-8")

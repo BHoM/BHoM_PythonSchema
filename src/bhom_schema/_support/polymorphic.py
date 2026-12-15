@@ -17,9 +17,8 @@ from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import PydanticCustomError, core_schema
 
-from bhom_schema._support.type_info import NAMESPACE_ROOT, index, type_info
+from bhom_schema._support.type_info import clr_name, index
 
-ROOT_PACKAGE = "bhom_schema"
 # The kinds of class that JSON can name with `_t`: not an interface, an abstract class or an enum
 NAMED_KINDS = frozenset({"class", "struct"})
 # How many interface descriptions are being written at this moment on this thread; see PolymorphicMarker.__get_pydantic_json_schema__
@@ -45,34 +44,26 @@ def registered_classes() -> dict[str, tuple[str, tuple[str, ...]]]:
 def _implementers_by_interface() -> dict[str, dict[str, str]]:
     """Inverts `registered_classes` into {interface C# name: {C# class name: module path}}, keeping the classes sorted by C# name. Built once."""
     found: dict[str, dict[str, str]] = {}
-    for clr_name, (location, interfaces) in registered_classes().items():
+    for name, (location, interfaces) in registered_classes().items():
         for interface in interfaces:
-            found.setdefault(interface, {})[clr_name] = location
+            found.setdefault(interface, {})[name] = location
 
     return found
 
 def implementers_of(interface: type) -> dict[str, str]:
     """Returns the classes that implement an interface, as {C# class name: module path}, from the type index of the package.
 
-    `Polymorphic` reads it to know which `_t` values an interface field accepts; an interface with no implementer accepts no JSON, only objects. An
-    `implementers` entry written in the marker itself, by hand or by an older generator, is used instead of the index.
+    `Polymorphic` reads it to know which `_t` values an interface field accepts; an interface with no implementer accepts no JSON, only objects.
     """
-    info = type_info(interface)
-    if "implementers" in info.details:
-        return dict(info.details["implementers"])
-
-    return dict(_implementers_by_interface().get(info.clr_name, {}))
+    return dict(_implementers_by_interface().get(clr_name(interface), {}))
 
 def load_class(location: str) -> type:
-    """Imports the module of an implementing class and returns the class; the location is its module path, optionally followed by :ClassName.
+    """Imports the module of an implementing class and returns the class; the location is its C# name, which is its module path (`_N` for a generic arity).
 
-    A module path under `BH.` is a C# name, with `_N` for a generic arity; any other is taken below bhom_schema, as an `implementers` entry may give it.
     Called only when a `_t` value names the class, so loading one class does not load the whole package.
     """
-    path, _, name = location.partition(":")
-    path = path.replace("`", "_")
-    module = importlib.import_module(path if path.startswith(NAMESPACE_ROOT) else f"{ROOT_PACKAGE}.{path}")
-    return getattr(module, name or path.rsplit(".", 1)[-1])
+    path = location.replace("`", "_")
+    return getattr(importlib.import_module(path), path.rsplit(".", 1)[-1])
 
 class PolymorphicMarker:
     """Metadata for `Polymorphic[...]`: makes Pydantic validate, save and describe an interface field the way BHoM_JSONSchema does."""

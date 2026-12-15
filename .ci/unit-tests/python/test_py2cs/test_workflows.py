@@ -57,7 +57,7 @@ def test_the_weekly_generation_commit_cannot_start_the_linked_pr_workflow():
 
 def test_every_workflow_that_watches_the_classes_watches_both_folders():
     """Checks that each path filter, change check and commit that names `src/bhom_schema` also covers `src/BH`, where the classes are, that the
-    generator writes into `src`, which holds both, and that the package roots passed to py2cs stay `src/bhom_schema`, which py2cs reads in either layout.
+    generator writes into `src`, which holds both, and that the package roots passed to py2cs stay `src/bhom_schema`, which py2cs reads from the `BH` folder beside it.
 
     Protects the namespace layout from a workflow that no longer starts, or commits only half of the package.
     """
@@ -77,10 +77,10 @@ def test_every_workflow_that_watches_the_classes_watches_both_folders():
         assert "git add --all -- src\n" in text and "--output src `\n" in text and "--output src/" not in text
 
 def test_the_pull_request_labels_reach_py2cs_repos():
-    """Checks that the shared action reads the labels of the Python pull request and passes them to `py2cs repos`, which names no repository for the
-    label layout-migration. Both linked-PR workflows get their repositories from it, so neither raises nor closes anything for that pull request.
+    """Checks that the shared action reads the labels of the Python pull request and passes them to `py2cs repos`, so the label
+    assembly:<Assembly> places a new class in its assembly. Both linked-PR workflows get their repositories from it.
 
-    Protects the C# repositories from the switch pull request.
+    Protects the choice of the assembly, and so the repository, of a class in a new namespace.
     """
     action = yaml.safe_load((REPO / ".github" / "actions" / "linked-pr-context" / "action.yml").read_text(encoding="utf-8"))
     steps = {step.get("id"): step for step in action["runs"]["steps"]}

@@ -525,7 +525,7 @@ def _base_with_property_collections(base: str, info: TypeInfo, manifest: Manifes
     """Returns a base type with the collection flavour of a matching property in its generic arguments, such as `ReadOnlyDictionary` for `Dictionary`: a property
     of the type itself, else the only flavour the properties of the manifest use for that collection.
 
-    Bases carry no ClrType marker, so `_class_like` uses it to keep a property and the interface member it implements of the same type.
+    A base has no recorded C# type, so `_class_like` uses it to keep a property and the interface member it implements of the same type.
     """
     flavours = [(same_collections(p.clr_type.rstrip("?")), p.clr_type.rstrip("?")) for p in info.properties]
     flavours += sorted(_collection_flavours(manifest).items())

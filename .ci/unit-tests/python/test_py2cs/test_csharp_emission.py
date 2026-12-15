@@ -45,26 +45,27 @@ def test_new_class_with_every_property_kind(tmp_path: Path):
     """
     files = {
         "Demo_oM/Mode.py": module("Mode", "BH.oM.Demo.Mode", "BH.oM.Demo", "Demo_oM", kind="enum", bases="Enum", imports=["from enum import Enum"],
-                                  marker_extra=["'renamed_members': {'None_': 'None'}"], body=["None_ = 0", "Fast = 1"]),
+                                  details=["'renamed_members': {'None_': 'None'}"], body=["None_ = 0", "Fast = 1"]),
         "Demo_oM/IdentityBase.py": module("IdentityBase", "BH.oM.Demo.IdentityBase", "BH.oM.Demo", "Demo_oM", kind="interface", bases="ABC", imports=["from abc import ABC"]),
         "Demo_oM/Everything.py": module(
             "Everything", "BH.oM.Demo.Everything", "BH.oM.Demo", "Demo_oM", bases="SchemaModel, IdentityBase", doc="Has every kind of property.",
-            imports=["from bhom_schema.Demo_oM.IdentityBase import IdentityBase", "from bhom_schema.Demo_oM.Mode import Mode",
+            imports=["from BH.oM.Demo.IdentityBase import IdentityBase", "from BH.oM.Demo.Mode import Mode",
                      "from datetime import datetime, timedelta", "from decimal import Decimal", "from uuid import UUID, uuid4"],
+            fields={"Count": "long", "Small": "float", "Values": "double[]", "Words": "System.Collections.Generic.IEnumerable<string>"},
             body=[
                 "Required: str",
                 "Text: str = ''",
                 "Quoted: str = 'say \"hi\"'",
-                "Count: Annotated[int, ClrType('long')] = 3",
-                "Small: Annotated[float, ClrType('float')] = 0.5",
+                "Count: int = 3",
+                "Small: float = 0.5",
                 "Ratio: float = 1.5",
                 "Flag: bool = Field(default=False, description='A flag.')",
                 "Choice: Mode = Mode.None_",
                 "Other: Mode = Mode.Fast",
                 "Names: set[str] = Field(default_factory=set)",
                 "Lookup: dict[str, float] = Field(default_factory=dict)",
-                "Values: Annotated[list[float], ClrType('double[]')] = Field(default_factory=list)",
-                "Words: Annotated[list[str], ClrType('System.Collections.Generic.IEnumerable<string>')] = Field(default_factory=lambda: ['a', 'b'])",
+                "Values: list[float] = Field(default_factory=list)",
+                "Words: list[str] = Field(default_factory=lambda: ['a', 'b'])",
                 "Maybe: int | None = None",
                 "Key: UUID = UUID(int=0)",
                 "Fresh: UUID = Field(default_factory=uuid4)",
@@ -84,15 +85,15 @@ def test_new_enum_interface_and_generic(tmp_path: Path):
     """
     files = {
         "Demo_oM/Mode.py": module("Mode", "BH.oM.Demo.Mode", "BH.oM.Demo", "Demo_oM", kind="enum", bases="Enum", imports=["from enum import Enum"],
-                                  marker_extra=["'renamed_members': {'None_': 'None'}"], body=["None_ = 0", "# Quick.", "Fast = 1"], doc="Speeds."),
+                                  details=["'renamed_members': {'None_': 'None'}"], body=["None_ = 0", "# Quick.", "Fast = 1"], doc="Speeds."),
         "Demo_oM/Flags.py": module("Flags", "BH.oM.Demo.Flags", "BH.oM.Demo", "Demo_oM", kind="enum", bases="IntFlag", imports=["from enum import IntFlag"],
-                                   marker_extra=["'flags': True"], body=["A = 1", "B = 2", "Both = 3"]),
+                                   details=["'flags': True"], body=["A = 1", "B = 2", "Both = 3"]),
         "Demo_oM/ILabelled.py": module("ILabelled", "BH.oM.Demo.ILabelled", "BH.oM.Demo", "Demo_oM", kind="interface", bases="ABC", imports=["from abc import ABC"],
-                                       marker_extra=["'properties': {'Label': {'type': 'string', 'description': 'The label.'}}"]),
+                                       details=["'properties': {'Label': {'type': 'string', 'description': 'The label.'}}"]),
         "Demo_oM/Box_1.py": module(
             "Box_1", "BH.oM.Demo.Box`1", "BH.oM.Demo", "Demo_oM", bases="SchemaModel, ILabelled", type_params="[T: ILabelled]",
-            marker_extra=["'generic_params': {'T': ['BH.oM.Demo.ILabelled']}"],
-            imports=["from bhom_schema.Demo_oM.ILabelled import ILabelled"], body=["Items: list[T] = Field(default_factory=list[T])", "Label: str | None = None"]),
+            details=["'generic_params': {'T': ['BH.oM.Demo.ILabelled']}"],
+            imports=["from BH.oM.Demo.ILabelled import ILabelled"], body=["Items: list[T] = Field(default_factory=list[T])", "Label: str | None = None"]),
     }
     manifest = read_package(package(tmp_path, files))
     assert_golden("Mode.cs", emit_new(manifest["BH.oM.Demo.Mode"], manifest))
@@ -153,7 +154,7 @@ def test_same_simple_name_in_two_namespaces_is_written_in_full(tmp_path: Path):
         "A_oM/Point.py": module("Point", "BH.oM.A.Point", "BH.oM.A", "A_oM"),
         "B_oM/Point.py": module("Point", "BH.oM.B.Point", "BH.oM.B", "B_oM"),
         "B_oM/Holder.py": module("Holder", "BH.oM.B.Holder", "BH.oM.B", "B_oM",
-                                 imports=["from bhom_schema.A_oM.Point import Point as A_Point", "from bhom_schema.B_oM.Point import Point"],
+                                 imports=["from BH.oM.A.Point import Point as A_Point", "from BH.oM.B.Point import Point"],
                                  body=["FromA: A_Point | None = None", "Local: Point | None = None"]),
     }
     manifest = read_package(package(tmp_path, files))

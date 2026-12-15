@@ -225,7 +225,7 @@ namespace PythonSchemaGeneration.Emission
 
         /***************************************************/
 
-        [Description("Returns the marker text for a type kind (abstract, interface, enum, struct or class). Used by the emitter for the __bhom__ marker and by the "
+        [Description("Returns the marker text for a type kind (abstract, interface, enum, struct or class). Used by the emitter for the type index and by the "
             + "ManifestWriter so both state the same kind.")]
         public static string KindText(TypeKind kind)
         {

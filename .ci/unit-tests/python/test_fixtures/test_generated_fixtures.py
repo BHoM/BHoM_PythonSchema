@@ -287,7 +287,7 @@ def test_metadata_markers_are_in_the_annotation():
 def test_interface_fields_round_trip_through_json_and_pick_the_class_from_the_type_tag():
     """Checks the loop on generated classes: a GeometryHolder holding a LineLike and a PointLike is saved to JSON with `_t` and loads back with the same classes.
 
-    Protects the generator writing Polymorphic for interface fields, together with the implementers listed in the interface markers.
+    Protects the generator writing Polymorphic for interface fields, together with the implementers the type index lists for each interface.
     """
     GeometryHolder, LineLike, PointLike = cls("BH.oM.FixtureAlpha.GeometryHolder"), cls("BH.oM.FixtureAlpha.LineLike"), cls("BH.oM.FixtureAlpha.PointLike")
     holder = GeometryHolder(Geometry=PointLike(X=1.0), Curves=[LineLike(Start=PointLike(X=2.0), Infinite=True)])
@@ -352,14 +352,14 @@ def test_generated_enums_are_written_by_name_and_read_from_names():
 def test_type_info_agrees_with_the_csharp_manifest(fixtures_package):
     """Checks every generated class against the manifest the generator wrote from C# reflection: C# name, namespace, assembly, repository, kind and the C# type of every field.
 
-    These facts come from the type index, which replaced the markers.
+    These facts come from the type index.
     """
     problems = type_info_problems(fixtures_package, load_manifest(OUTPUT / "fixtures" / "manifest.json"))
     assert not problems, "\n".join(problems[:30])
 
 
 def test_the_type_index_and_the_classes_agree(fixtures_package):
-    """Checks that every generated class is in the type index and loads from it by its C# name, from the generated folder alone, that no class keeps a
-    marker and that no folder of BH has an `__init__.py`."""
+    """Checks that every generated class is in the type index and loads from it by its C# name, from the generated folder alone, that no class has a
+    `__bhom__` or `ClrType` and that no folder of BH has an `__init__.py`."""
     problems = index_problems(fixtures_package)
     assert not problems, "\n".join(problems[:30])

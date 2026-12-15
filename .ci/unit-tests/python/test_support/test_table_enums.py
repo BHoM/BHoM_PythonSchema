@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from collections.abc import Iterator
 
 import pytest
 
@@ -14,19 +14,28 @@ from BH.oM.FixtureAlpha.PointLike import PointLike
 from BH.oM.FixtureAlpha.SparseHolder import SparseHolder
 from BH.oM.FixtureAlpha.SupportKind import SupportKind
 from bhom_schema.tables import BASE_SKIPPED, Ref, Skip, Struct, UnmappedType, enum_columns, enum_constraints_sql, to_row
+from index_fakes import Registry
+
+registry = Registry()
 
 BEAM_FIELDS = {**BASE_SKIPPED, "Start": Struct()}
 
+@pytest.fixture(autouse=True)
+def type_index() -> Iterator[None]:
+    """Adds the stand-in classes to the type index for the length of a test."""
+    with registry.installed():
+        yield
+
+@registry.named("BH.oM.Bearing")
 class Bearing(SchemaModel):
     """A stand-in class with a plain enum, a list of enums and a list of flags."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Bearing", "kind": "class"}
     Kind: SupportKind = SupportKind.Fixed
     Kinds: list[SupportKind] = []
     Combos: list[Options] = []
 
+@registry.named("BH.oM.Joint")
 class Joint(SchemaModel):
     """A stand-in class that holds a Bearing, to reach an enum inside a Struct."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Joint", "kind": "class"}
     Support: Bearing = Bearing()
 
 def test_the_enum_columns_of_a_class_are_listed_with_their_enum():

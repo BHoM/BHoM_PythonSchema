@@ -21,7 +21,7 @@ class NamedMembers:
 
     @classmethod
     def bhom_members(cls) -> dict[str, Any]:
-        """Maps each member name as C# spells it to the member; `None_` is "None", from the renamed members the type index or the marker records.
+        """Maps each member name as C# spells it to the member; `None_` is "None", from the renamed members the type index records.
 
         Used to read names from JSON and to list the allowed names in the JSON Schema. Aliases (a named combination of flags) are included.
         """

@@ -105,15 +105,17 @@ def test_the_command_prints_the_version_and_stamps_only_when_asked(tmp_path: Pat
 
     Protects the workflow step that uses the command.
     """
-    version_file = write_version_file(tmp_path, "10.1")
+    package = tmp_path / "bhom_schema"
+    package.mkdir()
+    version_file = write_version_file(package, "10.1")
 
-    assert main(["alpha-version", "--package", str(tmp_path), "--tags", "v10.0.0"]) == 0
+    assert main(["alpha-version", "--package", str(package), "--tags", "v10.0.0"]) == 0
     printed = capsys.readouterr().out.strip()
     assert Version(printed).is_prerelease and printed.startswith("10.1.0a")
     assert "dev0" in version_file.read_text(encoding="utf-8")
 
-    assert main(["alpha-version", "--package", str(tmp_path), "--tags", "v10.0.0", "--stamp"]) == 0
+    assert main(["alpha-version", "--package", str(package), "--tags", "v10.0.0", "--stamp"]) == 0
     stamped = capsys.readouterr().out.strip()
     assert f'__version__ = "{stamped}"' in version_file.read_text(encoding="utf-8")
 
-    assert main(["alpha-version", "--package", str(tmp_path), "--tags", "v10.1.0"]) == 2
+    assert main(["alpha-version", "--package", str(package), "--tags", "v10.1.0"]) == 2

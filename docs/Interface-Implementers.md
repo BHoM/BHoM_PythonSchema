@@ -205,8 +205,7 @@ TYPES: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 ```
 
-The module of a class is its C# name, so the line needs no file path. Before the classes were laid out by namespace, the same lines were
-in a `_registry.py` per assembly folder, with the module of each class.
+The module of a class is its C# name, so the line needs no file path.
 
 "The implementers of `ICurve`" is every line that names `BH.oM.Geometry.ICurve`. That answer is worked out once, on the first interface
 value of a session, and kept, still without importing any class.
