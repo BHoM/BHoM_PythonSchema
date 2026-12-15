@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from helpers import demo_package, module
+from helpers import demo_package, module, remove_class, write_class
 from py2cs.__main__ import main
 
 
@@ -14,8 +14,8 @@ def run_notes(tmp_path: Path, extra_fields: list[str], remove_mode: bool = False
     base = demo_package(tmp_path / "base")
     head = demo_package(tmp_path / "head", extra_fields)
     if remove_mode:
-        (head / "Demo_oM" / "Mode.py").unlink()
-        (head / "Demo_oM" / "Fresh.py").write_text(module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]), encoding="utf-8")
+        remove_class(head, "BH.oM.Demo.Mode")
+        write_class(head, module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]))
 
     out = tmp_path / "notes.md"
     arguments = ["notes", "--head-root", str(head), "--version", "10.1.0", "--out", str(out)]

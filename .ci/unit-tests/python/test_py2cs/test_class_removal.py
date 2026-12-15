@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from helpers import Recorder, csharp_tree, demo_package, mock_github, module, package, require_patcher
+from helpers import csharp_tree, demo_package, mock_github, module, package, Recorder, remove_class, require_patcher
 from py2cs.__main__ import main
 from py2cs.diff import diff_manifests
 from py2cs.github import RestClient
@@ -54,8 +54,8 @@ def plan_removal(tmp_path: Path, base_modules: dict[str, str], head_modules: dic
     repo_root = csharp_tree(tmp_path / "clones")
     base = read_package(package(demo_package(tmp_path / "base").parent, base_modules))
     head_root = package(demo_package(tmp_path / "head", extra or []).parent, head_modules or {})
-    for name in drop or []:
-        (head_root / name).unlink()
+    for clr in drop or []:
+        remove_class(head_root, clr)
 
     head = read_package(head_root)
     plan = make_plan(diff_manifests(base, head), head, base, lambda r: repo_root if r == REPO else None, LISTING, only_repo=only_repo)
@@ -117,7 +117,7 @@ def test_a_removed_class_with_no_c_sharp_declaration_is_listed_not_planned(tmp_p
 
     Protects the case where the C# is already in step with the Python.
     """
-    plan, _ = plan_removal(tmp_path, {}, {}, drop=["Demo_oM/Mode.py"])
+    plan, _ = plan_removal(tmp_path, {}, {}, drop=["BH.oM.Demo.Mode"])
     assert plan.files == [] and plan.removed == [(REPO, "BH.oM.Demo.Mode")]
 
     report = render_report(plan)

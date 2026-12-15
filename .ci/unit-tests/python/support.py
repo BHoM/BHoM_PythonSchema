@@ -118,10 +118,10 @@ def type_info_problems(package: Path, manifest: Any) -> list[str]:
 
 def index_problems(package: Path) -> list[str]:
     """Lists where the generated classes beside a package and its type index disagree: a class the index does not list, an index entry no class has
-    or that does not load from the same root, a module with an `__init__.py`, a `__bhom__` marker or a `ClrType` left, and a field the index gives a C#
+    or that does not load from the same root, a module with an `__init__.py`, a `__bhom__` or a `ClrType` in the file, and a field the index gives a C#
     type that the class does not have.
 
-    The index replaces the markers and the registries, so every class must be found from its C# name alone.
+    Every class must be found from its C# name alone.
     """
     from pydantic import BaseModel
     from bhom_schema._support.type_info import class_named, clr_name, index
@@ -132,7 +132,7 @@ def index_problems(package: Path) -> list[str]:
     for name in module_names(package):
         text = (root / Path(*name.split("."))).with_suffix(".py").read_text(encoding="utf-8")
         if "__bhom__" in text or "ClrType" in text:
-            problems.append(f"{name} still has a marker")
+            problems.append(f"{name} has a `__bhom__` or a `ClrType`")
 
         cls = getattr(importlib.import_module(name), name.rsplit(".", 1)[-1], None)
         if not isinstance(cls, type):

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from decimal import Decimal
-from typing import Any, ClassVar
 from uuid import UUID
 
 import pytest
@@ -13,16 +13,25 @@ from pydantic import ValidationError
 
 from bhom_schema._support import BHoMEnum, SchemaModel
 from bhom_schema._support.key_value_pairs import keyed_fields
+from index_fakes import Registry
 
+registry = Registry()
+
+@pytest.fixture(autouse=True)
+def type_index() -> Iterator[None]:
+    """Adds the stand-in classes to the type index for the length of a test."""
+    with registry.installed():
+        yield
+
+@registry.named("BH.oM.Level", "enum", renamed_members={"None_": "None"})
 class Level(BHoMEnum):
     """A stand-in enum with a member that C# calls None."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Level", "kind": "enum", "renamed_members": {"None_": "None"}}
     None_ = 0
     High = 1
 
+@registry.named("BH.oM.Table")
 class Table(SchemaModel):
     """A stand-in class with dictionaries keyed by an enum, a UUID and a decimal, one of them optional, and one with a string key."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Table", "kind": "class"}
     ByLevel: dict[Level, float] = {}
     ById: dict[UUID, str] = {}
     ByCost: dict[Decimal, int] | None = None

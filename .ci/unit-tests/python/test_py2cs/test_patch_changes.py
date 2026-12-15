@@ -73,12 +73,12 @@ def test_class_description_and_bases(tmp_path: Path):
         "Demo_oM/IdentityBase.py": module("IdentityBase", "BH.oM.Demo.IdentityBase", "BH.oM.Demo", "Demo_oM", kind="interface", bases="ABC", imports=["from abc import ABC"]),
         "Demo_oM/Other.py": module("Other", "BH.oM.Geometry.Other", "BH.oM.Geometry", "Demo_oM", kind="interface", bases="ABC", imports=["from abc import ABC"]),
         "Demo_oM/Thing.py": module("Thing", "BH.oM.Demo.Thing", "BH.oM.Demo", "Demo_oM", bases="SchemaModel, IdentityBase", doc="Old.",
-                                   imports=["from bhom_schema.Demo_oM.IdentityBase import IdentityBase"])}))
+                                   imports=["from BH.oM.Demo.IdentityBase import IdentityBase"])}))
     after = read_package(package(tmp_path / "head", {
         "Demo_oM/IdentityBase.py": module("IdentityBase", "BH.oM.Demo.IdentityBase", "BH.oM.Demo", "Demo_oM", kind="interface", bases="ABC", imports=["from abc import ABC"]),
         "Demo_oM/Other.py": module("Other", "BH.oM.Geometry.Other", "BH.oM.Geometry", "Demo_oM", kind="interface", bases="ABC", imports=["from abc import ABC"]),
         "Demo_oM/Thing.py": module("Thing", "BH.oM.Demo.Thing", "BH.oM.Demo", "Demo_oM", bases="SchemaModel, Other", doc="New.",
-                                   imports=["from bhom_schema.Demo_oM.Other import Other"])}))
+                                   imports=["from BH.oM.Geometry.Other import Other"])}))
     patch = build_patch(Path("Thing.cs"), before["BH.oM.Demo.Thing"], after["BH.oM.Demo.Thing"], after)
     assert patch.changes == [
         {"kind": "setDescription", "description": '"New."'},
@@ -132,7 +132,7 @@ def test_the_real_patcher_changes_only_the_new_lines(tmp_path: Path):
                                              imports=["from abc import ABC"]),
             "dKoP_oM/ProjectIdentification.py": module(
                 "ProjectIdentification", "BH.oM.dKoP.ProjectIdentification", "BH.oM.dKoP", "dKoP_oM", repo="BHoM/dKoP_Toolkit", bases="SchemaModel, IdKoPObject",
-                imports=["from bhom_schema.dKoP_oM.IdKoPObject import IdKoPObject"],
+                imports=["from BH.oM.dKoP.IdKoPObject import IdKoPObject"],
                 body=["ProjectReference: str = ''", "ProjectName: str = ''", "ProjectLocation: str = ''", "AdditionalReferences: str = ''", *extra])}))
 
     base = project_identification(tmp_path / "base", [])

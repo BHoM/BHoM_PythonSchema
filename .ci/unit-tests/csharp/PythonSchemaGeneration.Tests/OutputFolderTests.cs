@@ -168,28 +168,6 @@ namespace PythonSchemaGeneration.Tests
         /***************************************************/
 
         [Test]
-        [Description("Checks that only the assembly folders left in bhom_schema from before the namespace layout are listed as old, never the hand-written tables, " +
-            "mapping, support or type index folders. Protects them from the clean-up option, which deletes the folders that are listed.")]
-        public void TheHandWrittenFoldersAreNeverOld()
-        {
-            string folder = Path.Combine(Path.GetTempPath(), "pysg-tables-" + Guid.NewGuid().ToString("N"));
-            try
-            {
-                string package = Path.Combine(folder, "bhom_schema");
-                foreach (string name in new[] { "tables", "mapping", "_support", "_index", "Structure_oM" })
-                    Directory.CreateDirectory(Path.Combine(package, name));
-
-                Assert.That(OutputWriter.OldAssemblyFolders(folder), Is.EqualTo(new[] { "Structure_oM" }));
-            }
-            finally
-            {
-                if (Directory.Exists(folder)) Directory.Delete(folder, true);
-            }
-        }
-
-        /***************************************************/
-
-        [Test]
         [Description("Checks that a run for some types only does not list or delete assemblies. Protects partial runs, which never say what the whole package is.")]
         public void APartialRunNeverListsMissingAssemblies()
         {

@@ -1,6 +1,6 @@
-"""`type_info`, `clr_name` and the C# field types: what the runtime knows about a class without reading its `__bhom__` block, and the integer range check.
+"""`type_info`, `clr_name` and the C# field types: what the runtime knows about a class from its module path and the type index, and the integer range check.
 
-The stand-in classes here need no generated output; the last test reads the committed classes in `src`.
+The stand-in classes here are given to the type index by `index_fakes`; the last tests read the committed classes in `src`.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import types
 from collections.abc import Callable, Iterator
 from datetime import datetime
 from enum import Enum
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, Any
 from uuid import UUID
 
 import pytest
@@ -20,34 +20,50 @@ from bhom_schema._support import BHoMEnum, ClrType, Polymorphic, SchemaModel
 from bhom_schema._support.clr_types import best_match, clr_elements, fits, integer_range, split_generic
 from bhom_schema._support.type_info import Index, clr_name, default_clr, field_markers, integer_check, kind_of, type_info
 from py2cs.reader import read_package
+from index_fakes import Registry
 from support import REPO, index_problems, type_info_problems
 
-class IShape:
-    """A stand-in interface with a marker."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Test.IShape", "assembly": "Test_oM", "namespace": "BH.oM.Test", "repo": "BHoM/BHoM", "kind": "interface"}
+registry = Registry(repo="BHoM/BHoM")
 
+@registry.named("BH.oM.Test.IShape", "interface")
+class IShape:
+    """A stand-in interface."""
+
+@registry.named("BH.oM.Test.Hand", "enum", renamed_members={"None_": "None"})
 class Hand(BHoMEnum):
     """A stand-in enum whose member None is renamed."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Test.Hand", "kind": "enum", "renamed_members": {"None_": "None"}}
     None_ = 0
     Left = 1
 
+@registry.named("BH.oM.Test.Counter", fields={"Total": "long", "Level": "byte?", "Sizes": "System.Collections.Generic.List<short>"})
 class Counter(SchemaModel):
     """A stand-in class with integer fields of several C# types."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Test.Counter", "assembly": "Test_oM", "namespace": "BH.oM.Test", "repo": "BHoM/BHoM", "kind": "class"}
     Count: int = 0
-    Total: Annotated[int, ClrType("long")] = 0
-    Level: Annotated[int | None, ClrType("byte?")] = None
-    Sizes: Annotated[list[int], ClrType("System.Collections.Generic.List<short>")] = []
+    Total: int = 0
+    Level: int | None = None
+    Sizes: list[int] = []
     Plain: list[int] = []
     Named: dict[str, int] = {}
     Side: Hand = Hand.Left
     Flag: bool = False
 
+@registry.named("BH.oM.Test.Tally")
 class Tally(Counter):
     """A stand-in subclass that declares one more field and inherits the others."""
-    __bhom__: ClassVar[dict[str, Any]] = {"clr_name": "BH.oM.Test.Tally", "assembly": "Test_oM", "kind": "class"}
     Extra: int = 0
+
+# The tests that read the committed classes, which need the committed type index as it is
+COMMITTED_TESTS = {"test_a_generated_long_field_takes_a_long", "test_every_committed_class_agrees_with_what_py2cs_reads", "test_the_committed_type_index_and_classes_agree"}
+
+@pytest.fixture(autouse=True)
+def type_index(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Adds the stand-in classes to the type index for the length of a test, except for the tests of the committed classes."""
+    if request.node.name in COMMITTED_TESTS:
+        yield
+        return
+
+    with registry.installed():
+        yield
 
 @pytest.fixture
 def fresh_caches() -> Iterator[None]:
@@ -68,21 +84,17 @@ def bh_class(module: str, source: str, name: str) -> type:
     built: type = namespace[name]
     return built
 
-def test_the_csharp_name_comes_from_the_marker_in_the_old_layout():
-    """Checks that a class in today's layout keeps the name its marker gives, and that a class with no marker keeps its Python name."""
-    assert clr_name(Counter) == "BH.oM.Test.Counter"
-    assert clr_name(datetime) == "datetime"
-
 def test_the_csharp_name_comes_from_the_module_path_under_bh():
-    """Checks the namespace layout: `BH.oM.X.Bar.Bar` is `BH.oM.X.Bar`, and a generic `ILink_1[TNode]` is ``ILink`1``, with no marker."""
+    """Checks that `BH.oM.X.Bar.Bar` is `BH.oM.X.Bar`, a generic `ILink_1[TNode]` is ``ILink`1``, and a class outside `BH.` keeps its Python name."""
     bar = bh_class("BH.oM.Structure.Elements.Bar", "class Bar(SchemaModel):\n    Length: float = 0.0\n", "Bar")
     link = bh_class("BH.oM.Analytical.Elements.ILink_1", "class ILink_1[TNode]:\n    pass\n", "ILink_1")
     assert clr_name(bar) == "BH.oM.Structure.Elements.Bar"
     assert clr_name(link) == "BH.oM.Analytical.Elements.ILink`1"
     assert type_info(bar).namespace == "BH.oM.Structure.Elements"
+    assert clr_name(Counter) == "BH.oM.Test.Counter" and clr_name(datetime) == "datetime"
 
 def test_a_class_under_bh_that_nothing_describes_gets_its_kind_from_its_bases():
-    """Checks the kind worked out for a hand-written class: a model is a class, an Enum an enum, anything else an interface; a class outside `BH.` has none."""
+    """Checks the kind worked out for a class the index does not list: a model is a class, an Enum an enum, anything else an interface; a class outside `BH.` has none."""
     model = bh_class("BH.oM.Test.Truss", "class Truss(SchemaModel):\n    pass\n", "Truss")
     enum = bh_class("BH.oM.Test.Grade", "class Grade(Enum):\n    A = 1\n", "Grade")
     interface = bh_class("BH.oM.Test.IFrame", "class IFrame:\n    pass\n", "IFrame")
@@ -90,15 +102,15 @@ def test_a_class_under_bh_that_nothing_describes_gets_its_kind_from_its_bases():
     assert kind_of(datetime) is None and kind_of("not a class") is None
     assert type_info(model).assembly is None
 
-def test_the_marker_gives_the_facts_when_there_is_no_index():
-    """Checks that the marker's assembly, repository, kind and namespace come through, and that its other keys are details."""
+def test_the_index_gives_the_facts_of_a_class():
+    """Checks that the index's assembly, repository and kind come through, the namespace comes from the module path, and its other keys are details."""
     info = type_info(Counter)
     assert (info.assembly, info.repo, info.kind, info.namespace) == ("Test_oM", "BHoM/BHoM", "class", "BH.oM.Test")
     assert type_info(Hand).details == {"renamed_members": {"None_": "None"}}
     assert Hand.bhom_members() == {"None": Hand.None_, "Left": Hand.Left}
 
-def test_the_index_wins_over_the_marker(monkeypatch: pytest.MonkeyPatch, fresh_caches: None):
-    """Checks that the type index gives the assembly, repository, kind, details and recorded field types, ahead of the marker."""
+def test_the_index_gives_the_assembly_repository_kind_details_and_field_types(monkeypatch: pytest.MonkeyPatch, fresh_caches: None):
+    """Checks that a type index of another assembly gives the assembly, repository, kind, ancestors, details and recorded field types of a class."""
     found = Index()
     found.add("Other_oM", types.SimpleNamespace(
         REPO="BHoM/Other", TYPES={"BH.oM.Test.Counter": ("abstract", ("BH.oM.Base.IObject",))},
@@ -121,8 +133,8 @@ def test_an_inherited_field_takes_its_type_from_the_class_that_declares_it(monke
     assert type_info(Tally).field_type("Extra") == "int"
     assert ClrType("long") in field_markers(Tally, "Count")
 
-def test_a_csharp_name_finds_its_class_through_the_registries(monkeypatch: pytest.MonkeyPatch, fresh_caches: None):
-    """Checks `type_info` given a C# name: the class comes from the registries; a name no class has raises KeyError."""
+def test_a_csharp_name_finds_its_class_through_the_type_index(monkeypatch: pytest.MonkeyPatch, fresh_caches: None):
+    """Checks `type_info` given a C# name: the class comes from the classes the index lists; a name no class has raises KeyError."""
     import bhom_schema._support.polymorphic as polymorphic
 
     monkeypatch.setattr(polymorphic, "registered_classes", lambda: {"BH.oM.Test.Counter": ("Counter", ())})
@@ -137,14 +149,14 @@ def test_a_csharp_name_finds_its_class_through_the_registries(monkeypatch: pytes
     (dict[str, list[int]], "System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<int>>"),
     (tuple[int, str], "System.Tuple<int, string>"), (Any, "object"), (Callable[..., Any], "System.Delegate"),
     (Polymorphic[IShape], "BH.oM.Test.IShape"), (Hand | None, "BH.oM.Test.Hand?"), (Counter | None, "BH.oM.Test.Counter"),
-    (Annotated[int, ClrType("long")], "long"), (int | str, "object"),
+    (Annotated[int, "a note"], "int"), (int | str, "object"),
 ])
 def test_the_default_csharp_type_of_an_annotation(annotation: Any, expected: str):
     """Checks the default C# type of Python annotations, as the generator's TypeMapper writes it: `?` only on value types."""
     assert default_clr(annotation) == expected
 
 def test_a_field_type_is_the_recorded_one_or_the_default():
-    """Checks `field_type`: a `ClrType` marker gives the type, else the default of the annotation; an unknown field raises KeyError."""
+    """Checks `field_type`: the type the index records gives the type, else the default of the annotation; an unknown field raises KeyError."""
     info = type_info(Counter)
     assert [info.field_type(name) for name in ("Count", "Total", "Level", "Plain")] == ["int", "long", "byte?", "System.Collections.Generic.List<int>"]
     assert info.declared_field_type("Count") is None
@@ -223,7 +235,7 @@ def test_an_int_field_is_a_csharp_int():
         Counter(Count=2 ** 31)
 
 def test_a_recorded_integer_type_sets_the_range():
-    """Checks `long`, an optional `byte` and a list of `short` from their ClrType markers."""
+    """Checks `long`, an optional `byte` and a list of `short` from the field types the index records."""
     assert Counter(Total=2 ** 40, Level=None).Total == 2 ** 40
     with pytest.raises(ValidationError, match="Level is -1, which does not fit its C# type byte"):
         Counter(Level=-1)

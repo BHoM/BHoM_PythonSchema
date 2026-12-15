@@ -1,4 +1,4 @@
-"""Checks how py2cs reads the namespace layout (`BH/oM/...` with the type index) and picks the C# type of a field by best match, in both layouts."""
+"""Checks how py2cs reads the namespace layout (`BH/oM/...` with the type index) and picks the C# type of a field by best match."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from pathlib import Path
 
 import py2cs.labels as labels_module
 import pytest
-from helpers import module, package
 from py2cs.__main__ import main
 from py2cs.labels import index_assemblies, label_assembly, missing_labels, parse_labels
 from py2cs.layout import layout_of
@@ -71,13 +70,10 @@ def namespaced(root: Path, thing: str = THING, extra: dict[str, str] | None = No
     return root
 
 def test_the_layout_is_found_from_any_root_a_workflow_passes(tmp_path: Path):
-    """Checks that `src`, `src/bhom_schema` and `src/BH` all name the namespace layout when there is a BH folder, and the bhom_schema folder otherwise."""
-    old = package(tmp_path / "old", {"Demo_oM/Thing.py": module("Thing", "BH.oM.Demo.Thing", "BH.oM.Demo", "Demo_oM")})
-    assert layout_of(old) == layout_of(old.parent) and not layout_of(old).namespaced and layout_of(old).root == old
-
-    new = namespaced(tmp_path / "new")
-    for root in (new, new / "bhom_schema", new / "BH"):
-        assert layout_of(root).namespaced and layout_of(root).root == new
+    """Checks that `src`, `src/bhom_schema` and `src/BH` all name the folder that holds BH and bhom_schema."""
+    root = namespaced(tmp_path / "new")
+    for given in (root, root / "bhom_schema", root / "BH"):
+        assert layout_of(given).root == root
 
 def test_a_class_in_the_namespace_layout_is_named_by_its_path_and_described_by_the_index(tmp_path: Path):
     """Checks the C# name and namespace from the module path, the assembly, repository and kind from the index, interface members from DETAILS, and
@@ -102,15 +98,6 @@ def test_a_changed_python_type_keeps_what_it_can_of_the_csharp_type(tmp_path: Pa
 
     other = read_package(namespaced(tmp_path / "other", THING.replace("Points: list[int] = []", "Points: set[int] = set()")))
     assert {p.name: p.clr_type for p in other["BH.oM.Demo.Elements.Thing"].properties}["Points"] == "System.Collections.Generic.HashSet<int>"
-
-def test_a_changed_python_type_is_matched_against_its_clr_type_marker_too(tmp_path: Path):
-    """Checks that today's layout picks the C# type the same way, from a `ClrType` marker that no longer fits the Python type."""
-    pkg = package(tmp_path, {"Demo_oM/Thing.py": module("Thing", "BH.oM.Demo.Thing", "BH.oM.Demo", "Demo_oM", body=[
-        "Count: Annotated[float, ClrType('long')] = 0",
-        "Points: Annotated[list[float], ClrType('System.Collections.Generic.IReadOnlyList<int>')] = Field(default_factory=list)",
-    ])})
-    thing = read_package(pkg)["BH.oM.Demo.Thing"]
-    assert [p.clr_type for p in thing.properties] == ["double", "System.Collections.Generic.IReadOnlyList<double>"]
 
 @pytest.mark.parametrize(("relative", "expected"), [
     ("BH/oM/Demo/Elements/Truss.py", "Demo_oM"),

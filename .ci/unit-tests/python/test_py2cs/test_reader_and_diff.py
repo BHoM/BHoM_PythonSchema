@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import demo_package, module, package
+from helpers import demo_package, module, package, remove_class, write_class
 from py2cs.diff import diff_manifests
 from py2cs.model import dump_manifest, load_manifest
 from py2cs.reader import read_package
@@ -21,7 +21,7 @@ def test_reads_interface_class_and_enum(tmp_path: Path):
     info = manifest["BH.oM.Demo.ProjectInfo"]
     assert info.kind == "class" and info.bases == ["BH.oM.Demo.IdentityBase"]
     assert (info.namespace, info.assembly, info.repo) == ("BH.oM.Demo", "Demo_oM", "BHoM/Demo_Toolkit")
-    assert info.relative_path == "Demo_oM/ProjectInfo.py"
+    assert info.relative_path == "BH/oM/Demo/ProjectInfo.py"
     assert [(p.name, p.clr_type, p.has_default, p.default) for p in info.properties] == [
         ("Reference", "string", True, "''"), ("Name", "string", True, "''")]
 
@@ -30,7 +30,7 @@ def test_reads_interface_class_and_enum(tmp_path: Path):
 
 
 def test_reads_every_annotation_shape(tmp_path: Path):
-    """Checks that the reader maps every annotation shape (generics, collections, tuple, nullable, enum, alias, datetime, decimal, UUID, ClrType override, quantity, display text, description) to the right C# type and default.
+    """Checks that the reader maps every annotation shape (generics, collections, tuple, nullable, enum, alias, datetime, decimal, UUID, a C# type recorded in the type index, quantity, display text, description) to the right C# type and default.
 
     Protects the type mapping of the reader.
     """
@@ -39,12 +39,13 @@ def test_reads_every_annotation_shape(tmp_path: Path):
         "A_oM/Kind.py": module("Kind", "BH.oM.A.Kind", "BH.oM.A", "A_oM", repo="BHoM/A", kind="enum", bases="Enum", imports=["from enum import Enum"], body=["One = 1"]),
         "A_oM/Thing_1.py": module(
             "Thing_1", "BH.oM.A.Thing`1", "BH.oM.A", "A_oM", repo="BHoM/A", type_params="[T: Target]",
-            marker_extra=["'generic_params': {'T': ['BH.oM.A.Target']}"],
-            imports=["from bhom_schema.A_oM.Target import Target", "from bhom_schema.A_oM.Kind import Kind", "from bhom_schema.A_oM.Target import Target as OtherTarget",
+            details=["'generic_params': {'T': ['BH.oM.A.Target']}"],
+            fields={"Count": "long", "Callback": "System.Func<double, double>"},
+            imports=["from BH.oM.A.Target import Target", "from BH.oM.A.Kind import Kind", "from BH.oM.A.Target import Target as OtherTarget",
                      "from datetime import datetime", "from decimal import Decimal", "from uuid import UUID", "from collections.abc import Callable"],
             body=[
                 "Items: list[T] = Field(default_factory=list[T])",
-                "Count: Annotated[int, ClrType('long')] = 3",
+                "Count: int = 3",
                 "Names: set[str] = Field(default_factory=set)",
                 "Lookup: dict[str, float] = Field(default_factory=dict)",
                 "Pair: tuple[int, str] | None = None",
@@ -56,7 +57,7 @@ def test_reads_every_annotation_shape(tmp_path: Path):
                 "When: datetime = Field(default_factory=datetime.now)",
                 "Cost: Decimal = Decimal('1.5')",
                 "Key: UUID = UUID(int=0)",
-                "Callback: Annotated[Callable[..., Any] | None, ClrType('System.Func<double, double>')] = None",
+                "Callback: Callable[..., Any] | None = None",
                 "Span: Annotated[float, Quantity('Length', 'm'), DisplayText('Span')] = Field(default=1.5, description='Distance.')",
                 "Matrix: list[list[int]] = Field(default_factory=list)",
             ]),
@@ -144,11 +145,11 @@ def test_diff_added_removed_and_changed(tmp_path: Path):
     """
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head")
-    (head_root / "Demo_oM" / "Mode.py").unlink()
-    (head_root / "Demo_oM" / "Fresh.py").write_text(module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]), encoding="utf-8")
-    (head_root / "Demo_oM" / "ProjectInfo.py").write_text(module(
+    remove_class(head_root, "BH.oM.Demo.Mode")
+    write_class(head_root, module("Fresh", "BH.oM.Demo.Fresh", "BH.oM.Demo", "Demo_oM", body=["X: float = 0.0"]))
+    write_class(head_root, module(
         "ProjectInfo", "BH.oM.Demo.ProjectInfo", "BH.oM.Demo", "Demo_oM", bases="SchemaModel",
-        body=["Reference: int = 0", "Extra: str = Field(default='x', description='new')"]), encoding="utf-8")
+        body=["Reference: int = 0", "Extra: str = Field(default='x', description='new')"]))
     diff = diff_manifests(base, read_package(head_root))
     by_name = {c.clr_name: c for c in diff.changes}
     assert by_name["BH.oM.Demo.Fresh"].kind == "added"
@@ -168,8 +169,8 @@ def test_diff_enum_members(tmp_path: Path):
     """
     base = read_package(demo_package(tmp_path / "base"))
     head_root = demo_package(tmp_path / "head")
-    (head_root / "Demo_oM" / "Mode.py").write_text(module(
+    write_class(head_root, module(
         "Mode", "BH.oM.Demo.Mode", "BH.oM.Demo", "Demo_oM", kind="enum", bases="Enum", imports=["from enum import Enum"],
-        marker_extra=["'renamed_members': {'None_': 'None'}"], body=["None_ = 0", "Fast = 5", "Slow = 2"]), encoding="utf-8")
+        details=["'renamed_members': {'None_': 'None'}"], body=["None_ = 0", "Fast = 5", "Slow = 2"]))
     details = diff_manifests(base, read_package(head_root)).changes[0].details
     assert details == ["enum member Fast value changed from 1 to 5", "enum member added: Slow = 2"]
