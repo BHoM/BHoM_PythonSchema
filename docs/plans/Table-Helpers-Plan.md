@@ -1,5 +1,7 @@
 # Table helpers: plan
 
+Layout status: written before the BH namespace layout. Class files no longer hold a `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does, and a class lives at `src/BH/<namespace path>` and is imported as `from BH.oM...`. Paths and imports below use the old layout (`bhom_schema.<Assembly>_oM...`).
+
 Helpers in the `bhom-schema` package that help a user turn **one schema class** into **one Spark SQL / Delta table**, and read its rows back as objects of that class.
 
 The user decides which tables exist and how they link. The helpers never walk a class hierarchy and never create tables on their own. They answer questions about one class ("what would its table look like?", "which of its fields need a table of their own?") and do the mechanical work for the table the user has chosen.

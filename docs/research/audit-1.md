@@ -1,3 +1,5 @@
+Status: written before the BH namespace layout. Class files are now under `src/BH/<C# namespace path>/` and hold no `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does.
+
 Docs read; now reviewing the remaining docs and the converter code.
 
 Reviewing the Python→C# converter (py2cs) now.
@@ -10,7 +12,6 @@ Confirmed a serialization gap with a probe; checking a couple of default-value e
 
 **What's already good:**
 - It reads the compiled oM by reflection.
-- It selects the same types as BHoM_JSONSchema.
 - Output is deterministic, and reference cycles are handled.
 - The corpus run converts 1,800 of 1,800 types, all import, and Pyright strict is clean.
 - The fixture assemblies and the Roslyn round trip are a strong testing approach.

@@ -1,6 +1,6 @@
 # Testing the sync between BHoM_PythonSchema and DataSchema_Toolkit
 
-A step-by-step procedure for proving that a change in the Python classes (`src/bhom_schema/DataSchema_oM`) is followed by the C# classes in
+A step-by-step procedure for proving that a change in the Python classes (`src/BH/oM/DataSchema`) is followed by the C# classes in
 [DataSchema_Toolkit](https://github.com/BHoM/DataSchema_Toolkit) (`DataSchema_oM`), and that the two end up matching again.
 Every change is **undone by the next test of the same sequence**, so when the procedure ends, neither repository holds anything that was not there
 before. Ideas for further tests are in [Sync-Extra-Tests.md](Sync-Extra-Tests.md); how each workflow works is in [Workflows.md](../Workflows.md).
@@ -20,7 +20,7 @@ requests, each with its C# draft, are enough to show every kind of change: add, 
 - **The C# pull requests are merged into the real `develop` of DataSchema_Toolkit.** The loop only proves itself when the C# is merged (the alignment
   check compares against the merged C#). Tell the owners of DataSchema_Toolkit when you run this, and do the whole sequence in one sitting.
 - **Do not leave a test half done over a Saturday or a morning alpha.** The weekly *Python schema generation* (Saturday 4 AM UTC) rewrites
-  `src/bhom_schema` from the C# `develop`, and the daily *alpha release* (6 AM UTC) publishes `develop` as it is. A dummy field or class that is merged
+  `src/BH` from the C# `develop`, and the daily *alpha release* (6 AM UTC) publishes `develop` as it is. A dummy field or class that is merged
   and not yet removed would be generated into `develop` and published. Run the three tests between two of those times, or accept that one alpha
   carries the dummy.
 - **If you only want to see the drafts**, do the steps of each test up to the draft and then close both pull requests without merging (see "Stop early" at the end of
@@ -60,11 +60,11 @@ $env:PY2CS_PATCHER = ".ci/generation/PythonSchemaGeneration.Patcher/bin/Release/
 
 # 1. Keep the Python as it is on develop, BEFORE you edit it
 Remove-Item -Recurse -Force $env:TEMP\sync-base -ErrorAction SilentlyContinue
-Copy-Item -Recurse src\bhom_schema $env:TEMP\sync-base
+Copy-Item -Recurse src $env:TEMP\sync-base
 
 # 2. Edit the Python as the test says, then:
-.venv\Scripts\python -m py2cs check --root src/bhom_schema --base-root $env:TEMP\sync-base
-.venv\Scripts\python -m py2cs plan --base-root $env:TEMP\sync-base --head-root src/bhom_schema --clones-parent C:\Github --allowed-repos Linked-PR-repositories.txt --converted-repos Converted-repositories.txt --only-repo BHoM/DataSchema_Toolkit --python-pr BHoM/BHoM_PythonSchema#0 --out $env:TEMP\sync-plan
+.venv\Scripts\python -m py2cs check --root src/bhom_schema --base-root $env:TEMP\sync-base\bhom_schema
+.venv\Scripts\python -m py2cs plan --base-root $env:TEMP\sync-base\bhom_schema --head-root src/bhom_schema --clones-parent C:\Github --allowed-repos Linked-PR-repositories.txt --converted-repos Converted-repositories.txt --only-repo BHoM/DataSchema_Toolkit --python-pr BHoM/BHoM_PythonSchema#0 --out $env:TEMP\sync-plan
 .venv\Scripts\python -m py2cs pr --plan-dir $env:TEMP\sync-plan --repo BHoM/DataSchema_Toolkit --python-repo BHoM/BHoM_PythonSchema --python-pr 0 --dry-run
 
 # 3. Read the draft the way a C# reviewer would
@@ -74,7 +74,7 @@ git diff --no-index C:\Github\DataSchema_Toolkit\DataSchema_oM $env:TEMP\sync-pl
 
 `C:\Github\DataSchema_Toolkit` must be at the current `develop`, because `plan` reads the existing C# from it. What to see:
 
-- `check` ends with `0 errors` (a new class prints a warning that its `__bhom__` marker was worked out; that is expected).
+- `check` ends with `0 errors` (a new class prints a warning that it is not in the type index yet, so its assembly and repository were worked out from its namespace; that is expected).
 - `plan` ends with `1 files planned in 1 repositories, 0 problems`.
 - `pr --dry-run` prints `would create branch BHoM/DataSchema_Toolkit python-schema/pr-0 from develop` and `would write file ... (patch)` (or `(new file)`).
   For a class removed in Python it prints `would delete file BHoM/DataSchema_Toolkit <path>` (when nothing meaningful is left in the file) or `would write file ... (patch)` (when the file keeps other types).
@@ -87,7 +87,7 @@ with a pull request to `develop`. After each push, look at:
 
 | Where | What you should see |
 |---|---|
-| **PR checks / Build and tests** | Green: build, NUnit, pytest, Pyright, and `py2cs check` (the PR changes `src/bhom_schema`) |
+| **PR checks / Build and tests** | Green: build, NUnit, pytest, Pyright, and `py2cs check` (the PR changes `src/BH`) |
 | **PR checks / C# alignment** | **Red until the C# is merged**, with the explanation in the job summary. That failure proves the two are not in step yet |
 | **C# PR / Raise or update draft** | Green. *Which repositories does the change touch?* names `BHoM/DataSchema_Toolkit` (and nothing else); the last step opens a **draft** PR from the branch `python-schema/pr-<N>` |
 | The draft in DataSchema_Toolkit | The lines named in the test, a link back to the Python PR, the `breaking-change` label when the test says so, and no other file changed |
@@ -108,7 +108,7 @@ proves the installation) and prints what it would do.
    disagree, which is a bug to fix in this repository.
 4. **Merge the Python PR.**
 5. **Run *Python schema generation* live** (not dry run) and look at the end of the log. `No changes: the Python already matches the C#` is the best result. If it
-   commits, the commit shows how the generated Python differs from what was written by hand (usually only formatting, the `__bhom__` marker or the order of
+   commits, the commit shows how the generated Python differs from what was written by hand (usually only formatting or the order of
    members); that is the real result of the test. Pull `develop`, and start the next test from it.
 
 **Stop early (drafts only).** Close the Python PR without merging. *Linked C# PR close* closes the draft with a comment; delete the `python-schema/pr-<N>`
@@ -119,13 +119,13 @@ branch in DataSchema_Toolkit by hand. Neither repository has changed.
 Goal: one new property in `Grid.cs` and one new file, in the same draft, and nothing else in the repository changes.
 
 1. Branch `sync-test/1-add` from `develop`. Do step 1 of Part 1 (copy the Python before you edit).
-2. In `src/bhom_schema/DataSchema_oM/Grid.py` add one line at the end of the class, after `TypicalYSpacing`:
+2. In `src/BH/oM/DataSchema/Grid.py` add one line at the end of the class, after `TypicalYSpacing`:
 
    ```python
        SyncTestField: str = Field(default='', description='A field added to test the sync.')
    ```
 
-3. Add `src/bhom_schema/DataSchema_oM/SyncTestDummy.py` (one class per file, in the assembly folder that already exists, in the style of `docs/templates/NewClass.py`):
+3. Add `src/BH/oM/DataSchema/SyncTestDummy.py` (one class per file, in the folder of the namespace that already exists, in the style of `docs/templates/NewClass.py`):
 
    ```python
    """A dummy class that tests the sync between Python and C#."""
@@ -134,7 +134,7 @@ Goal: one new property in `Grid.cs` and one new file, in the same draft, and not
 
    from pydantic import Field
 
-   from bhom_schema.BHoM.BHoMObject import BHoMObject
+   from BH.oM.Base.BHoMObject import BHoMObject
 
 
    class SyncTestDummy(BHoMObject):
@@ -143,9 +143,9 @@ Goal: one new property in `Grid.cs` and one new file, in the same draft, and not
        Count: int = Field(0, description="A count.")
    ```
 
-   No `__bhom__` marker is written: the folder says the assembly is `DataSchema_oM`, the namespace `BH.oM.DataSchema` and the repository `BHoM/DataSchema_Toolkit`.
+   No marker is written: the path is the C# name `BH.oM.DataSchema.SyncTestDummy`, and the type index of the neighbours gives the assembly `DataSchema_oM` and the repository `BHoM/DataSchema_Toolkit`.
 4. Run Part 1. Expect:
-   - `check` ends with `0 errors, 1 warnings`; the warning says the marker of `SyncTestDummy` was worked out as `BH.oM.DataSchema.SyncTestDummy`, `BHoM/DataSchema_Toolkit`, `class`.
+   - `check` ends with `0 errors, 1 warnings`; the warning says that `SyncTestDummy` is not in the type index yet, so it was worked out as `BH.oM.DataSchema.SyncTestDummy`, assembly `DataSchema_oM`, kind `class`.
    - `plan` ends with `2 files planned in 1 repositories, 0 problems`.
    - The report lists `DataSchema_oM/Grid.cs (changes to an existing file)` with `property added: string SyncTestField` and `DataSchema_oM/SyncTestDummy.cs (new file)` with `new type` and
      `Location: folder of 4 existing same kind files in namespace BH.oM.DataSchema`. There is no "Breaking changes" section.
@@ -181,9 +181,9 @@ Goal: one new property in `Grid.cs` and one new file, in the same draft, and not
 6. Push a second commit that only changes the description text of `SyncTestField`. Expect the same branch and draft to be updated, with one `Description` line changed.
 7. Try one mistake on purpose, in a separate commit that you revert: delete the `description` of `Count`. Expect `py2cs check` to fail in **Build and tests** with the file and line. Write down
    what **C# PR** does with that commit (it runs on its own, so it may still update the draft); do not merge the draft from that commit. Revert the commit.
-8. Close the loop (all five steps). In step 5 expect the generation to commit once: the generated `SyncTestDummy.py` has the license header and the `__bhom__` marker that yours lacked. Pull `develop`.
+8. Close the loop (all five steps). In step 5 expect the generation to commit once: the generated `SyncTestDummy.py` is listed in the type index of `DataSchema_oM`, which yours was not. Pull `develop`.
 9. Check that the class imports from the new `develop`:
-   `python -c "from bhom_schema.DataSchema_oM.SyncTestDummy import SyncTestDummy; print(SyncTestDummy())"`.
+   `python -c "from BH.oM.DataSchema.SyncTestDummy import SyncTestDummy; print(SyncTestDummy())"`.
 
 ## Test 2: change the field type
 
@@ -215,7 +215,7 @@ Goal: both go, and both C# files are the same as before test 1. The draft remove
 is left once it is removed). A class that shares its file with other types would only be removed from the file.
 
 1. Branch `sync-test/3-remove` from `develop`. Do step 1 of Part 1.
-2. In `Grid.py` delete the `SyncTestField` line, and delete `src/bhom_schema/DataSchema_oM/SyncTestDummy.py`. Nothing refers to the class.
+2. In `Grid.py` delete the `SyncTestField` line, and delete `src/BH/oM/DataSchema/SyncTestDummy.py`. Nothing refers to the class.
 3. Run Part 1. Expect:
    - `check` passes, and `plan` ends with `2 files planned in 1 repositories, 0 problems`.
    - The report has `DataSchema_oM/Grid.cs (changes to an existing file)` with `property removed: int SyncTestField`, and `DataSchema_oM/SyncTestDummy.cs (file deleted)` with `type removed`. The
@@ -228,7 +228,7 @@ is left once it is removed). A class that shares its file with other types would
 6. **End-state check.** Both of these must print nothing:
 
    ```powershell
-   git diff <starting commit of this repository> HEAD -- src/bhom_schema
+   git diff <starting commit of this repository> HEAD -- src/BH src/bhom_schema/_index
    git -C C:\Github\DataSchema_Toolkit diff <starting commit of DataSchema_Toolkit> HEAD -- DataSchema_oM
    ```
 
@@ -255,7 +255,7 @@ Fill in as you go.
 |---|---|---|
 | BHoM_PythonSchema `develop` | | |
 | DataSchema_Toolkit `develop` | | |
-| Net difference in `src/bhom_schema` / `DataSchema_oM` | | |
+| Net difference in `src/BH` / `DataSchema_oM` | | |
 
 ## If something fails
 
@@ -263,7 +263,7 @@ Fill in as you go.
 |---|---|
 | *C# PR* fails at *Make a token for the C# repositories touched* | The App is not installed on DataSchema_Toolkit, or `BHOM_APP_ID` / `BHOM_APP_PRIVATE_KEY` are missing |
 | *C# PR* is green but no draft appears | The PR is from a fork, or no C# file declares the removed class (it is listed in the report instead), or the C# already has the planned content (`already has the planned files, nothing to raise`) |
-| `plan` says it cannot find the file of a class | `C:\Github\DataSchema_Toolkit` is not on the current `develop`, or the class is in a folder that is not an assembly folder of `src/bhom_schema` |
+| `plan` says it cannot find the file of a class | `C:\Github\DataSchema_Toolkit` is not on the current `develop`, or the class is in a folder that is not in a namespace that an assembly of the type index owns |
 | `check` fails on a description or a default | Every class and field needs a description; a field without a default becomes a C# property without an initial value |
 | Alignment stays red after the C# merge | Re-run it by hand; then read the list it prints (the first value is from the C#, the second from the PR) |
-| Generation commits after the merge | Expected for a hand-written new class (header and marker); only a difference in the content of a field is a problem |
+| Generation commits after the merge | Expected for a hand-written new class (it is added to the type index); only a difference in the content of a field is a problem |

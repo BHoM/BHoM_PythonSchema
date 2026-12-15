@@ -1,5 +1,7 @@
 # Converting all oM classes to Python, and checking the result
 
+Status: written before the BH namespace layout. Class files are now written under `BH/<C# namespace path>/<Name>.py` and hold no `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does. The checks below keep their purpose, but the folders in the scripts are the old ones.
+
 This is a procedure for a full test conversion, plus what a trial run on 2026-10-26 showed. The full-corpus run and hardening is
 phase 7 of the coding plan; section 5 records the problems found and fixed so far.
 
@@ -64,35 +66,7 @@ Open `report.txt`.
 - Read the warning summary. Group them by kind (see section 5); a **new** kind after a BHoM change is the signal that the generator
   needs an update.
 
-### Check 2: compare with the JSON schema repo
-
-`BHoM_JSONSchema` is generated from the same assemblies with the same folder rule, so the two repos should list the same types.
-Compare the set of types per assembly folder. Save this as a scratch script and run it with the virtual environment's Python:
-
-```python
-from pathlib import Path
-python = Path(r".ci/unit-tests/_output/corpus/bhom_schema")
-json_root = Path(r"C:\Github\BHoM_JSONSchema")
-def names(root, suffix):
-    found = set()
-    for file in root.rglob("*" + suffix):
-        parts = file.relative_to(root).parts
-        if parts[0].startswith((".", "_")) or parts[0] in ("bhom_schema",) or file.name == "__init__.py":
-            continue
-        found.add("/".join(parts)[: -len(suffix)].replace("`", "_"))
-    return found
-only_python = names(python, ".py") - names(json_root, ".json")
-only_json = names(json_root, ".json") - names(python, ".py")
-print(len(only_python), "only in Python;", len(only_json), "only in JSON")
-print(sorted(only_python)[:20])
-print(sorted(only_json)[:20])
-```
-
-Differences are expected for assemblies one repo has and the other does not (the JSON repo is built from a different set of
-repositories) and for a different build date; look at whether the differences cluster in whole assemblies (fine) or are single types
-inside an assembly both have (investigate).
-
-### Check 3: every module imports
+### Check 2: every module imports
 
 Import every generated module and report the failures. This catches invalid Python, bad names, wrong import order and circular
 imports. Scratch script, run from the repository root:
@@ -117,7 +91,7 @@ for failure in failures:
 
 Run it with `.venv\Scripts\python`. It took about 4 seconds for 1,800 modules.
 
-### Check 4: type-check the whole package
+### Check 3: type-check the whole package
 
 Pyright in strict mode finds wrong annotations and defaults that do not match their types. Put a `pyrightconfig.json` in the output
 folder:
@@ -135,7 +109,7 @@ Set-Location $root
 
 It took about 17 seconds. The goal is `0 errors`.
 
-### Check 5: structural comparison with the C# reflection
+### Check 4: structural comparison with the C# reflection
 
 The C# side wrote `manifest.json` from reflection. The Python reader can read the generated files back and the two must agree
 (names, bases, property types, defaults, enum members). This is the strongest check that nothing was lost or mis-written. It is
@@ -155,7 +129,7 @@ print(len(problems), "problems")
 print("\n".join(problems[:40]))
 ```
 
-### Check 6 (optional, heavier): the Python to C# round trip
+### Check 5 (optional, heavier): the Python to C# round trip
 
 Draft C# from the generated Python and compile it. Compile errors point at types whose Python could not be turned back into valid C#.
 
@@ -167,7 +141,7 @@ $env:PYTHONPATH = ".ci/generation"
 The Roslyn test that compiles the drafts currently covers only the fixtures and the spike set (`RoundTripTests`), so compiling the
 whole corpus needs a new test case. Expect work here; it is not a required check for the Python output.
 
-### Check 7: read a few files yourself
+### Check 6: read a few files yourself
 
 Automated checks cannot tell whether a file is a *good* Python class. Open these in
 `.ci/unit-tests/_output/corpus/bhom_schema/` and compare with the C# source:
@@ -187,8 +161,7 @@ Automated checks cannot tell whether a file is a *good* Python class. Open these
 2. All modules import.
 3. Pyright strict reports 0 errors.
 4. The structural comparison reports 0 problems.
-5. The type list matches the JSON schema repo for the assemblies both contain.
-6. Your hand review of the sample files shows what the C# says.
+5. Your hand review of the sample files shows what the C# says.
 
 ## 5. What the trial runs showed
 
@@ -198,7 +171,7 @@ Both runs used the 1,800 types installed on this machine (2,033 files including 
 |---|---|---|
 | Modules that import | 1,789 of 1,800 (11 failed) | **1,800 of 1,800** |
 | Pyright strict | 6 errors | **0 errors** |
-| Structural comparison (check 5) | not run | **0 problems** |
+| Structural comparison (check 4) | not run | **0 problems** |
 | Warnings | 165 | 181 |
 
 The 16 extra warnings are deliberate: fields that used to crash on import are now reported as required (see the bugs below).
@@ -237,7 +210,7 @@ Three more problems turned up while re-running and were fixed too:
 
 The golden files were regenerated: besides the intended default changes, the committed ones still said `2015 - 2025` while the generator writes `2015 - 2026`.
 
-Check 6 (the Python to C# round trip on the full corpus) is still not run; the fixture and spike round trips pass, including the new fixture types.
+Check 5 (the Python to C# round trip on the full corpus) is still not run; the fixture and spike round trips pass, including the new fixture types.
 
 ## 6. After a clean result
 

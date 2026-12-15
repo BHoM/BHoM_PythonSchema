@@ -24,7 +24,7 @@ the real DataSchema_Toolkit, no GitHub); everything else is a suggestion for wha
 
 ## A. The other direction: C# to Python
 
-The C# is the source of truth, and the weekly generation brings every C# change into `src/bhom_schema`. Prove it for a C# change that nobody drafted:
+The C# is the source of truth, and the weekly generation brings every C# change into `src/BH`. Prove it for a C# change that nobody drafted:
 
 1. In DataSchema_Toolkit, a branch that adds `public virtual string SyncTestFromCSharp { get; set; } = "";` to `Grid.cs` (with a `Description`). Merge it into `develop`.
 2. Run *Python schema generation* with `dry_run` ticked. Expect the report to show `Grid` changed, and no failed types.
@@ -77,14 +77,14 @@ After the merge and the removal, run the type-validation notebook against the ne
 
 - `Annotated[float, Quantity('Length', 'm')]` gives `[Length]` on the C# property (seen: `[Length]` above the property; check that it **disappears** again when the `Quantity` is removed, which the plan lists as `attributes changed`).
 - `Annotated[float | None, DisplayText('A label')]` gives `[DisplayText("A label")]` (seen).
-- `Annotated[int, ClrType('long')]` gives `long` (seen). Then change it to `ClrType('short')`: that is a type change, so it must be labelled breaking.
+- A plain `int` field is drafted as `int`. A class file no longer carries a C# type such as `long`: for a generated field it comes from the type index (`fields`), so only a C# change can move it.
 
 ## G. A class that refers to another class, and inheritance
 
 - Add `SyncTestRef: Grid | None = Field(default=None, description='...')` to `SyncTestDummy` (add the dummy first, as in test 1). The draft refers to `Grid` and does not touch `Grid.cs`.
 - Change the base class of `SyncTestDummy` from `BHoMObject` to `SchemaModel` and back. A base class removed or changed is a breaking change; the draft changes only the declaration line.
-- A class in a sub-namespace: put the dummy in a new folder `src/bhom_schema/DataSchema_oM/SyncTest/`. Expect the file in `DataSchema_oM/SyncTest/` and namespace `BH.oM.DataSchema.SyncTest`.
-- A class in an assembly folder that does not exist (`NoSuch_oM/Thing.py`) must be refused by `check`.
+- A class in a sub-namespace: put the dummy in a new folder `src/BH/oM/DataSchema/SyncTest/`. Expect the file in `DataSchema_oM/SyncTest/` and namespace `BH.oM.DataSchema.SyncTest`.
+- A class in a namespace that no assembly owns (`src/BH/oM/NoSuch/Thing.py`) must be refused by `check`.
 
 ## H. An enum
 
@@ -110,8 +110,8 @@ Each of these should fail `py2cs check` with a message that names the file and t
 
 - a class or field without a description;
 - two classes in one file;
-- a `__bhom__` marker whose `repo` is not in `Linked-PR-repositories.txt` (BHoM/BHoM, converted but not listed there, gives a note instead of an error);
-- a type `py2cs` does not understand (a `Callable`, a class from outside `bhom_schema`);
+- a class whose repository, from the type index, is not in `Linked-PR-repositories.txt` (BHoM/BHoM, converted but not listed there, gives a note instead of an error);
+- a type `py2cs` does not understand (a `Callable`, a class from outside the package);
 - a field without a default (allowed, but the C# property must then have no initial value: check the draft);
 - a field named like a C# keyword (`class`, `object`, `string`).
 

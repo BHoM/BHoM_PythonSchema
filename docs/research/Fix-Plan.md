@@ -1,5 +1,7 @@
 # Audit 1: plan to fix the review findings
 
+Status: written before the BH namespace layout. Class files are now under `src/BH/<C# namespace path>/` and hold no `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does.
+
 Date: 2026-10-26. Status: **Steps 1 to 3 done**; Step 4 written and tested, but not run on GitHub yet (see "What was done in Step 4"); Step 5 done (see "What was done in Step 5"); Step 6 done, but the release workflow has not run on GitHub yet (see "What was done in Step 6"); Steps 7 and 8 not started.
 
 The solution was reviewed against the Option 2 system design: the C# oM is the "source of truth", meaning that when the
@@ -43,9 +45,9 @@ will do, and says how we will know it works.
 | Topic | Decision |
 |---|---|
 | How py2cs changes an existing C# file (Step 2) | **Patch member by member.** This reverses the old "suggested full-file replacement" decision in CODING-PLAN section 9. Whole files are written only for brand-new types. |
-| Where the input assemblies come from (Step 4) | **Our own build, on GitHub** (revised 2026-10-29; was: share the BHoM_JSONSchema weekly build). Our workflows clone BHoM, BHoM_Engine, JSONSchema_Toolkit and CSharpSchema_Test from GitHub and build them. BHoM_JSONSchema is not changed until our system is proven, and with far fewer projects converted to Python than to JSON, the two DLL sets may stay separate for good. |
+| Where the input assemblies come from (Step 4) | **Our own build, on GitHub** (revised 2026-10-29; was: share the weekly build of another repository). Our workflows clone BHoM, BHoM_Engine, the toolkit that holds `JsonSchema_Engine`, and CSharpSchema_Test from GitHub and build them. |
 | Which assemblies go into the package (Step 6) | **For now, only `BHoM/CSharpSchema_Test`; BHoM/BHoM later** (by adding it to `Converted-repositories.txt` and `Included-repositories.txt`). Toolkits such as `dKoP_Toolkit` stay out. |
-| BHoM JSON compatibility (Step 5) | **Approved** (2026-10-29) and done: follow the rules of BHoM_JSONSchema (`_t`, interface implementers as the allowed `_t` values, enums as names). The old 5A/5B split is dropped. Reasons are in Step 5. |
+| BHoM JSON compatibility (Step 5) | **Approved** (2026-10-29) and done: follow the rules of BHoM's JSON format (`_t`, interface implementers as the allowed `_t` values, enums as names). The old 5A/5B split is dropped. Reasons are in Step 5. |
 
 What the scope decision changes in the other steps:
 - Step 1: a brand-new Python class must go into an existing assembly of BHoM/BHoM; there is no `Python_Toolkit` fallback for now.
@@ -61,7 +63,7 @@ What the scope decision changes in the other steps:
 | 1 (done) | Issue 2 | Make py2cs understand Python written by people, not only by the generator | Everything py2cs drafts depends on reading the Python correctly |
 | 2 (done) | Issue 1 | Change only the lines that need changing in an existing C# file | So the drafted C# is something BHoM reviewers will accept |
 | 3 (done) | Issue 4 | Agree how the Python PR and the C# PR stay in step, and warn about breaking changes | The rules must exist before they are automated |
-| 4 (code done) | Issue 5 | Automate everything on GitHub, using the JSON repository's build | Once the loop is safe, make it run by itself |
+| 4 (code done) | Issue 5 | Automate everything on GitHub, with its own build | Once the loop is safe, make it run by itself |
 | 5 (done) | Issue 3 | Let objects with interface-typed fields be saved to JSON and loaded back | Makes the package useful to other Python projects (decision needed) |
 | 6 (code done) | Issue 6 | The scope (test repository for now), a version number from BHoM, release notes, publishing | Needed before anyone installs it |
 | 7 | Issue 7 | Five small generator fixes | Low risk; can be picked up at any time |
@@ -284,9 +286,9 @@ Everything is written and tested here. It has **not been run on GitHub yet**: th
   (two known kinds), exit code 1 when a type could not be converted or a warning kind is new, exit code 2 for a misspelt option
   (`CommandLine.cs`, `WarningBaseline.cs`).
 - **4.2 repository filter:** `--repos`, done earlier.
-- **4.3 build:** `Included-repositories.txt` now lists BHoM, BHoM_Engine, JSONSchema_Toolkit and CSharpSchema_Test.
+- **4.3 build:** `Included-repositories.txt` now lists BHoM, BHoM_Engine, the toolkit that holds `JsonSchema_Engine`, and CSharpSchema_Test.
   `.github/scripts/Clone-Repositories.ps1` clones them from GitHub (read only) and records each commit;
-  `Build-Repositories.ps1` builds them in dependency order with the JSON repo's `build.ps1`. Nothing comes from a laptop.
+  `Build-Repositories.ps1` builds them in dependency order with `build.ps1`. Nothing comes from a laptop.
 - **4.4 weekly generation:** `python-schema-generation.yml`. It generates only what `Converted-repositories.txt` lists
   (CSharpSchema_Test), checks it (`py2cs verify`: every module imports and reads back as the C# manifest says; Pyright), and commits
   straight to `develop` with the commit of every built repository in the message.
@@ -312,7 +314,7 @@ Everything is written and tested here. It has **not been run on GitHub yet**: th
 
 ---
 
-## Step 4 (Issue 5): automate everything on GitHub, using the JSON repository's build
+## Step 4 (Issue 5): automate everything on GitHub, with its own build
 
 ### What's wrong, in plain words
 
@@ -335,12 +337,12 @@ Today everything runs by hand on one machine:
 that repository. This applies the scope decision while still reading the shared build (see Step 6).
 
 4.3 **Build the C# repositories ourselves** (revised 2026-10-29; the text below is the original idea, kept for later):
-- The JSON repository's weekly job already downloads and builds the BHoM repositories. We add one step to it that uploads the
+- The weekly job of another BHoM repository already downloads and builds the BHoM repositories. We add one step to it that uploads the
   built `.dll` files as a workflow "artifact" (a file GitHub keeps for a few days).
 - When their job finishes, our workflow starts, downloads that artifact and runs our generator on it. Their logic and ours
   stay separate; only the build is shared.
-- This needs a small change in the BHoM_JSONSchema repository, so its maintainers must agree. Until then, a stop-gap is to
-  build `BHoM`, `BHoM_Engine` and `JSONSchema_Toolkit` ourselves, which is small now that only BHoM/BHoM is in scope.
+- This needs a small change in that repository, so its maintainers must agree. Until then, a stop-gap is to
+  build `BHoM`, `BHoM_Engine` and the toolkit that holds `JsonSchema_Engine` ourselves, which is small now that only BHoM/BHoM is in scope.
 - The generation commit message lists the commit of every repository that was built, so anyone can reproduce it.
 
 4.4 **Weekly generation workflow** (`python-schema-generation.yml`): get the `.dll` files (4.3), run the generator into
@@ -385,7 +387,7 @@ scope. **Decided: `BHoM/CSharpSchema_Test`**, a repository made for this. No BHo
 - **5.4 `Polymorphic[X]`** (`_support/polymorphic.py`): for fields typed with an interface or abstract class (also inside lists and optionals, and as a generic
   bound). An object of the interface is accepted; JSON needs `_t`, which must be an implementer, and the class is imported only then and validates alone, so the
   error names the real problem. Base classes are never wrapped.
-- **5.5 JSON Schema:** the same shape as BHoM_JSONSchema (`_t` required, the implementers as its allowed values, an if/then rule per class). Descriptions are nested one
+- **5.5 JSON Schema:** the same shape as BHoM's JSON Schema (`_t` required, the implementers as its allowed values, an if/then rule per class). Descriptions are nested one
   level only, because an implementer can hold the interface again; an interface met inside lists the allowed `_t` values. Delegate fields are left out of the schema.
   `model_json_schema()` works for every generated class, including every BHoMObject.
 - **5.6 enums:** `BHoMEnum` and `BHoMFlags` (`_support/enums.py`) are written by name (`None_` as `"None"`; flags as one name or the set flags joined by ", ") and
@@ -393,7 +395,7 @@ scope. **Decided: `BHoM/CSharpSchema_Test`**, a repository made for this. No BHo
 - **5.7 py2cs:** reads `Polymorphic[...]` and `SkipJsonSchema[...]` as the plain type, and the two new enum bases as enums.
 - **Tests:** `test_support/test_json.py` (the support package alone), `test_fixtures` (JSON round trips on generated classes, a JSON Schema for every class),
   `test_spike/test_json.py` (round trip of a real Bar, and the conformance tests), NUnit tests for the generator output.
-- **Conformance** with the published schemas (read-only clone of BHoM_JSONSchema, only as the test oracle; skipped when it is not there, cloned by the PR checks
+- **Conformance** with the published schemas (a read-only clone of them, only as the test oracle; skipped when it is not there, cloned by the PR checks
   workflow): Point, Line, Line as an ICurve, a whole Bar, and an enum in both forms validate.
 - **Still open:** `BHoM_Guid`, `Tags` and `CustomData` pass the Bar test; the special float values (`NaN`, infinity), `System.Type`, `Color` and a generic class's `_t`
   (written without its type arguments) are not checked against C# output yet. Loading real JSON written by BHoM in C# is only covered through the published schemas, no
@@ -403,7 +405,7 @@ scope. **Decided: `BHoM/CSharpSchema_Test`**, a repository made for this. No BHo
 
 ## Step 5 (Issue 3): let objects with interface-typed fields be saved to JSON and loaded back
 
-> **Revised 2026-10-29** after reading the documentation of BHoM_JSONSchema. The first version of this step invented its own way of
+> **Revised 2026-10-29** after reading the documentation of BHoM's JSON format. The first version of this step invented its own way of
 > handling interfaces. BHoM already has a written, published way, so this step now follows it. **Approved 2026-10-29** (BHoM JSON is back in
 > scope) and done: see "What was done in Step 5" above.
 
@@ -434,11 +436,11 @@ Why:
 So without this step, people can create BHoM objects in Python, but can't reliably save them, load them, or exchange them with
 C#. That is most of what "reusing the schema" means.
 
-### What BHoM_JSONSchema already does (and so what this step copies)
+### What BHoM's JSON Schema already does (and so what this step copies)
 
-BHoM_JSONSchema is generated from the same C# classes, and its documentation describes how it handles interfaces. Its rules:
+BHoM's JSON Schema is generated from the same C# classes, and its documentation describes how it handles interfaces. Its rules:
 
-| BHoM_JSONSchema rule | Meaning |
+| BHoM rule | Meaning |
 |---|---|
 | Every class has an optional `_t` that must equal the C# class name | A plain `Line` can be written without `_t`, but when it is written it must be right |
 | An interface schema lists **every class that implements it**, as the allowed values of `_t` (for example `IPolyline`: `Polyline` or `Polygon`; `IFragment` lists about 130 classes from some 40 repositories) | The set of allowed classes is fixed when the schemas are generated |
@@ -467,22 +469,22 @@ imported only when a `_t` value names it.
 
 **The same limit applies.** An interface only accepts classes that are in the generated package. With the scope of Step 6
 (BHoM/BHoM plus the test repository), an interface such as `IFragment` accepts only its implementers in those repositories, and
-loading JSON that names another class gives a clear error ("`BH.oM.X.Y` is not in bhom_schema"). This is the same as the BHoM_JSONSchema
-warning about partial generation, and it goes away as more repositories are converted.
+loading JSON that names another class gives a clear error ("`BH.oM.X.Y` is not in bhom_schema"). This is the same as the warning in BHoM's JSON Schema documentation
+about partial generation, and it goes away as more repositories are converted.
 
 ### The decision
 
 | Option | What you get | Effort |
 |---|---|---|
 | **Stop at the current state** | Python objects can be created but not reliably saved or loaded | none |
-| **Follow the BHoM JSON Schema rules** (recommended) | Python saves and loads JSON that BHoM_JSONSchema accepts, and loads what BHoM C# writes. Interface fields, JSON Schema output and enums all work | Medium. Smaller than the old "5B", because the rules are written down and the published schemas can serve as the test |
+| **Follow the BHoM JSON Schema rules** (recommended) | Python saves and loads JSON that BHoM's JSON Schema accepts, and loads what BHoM C# writes. Interface fields, JSON Schema output and enums all work | Medium. Smaller than the old "5B", because the rules are written down and the published schemas can serve as the test |
 
 The old split into 5A (Python only) and 5B (compatible with C#) is gone: following the published rules is one piece of work, and it
 is also the lower-risk one, because there is no second format to invent and maintain.
 
 ### What we will do
 
-5.1 **Record the decision** and update CODING-PLAN section 1 (BHoM JSON becomes in scope, as "the JSON that BHoM_JSONSchema describes").
+5.1 **Record the decision** and update CODING-PLAN section 1 (BHoM JSON becomes in scope, as "the JSON that BHoM's JSON Schema describes").
 
 5.2 **`_t` and `_bhomVersion` on every class.** Every generated class gets an optional `_t`, fixed to its C# class name, and an
 optional `_bhomVersion`. Python field names cannot start with `_`, so they are written with an alias (`_t` in the JSON) and objects
@@ -496,7 +498,7 @@ if it is already an object of an allowed class, accept it; if it is JSON, requir
 implementers, import that class only now, and validate against it alone. When saving, write the real class with its `_t`. The
 generator writes `Polymorphic[...]` for interface-typed and abstract-typed fields, and for lists and dictionaries of them.
 
-5.5 **JSON Schema output that matches BHoM_JSONSchema.** `model_json_schema()` describes a `Polymorphic` field the way BHoM does
+5.5 **JSON Schema output that matches BHoM's.** `model_json_schema()` describes a `Polymorphic` field the way BHoM does
 (`_t` required, one of the implementers, then that class's schema), so it works for every class, `BHoMObject.Fragments` included.
 
 5.6 **Enums as names.** Generated enums save as their name (`None_` saves as `"None"`, using the renamed-members record) and load
@@ -510,12 +512,12 @@ their form.
 
 - The `Edge` example above saves and loads correctly, and a loaded `ICurve` is the right class (`Line`, not just any curve).
 - `model_json_schema()` works for every generated class.
-- **Conformance with BHoM_JSONSchema.** JSON saved from Python objects validates against the matching schemas of BHoM_JSONSchema (a
+- **Conformance with the published schemas.** JSON saved from Python objects validates against the matching published schemas (a
   read-only clone, used only as the test, so the generator still does not depend on that repository), and an object with a missing
   field is rejected by both with the same reason. Skipped when the clone is not there.
 - JSON written by BHoM in C# (a few recorded samples) loads in Python and saves back as equivalent JSON.
 - An error for a bad interface value names the real problem, and a `_t` that is not an implementer is refused with a clear message. (Python is looser than the
-  published schema in one way: a field that has a default may be left out, while BHoM_JSONSchema lists every field as required.)
+  published schema in one way: a field that has a default may be left out, while the published schema lists every field as required.)
 - Loading one class doesn't import unrelated parts of the package.
 - The build and test gate passes.
 
@@ -542,7 +544,7 @@ their form.
 
 ## Step 6 (Issue 6): the scope, a version number, and publishing
 
-> **Revised 2026-10-29** after reading BHoM_JSONSchema's releases, BHoM's versioning code and Step 5. The scope is the CSharpSchema_Test
+> **Revised 2026-10-29** after reading how BHoM's JSON Schema is released, BHoM's versioning code and Step 5. The scope is the CSharpSchema_Test
 > repository for now; BHoM/BHoM comes later.
 
 ### What's wrong, in plain words
@@ -560,7 +562,7 @@ their form.
 | Where does the number come from? | From BHoM, not typed by hand: the generator reads the `Major.Minor` of the `AssemblyVersion` of `BHoM.dll`, or of any loaded assembly when it is missing (for example `10.0`; DevOps raises it in every project) |
 | Version in every class marker? | No |
 | Stamping `_bhomVersion` when saving JSON, a warning when loading JSON of another version, refusing unknown keys? | No. Python never writes JSON for C# to upgrade, so nothing needs them. The optional `bhom_version` field stays, so the published schemas and the classes agree, and a value that is set is written and read |
-| How are releases made? | Like BHoM_JSONSchema: `develop` is regenerated every week; at the end of a milestone a branch `vX.Y` is made, regenerated, tagged and released, and then left alone |
+| How are releases made? | Like BHoM's JSON Schema: `develop` is regenerated every week; at the end of a milestone a branch `vX.Y` is made, regenerated, tagged and released, and then left alone |
 | Where is it published? | A GitHub Release with the wheel, and TestPyPI. Real PyPI when BHoM/BHoM is in scope: putting the test classes there would keep them on a public index for good |
 
 ### What we will do
@@ -633,7 +635,7 @@ difference is lost. Fix: remember the original C# type in the field's `ClrType` 
 is `DateTimeOffset`, with the default converted from `DateTime`).
 
 7.5 **`Included-repositories.txt`**: it spells the dKoP repository `dKop_Toolkit` and the file doesn't end with a newline, which
-makes some tools skip the last line. Fix both. (This file is copied from the JSON repository; keep it in line with theirs.)
+makes some tools skip the last line. Fix both. (This file is copied from another BHoM repository; keep it in line with theirs.)
 
 **Done (already the case).** The file lists no dKoP repository any more and ends with a newline. A test now keeps it that way.
 

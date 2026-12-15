@@ -31,7 +31,7 @@ research and tests is **no** for the core logic. The reasons are below, with wha
 
 | Candidate | Found | Verdict |
 |---|---|---|
-| **datamodel-code-generator** (v0.86 installed) | Excellent JSON Schema/OpenAPI to Pydantic generator. It cannot read .NET types, so C# would first have to be exported to a schema. Tested on the real `BHoM_JSONSchema` files: see below. | Fails our needs; would also make the JSON repo a dependency, which we decided against. |
+| **datamodel-code-generator** (v0.86 installed) | Excellent JSON Schema/OpenAPI to Pydantic generator. It cannot read .NET types, so C# would first have to be exported to a schema. Tested on real JSON Schema files of the oM: see below. | Fails our needs. |
 | **NJsonSchema / NSwag** | C# to schema and schema to C#. Same schema-level loss as above. | Not run. |
 | **PythonNetStubGenerator, pythonstubs, clr-stubs** | Produce `.pyi` stubs so Python can *call* .NET through pythonnet. | Wrong purpose: stubs for calling .NET, not Pydantic data classes. |
 | **Roslyn-based transpilers** (Rosetta, Transpose) | Target TypeScript and JavaScript. | No Python target. |
@@ -57,7 +57,7 @@ Any C# generated from that schema would be a flat property bag with no hierarchy
 
 ### 3.2 JSON Schema to Pydantic (the C# to Python schema route)
 
-`datamodel-codegen` on the real `BHoM_JSONSchema/dKoP_oM/ProjectIdentification.json` and `Graphics_oM/Enums/GradientCenteringOptions.json`:
+`datamodel-codegen` on the real JSON Schema files of the oM for `ProjectIdentification` (`dKoP_oM`) and `GradientCenteringOptions` (`Graphics_oM/Enums`):
 
 - `ProjectIdentification`: no base class `IdKoPObject`, no defaults (every field `str | None` and required), and BHoM-JSON noise
   fields (`_t`, `_bhomVersion`).

@@ -1,5 +1,7 @@
 # Coding plan: BHoM_PythonSchema converters
 
+Layout status: written before the BH namespace layout. Class files no longer hold a `__bhom__` block or `ClrType`; the type index in `src/bhom_schema/_index` does, and a class lives at `src/BH/<namespace path>` and is imported as `from BH.oM...`. Paths and imports below use the old layout (`bhom_schema.<Assembly>_oM...`).
+
 Status: **plan only, no code written yet.** Background and evidence are in
 [CSharp-to-Python-Gotchas.md](../research/CSharp-to-Python-Gotchas.md); gotcha numbers below refer to that document.
 
@@ -32,7 +34,7 @@ Where the implementation differs from the plan above:
 1. **C# → Python converter** ready: reads the compiled BHoM oM assemblies and writes one Pydantic class per C# type.
 2. **Python → C# converter** ready: reads the Python classes and drafts the aligned C# for the linked PR.
 3. Both converters have their **entry points and core logic in `.ci/generation`**. They may reference C# logic from
-   other repos (BHoM, BHoM_Engine, JSONSchema_Toolkit), but nothing of the business logic lives elsewhere.
+   other repos (BHoM, BHoM_Engine and a toolkit repository), but nothing of the business logic lives elsewhere.
 4. **Tests** that verify the spike set (research doc section 11: ten slots, eleven types) plus the tests the workflow in
    the system-design diagram needs (section 6 below).
 5. Generated `.py` files land in a **new Python project** in this repo (`bhom_schema`).
@@ -40,8 +42,8 @@ Where the implementation differs from the plan above:
 7. **CI is wired**: weekly schema generation, PR checks, and the automatic linked C# PR using the existing GitHub App.
 8. Everything ends with a clean **build and full test run** (repo policy).
 
-BHoM JSON is in scope since audit 1 (step 5): the classes read and write the JSON that `BHoM_JSONSchema` describes (`_t`, interface fields,
-enums by name). The weekly JSON export itself stays untouched and independent; its published schemas are only used as a test oracle.
+BHoM JSON is in scope since audit 1 (step 5): the classes read and write the JSON that BHoM writes (`_t`, interface fields,
+enums by name).
 
 ---
 
@@ -50,11 +52,11 @@ enums by name). The weekly JSON export itself stays untouched and independent; i
 ```
 BHoM_PythonSchema/
 ├─ .github/
-│  ├─ ISSUE_TEMPLATE/ (kept, identical to the JSON repo's)
+│  ├─ ISSUE_TEMPLATE/ (kept)
 │  ├─ PULL_REQUEST_TEMPLATE.md (kept)
-│  ├─ CODEOWNERS (new, copied from the JSON repo)
+│  ├─ CODEOWNERS (new)
 │  └─ workflows/
-│     ├─ build.ps1 (copied from the JSON repo)
+│     ├─ build.ps1 (copied)
 │     ├─ python-schema-generation.yml   weekly + manual: C# → Python, commits straight to develop (no PR)
 │     ├─ pr-checks.yml                  build, NUnit, pytest, Pyright on every PR
 │     └─ linked-csharp-pr.yml           Python PR → draft C# PR(s), uses the GitHub App
@@ -80,13 +82,13 @@ BHoM_PythonSchema/
 │     └─ <Assembly>/<Namespace…>/<Type>.py   e.g. dKoP_oM/ProjectIdentification.py   (generated)
 ├─ pyproject.toml                     package metadata, pytest and pyright config, dev extras
 ├─ pyrightconfig.json                 strict type-checking rules shared by editor and CI
-├─ Included-repositories.txt          copied from the JSON repo: repos to clone and build before generating
+├─ Included-repositories.txt          repos to clone and build before generating
 ├─ dependencies.txt                   kept, trimmed to what the converter really references
 ├─ README.md                          rewritten
 └─ CSharp-to-Python-Gotchas.md, CODING-PLAN.md
 ```
 
-Folder names follow the `.ci/generation` spelling you gave (the JSON repo uses `.ci/Generation`; git is case-sensitive so
+Folder names follow the `.ci/generation` spelling you gave (git is case-sensitive, so
 we stay consistent from the start).
 
 ### Template files to remove (phase 0)
@@ -167,7 +169,7 @@ no knowledge of Python and py2cs needs no knowledge of Roslyn.
 | `TypeMapper` | C# type → Python type expression + required imports | One table (research doc, section 5). Unknowns become `Any` plus a warning (gotcha 11) |
 | `NameSanitiser` | Python-safe names | ``Output`1`` → `Output_1`; enum `None` → `None_`; keyword/builtin shadow checks (gotchas 5, 7) |
 | `PythonEmitter` | Type model → `.py` text | Deterministic: sorted members, LF line endings, fixed header, generated-file banner |
-| `OutputWriter` | Paths, `__init__.py`, clean-up | Path layout from the same helper the JSON generator uses, so folders match the JSON repo. Only deletes folders it owns; never touches `_support/` |
+| `OutputWriter` | Paths, `__init__.py`, clean-up | Path layout from the C# namespace, so folders follow it. Only deletes folders it owns; never touches `_support/` |
 | `Reporter` | Warnings list, counts, manifest file | Feeds tests and PR descriptions |
 
 Entry point `PythonSchemaGeneration` (console): arguments for output folder, organisation list, optional type filter
@@ -229,7 +231,7 @@ unrelated code.
 ### 4.5 Tooling and conventions
 
 Python 3.12, Pydantic `>=2.13,<3`, pytest, Pyright pinned (strict) in CI with Pylance in the editor. C# targets net8.0 like
-the current generator (net8 SDK and runtime are installed here). Tests use NUnit, as in the JSON repo. The BHoM copyright
+the current generator (net8 SDK and runtime are installed here). Tests use NUnit. The BHoM copyright
 header and the repo's comment style apply to C# files; comment length stays in line with existing files.
 
 ---
@@ -293,8 +295,8 @@ something Pyright and pytest can already check.
 - Implement `TypeMapper`, `NameSanitiser`, `PythonEmitter`, `OutputWriter`, `Reporter`.
 - Golden-file tests: emitted text for each fixture type equals the committed expected output (and the phase 1 golden files
   for the real-type equivalents, including `ProjectIdentification`).
-- Path test: `BH.oM.dKoP.ProjectIdentification` is written to `dKoP_oM/ProjectIdentification.py` using the same rule as the
-  JSON repo (assembly folder, namespace minus its first segment).
+- Path test: `BH.oM.dKoP.ProjectIdentification` is written to `dKoP_oM/ProjectIdentification.py` using the same rule
+  (assembly folder, namespace minus its first segment).
 - Determinism test: two runs are byte-identical. Clean-up test: a type removed from the input removes only its file and
   empty folders, never `_support/`. Warning test: unsupported types become `Any` with a warning.
 - Run the generator over the real spike types into a scratch folder and push it through the phase 1 pytest and Pyright
@@ -387,8 +389,8 @@ installed, the real-type tests and the full-corpus run. A phase is only finished
 | C# → Python produces valid Python | Every generated module imports, every model rebuilds, Pyright strict clean | pytest + Pyright |
 | Output is stable, so scheduled runs create small diffs | Two runs byte-identical; output sorted; fixed header | NUnit |
 | "Create/Update schema" PR contains only real changes | Remove or rename a fixture type: only its file changes or disappears; `_support/` untouched | NUnit |
-| Same types as the JSON export | Selector gives the same type set as the JSON generator rules for the fixtures; folder paths use the same helper (`ProjectIdentification` → `dKoP_oM/ProjectIdentification.py`) | NUnit |
-| Independent of the weekly JSON job | Generator has no read or write dependency on `BHoM_JSONSchema` (project and path guard test) | NUnit |
+| Same type rules for every assembly | Selector gives the expected type set for the fixtures; folder paths use the same helper (`ProjectIdentification` → `dKoP_oM/ProjectIdentification.py`) | NUnit |
+| Independent of other repositories' generation jobs | Generator has no read or write dependency on files another repository generates (project and path guard test) | NUnit |
 | Re-use of schema by Python projects | Public import paths match the layout; importing a type does not import unrelated assemblies | pytest |
 | PR → Python → C# converter | Before/after fixture pairs give the exact expected diff, C# draft and report | pytest |
 | Existing C# file found although folders ≠ namespaces | `locate` finds `ProjectIdentification.cs` in `AdministrativeInformation/` and `Line.cs` in `Curve/` | pytest |
@@ -427,10 +429,10 @@ and **real-type tests** (the actual oM) run when the BHoM assemblies are install
 
 | Risk | Mitigation |
 |---|---|
-| Hidden dependencies on a locally installed BHoM make results differ on CI | Fixtures for logic tests; real-type tests fail in CI and skip locally with a message; CI builds the BHoM repos itself, as the JSON job does |
+| Hidden dependencies on a locally installed BHoM make results differ on CI | Fixtures for logic tests; real-type tests fail in CI and skip locally with a message; CI builds the BHoM repos itself |
 | A needed assembly is missing from `ProgramData\BHoM\Assemblies` (`dKoP_oM.dll` is present now) | Phase 0 preflight reports it; build that repo only if its dll is really missing; fixture twins cover the logic meanwhile |
 | The live rehearsal leaves a stray PR or branch in `BHoM/CSharpSchema_Test`, or the test property gets merged | Draft PR clearly labelled as a rehearsal, explicit go-ahead before the live step, mandatory clean-up step, Python PR is closed unmerged |
-| `IsInOrg` and other helpers come from JSONSchema_Toolkit, which must be built before our generator in CI | `JSONSchema_Toolkit` is already in `Included-repositories.txt`; one adapter file isolates the reference |
+| `IsInOrg` and other helpers come from a toolkit repository, which must be built before our generator in CI | That repository is already in `Included-repositories.txt`; one adapter file isolates the reference |
 | Reflection can't see default values (gotcha 3) | Instantiate-and-read where possible; required otherwise; golden tests pin the behaviour |
 | Cycle or import-time problems only appear on the full corpus | Phase 1 cycle fixture, phase 7 full-corpus gate, lazy loading as the fallback |
 | Pyright strict is noisy on generated code | Emit typed default factories; agree a short, explicit list of rule exceptions in `pyrightconfig.json` |
@@ -523,7 +525,7 @@ without network access.
 |---|---|
 | Modified C# types | **Member-level patch** with Roslyn (revised by audit 1; was a full-file replacement): only changed members are touched, draft PR, change report in the PR body. |
 | CI scope | **Both** the weekly generation / PR-check workflows **and** the linked-PR Action are in scope now. |
-| Repository list, owners, workflow recipe | `Included-repositories.txt` (BHoM, BHoM_Engine, JSONSchema_Toolkit, CSharpSchema_Test) is cloned and built on GitHub by our own workflows, with the JSON repo's `build.ps1`. BHoM_JSONSchema is not changed for now, and the two DLL sets may stay separate for good. `Converted-repositories.txt` lists what is converted and where C# PRs may be raised: CSharpSchema_Test only. |
+| Repository list, owners, workflow recipe | `Included-repositories.txt` (BHoM, BHoM_Engine, a toolkit repository, CSharpSchema_Test) is cloned and built on GitHub by our own workflows, with our own `build.ps1`. `Converted-repositories.txt` lists what is converted and where C# PRs may be raised: CSharpSchema_Test only. |
 | Spike set | `Point` replaced by `ProjectIdentification` as the "simple flat class" slot; `Point` is still generated and checked as `Line`'s dependency. |
 | Cross-repo credential | Existing **GitHub App**, one short-lived token per target repository. |
 | `dKoP_oM.dll` | Already installed locally; preflight reports missing dlls and builds a repo only if its dll is missing. |

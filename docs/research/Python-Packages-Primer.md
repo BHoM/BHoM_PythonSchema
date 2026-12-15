@@ -1,5 +1,7 @@
 # Python packages: a primer for reading `py2cs`
 
+Status: written before the BH namespace layout. The generated classes are now the `BH` tree in `src/BH` (one folder per C# namespace, no `__init__.py`); `src/bhom_schema` holds the hand-written support code and the type index.
+
 This is for someone who knows C# well and has not built a Python package before. It explains only what you need to read
 [`.ci/generation/py2cs`](../../.ci/generation/py2cs), with C# comparisons where they help.
 

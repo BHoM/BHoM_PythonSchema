@@ -1,11 +1,10 @@
 # BHoM_PythonSchema
 
-Python (Pydantic) classes generated from the BHoM C# object model (oM), the Python counterpart of
-[BHoM_JSONSchema](https://github.com/BHoM/BHoM_JSONSchema).
+Python (Pydantic) classes generated from the BHoM C# object model (oM).
 
 - `src/BH/`: the generated classes, one file per class at the path of its C# name: `BH.oM.Structure.Elements.Bar` is
   `from BH.oM.Structure.Elements.Bar import Bar`. Every oM class of [BHoM/BHoM](https://github.com/BHoM/BHoM) (`Geometry_oM`, `Structure_oM`,
-  `Environment_oM`...), plus the repositories in `Converted-repositories.txt`.
+  `Environment_oM`...), plus the repositories in `Converted-repositories.txt`. Every file starts with the BHoM license block, without a year.
 - `src/bhom_schema/`: what the classes use: the support package, the type index (`_index`, one module per assembly, with what a class file cannot
   say, such as the C# type of a `long` field), the table helpers and the mapping tools.
 - `.ci/generation/PythonSchemaGeneration*`: the C# to Python converter (reads the compiled oM assemblies).
@@ -21,7 +20,7 @@ Python (Pydantic) classes generated from the BHoM C# object model (oM), the Pyth
 ## Development setup
 
 Prerequisites: .NET 8 SDK, Python 3.12, and the BHoM assemblies installed in `%ProgramData%\BHoM\Assemblies`
-(build the repositories in `Included-repositories.txt`: `BHoM`, `BHoM_Engine`, `JSONSchema_Toolkit`, `CSharpSchema_Test` and `DataSchema_Toolkit`). The generator tests use their own small test classes in `.ci/unit-tests/csharp/Fixtures`, so they need no other repository.
+(build the repositories listed in `Included-repositories.txt`). The generator tests use their own small test classes in `.ci/unit-tests/csharp/Fixtures`, so they need no other repository.
 
 ```powershell
 python -m venv .venv
@@ -32,12 +31,12 @@ python -m venv .venv
 `run-all.ps1` starts with a preflight that reports missing assemblies. It never builds a repo for you.
 
 After building `C:\Github\BHoM`, `.ci\unit-tests\Trial-BHoM.ps1` converts all of BHoM/BHoM into the git-ignored `_output` folder and checks it
-(imports, comparison with the C#, the type list of BHoM_JSONSchema, Pyright and the Python to C# round trip). It never writes to `src`.
+(imports, comparison with the C#, Pyright and the Python to C# round trip). It never writes to `src`.
 
 ## Installing and versions
 
 The version of the package is the BHoM version of its classes: `bhom_schema.__bhom_version__` is `10.0` and `bhom_schema.__version__` is
-`10.0.0` for a release. `develop` is regenerated every week and is `10.0.0.dev0`. A release is made by hand, like BHoM_JSONSchema's: the
+`10.0.0` for a release. `develop` is regenerated every week and is `10.0.0.dev0`. A release is made by hand: the
 *Release* workflow makes the branch `v10.0` and the tag `v10.0.0`, and attaches the wheel and the release notes (with a "Breaking changes"
 section) to a GitHub Release. The wheel is also published to TestPyPI:
 
@@ -49,7 +48,7 @@ To upgrade, read the release notes first. See [docs/Workflows.md](docs/Workflows
 
 ## Saving and loading JSON
 
-The classes read and write the JSON that [BHoM_JSONSchema](https://github.com/BHoM/BHoM_JSONSchema) describes, the same as BHoM in C#:
+The classes read and write the same JSON as BHoM in C#:
 
 ```python
 from BH.oM.FixtureAlpha.GeometryHolder import GeometryHolder
@@ -60,7 +59,7 @@ GeometryHolder.model_json_schema()        # the JSON Schema of the class
 ```
 
 A value in an interface field needs `_t`, and only classes of the package (those its type index lists) are accepted. Enums are written by name. See
-[docs/research/Fix-Plan.md](docs/research/Fix-Plan.md) (step 5) for the rules and their limits.
+[docs/Interface-Implementers.md](docs/Interface-Implementers.md) for how interface fields are loaded, and their limits.
 
 ## Changing the Python classes
 
@@ -76,8 +75,10 @@ without running it, so it only understands these rules:
 - **Every class and field has a description**: a docstring on the class, `Field(description="...")` on a field.
 - **Supported types**: `str`, `int`, `float`, `bool`, `Decimal`, `datetime`, `timedelta`, `UUID`, `Any`, `list[...]`,
   `dict[...]`, `set[...]`, `tuple[...]`, `X | None` (or `Optional[X]`), and other classes of `BH`. Use
-  `Annotated[int, ClrType("long")]` when the C# type is not the usual one (the generator moves it to the type index), and
-  `Quantity("Length", "m")` for physical quantities.
+  `Annotated[float, Quantity("Length", "m")]` for physical quantities. A new field gets the usual C# type of its Python type (`int` is `int`, `float` is
+  `double`). For another one, such as `long`, say so in the pull request: the C# reviewer changes it in the C# draft, and the type index then records it.
+- **Generated or hand-written.** A class file counts as generated when the type index lists it. The generator and `py2cs verify --skip-failing` never
+  delete a file the index does not list, so a new class you write stays until the C# is merged and generated.
 - **Existing C# files are changed member by member**: only the properties that changed in Python are touched.
 - **Where the C# pull request is raised**: only in the repositories listed in `Linked-PR-repositories.txt`. A class of BHoM/BHoM (converted, but not
   listed there) gets no linked pull request: the run says so, and the C# change is made by hand in BHoM/BHoM.
