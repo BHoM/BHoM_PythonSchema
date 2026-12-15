@@ -143,14 +143,16 @@ namespace PythonSchemaGeneration.Tests
                 string baseFolder = Path.Combine(folder, "BH", "oM", "Base");
                 Directory.CreateDirectory(alpha);
                 Directory.CreateDirectory(baseFolder);
-                File.WriteAllText(Path.Combine(alpha, "Stale.py"), OutputWriter.GeneratedHeader + "\nx = 1\n");
+                File.WriteAllText(Path.Combine(alpha, "Stale.py"), "x = 1\n");
                 File.WriteAllText(Path.Combine(alpha, "HandWritten.py"), "x = 1\n");
-                File.WriteAllText(Path.Combine(baseFolder, "FromAnotherRun.py"), OutputWriter.GeneratedHeader + "\nx = 1\n");
+                File.WriteAllText(Path.Combine(baseFolder, "FromAnotherRun.py"), "x = 1\n");
+                TypeIndexFiles.Write(folder, "FixtureAlpha_oM", FixtureRepo, "BH.oM.FixtureAlpha.Stale");
+                TypeIndexFiles.Write(folder, "BHoM", "BHoM/BHoM", "BH.oM.Base.FromAnotherRun");
 
                 Generator.Run(Options(FixtureRepo, folder));
 
                 Assert.That(File.Exists(Path.Combine(alpha, "Stale.py")), Is.False, "stale file of the requested repository is removed");
-                Assert.That(File.Exists(Path.Combine(alpha, "HandWritten.py")), Is.True, "a file without the generated header is never deleted");
+                Assert.That(File.Exists(Path.Combine(alpha, "HandWritten.py")), Is.True, "a file that the type index does not list is never deleted");
                 Assert.That(File.Exists(Path.Combine(baseFolder, "FromAnotherRun.py")), Is.True, "files of the dependency's own repository stay");
                 Assert.That(File.Exists(Path.Combine(baseFolder, "BHoMObject.py")), Is.True, "the base class that the fixtures import is written");
             }

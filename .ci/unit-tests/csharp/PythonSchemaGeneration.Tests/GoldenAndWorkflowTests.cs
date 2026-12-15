@@ -101,8 +101,9 @@ namespace PythonSchemaGeneration.Tests
                 string alpha = Path.Combine(folder, "BH", "oM", "FixtureAlpha");
                 FixtureOutput.CopySupport(package);
                 Directory.CreateDirectory(Path.Combine(alpha, "Old", "Deeper"));
-                File.WriteAllText(Path.Combine(alpha, "Stale.py"), OutputWriter.GeneratedHeader + "\nx = 1\n");
-                File.WriteAllText(Path.Combine(alpha, "Old", "Deeper", "Gone.py"), OutputWriter.GeneratedHeader + "\nx = 1\n");
+                File.WriteAllText(Path.Combine(alpha, "Stale.py"), "x = 1\n");
+                File.WriteAllText(Path.Combine(alpha, "Old", "Deeper", "Gone.py"), "x = 1\n");
+                TypeIndexFiles.Write(folder, "FixtureAlpha_oM", "BHoM/CSharpSchema_Test", "BH.oM.FixtureAlpha.Stale", "BH.oM.FixtureAlpha.Old.Deeper.Gone");
                 File.WriteAllText(Path.Combine(package, "_support", "keep_me.py"), "x = 1\n");
 
                 //Whole assembly run (no type filter) so the clean-up is active
@@ -137,7 +138,8 @@ namespace PythonSchemaGeneration.Tests
                 string package = Path.Combine(folder, "bhom_schema");
                 string other = Path.Combine(folder, "BH", "oM", "FixtureAlpha", "Other.py");
                 Directory.CreateDirectory(Path.GetDirectoryName(other));
-                File.WriteAllText(other, OutputWriter.GeneratedHeader + "\nx = 1\n");
+                File.WriteAllText(other, "x = 1\n");
+                TypeIndexFiles.Write(folder, "FixtureAlpha_oM", "BHoM/CSharpSchema_Test", "BH.oM.FixtureAlpha.Other");
                 Generator.Run(new GenerationOptions
                 {
                     Assemblies = new List<System.Reflection.Assembly> { FixtureOutput.Alpha, typeof(BH.oM.Base.BHoMObject).Assembly },
