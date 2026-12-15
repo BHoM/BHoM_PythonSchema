@@ -114,7 +114,7 @@ class Storey(BHoMObject):
 | `DisplayText('...')` | The human label of the property |
 | `Field(default=None, description='...')` | The default value, and the description (see the next section) |
 
-Where the class lives in C# is its path, and its assembly and repository are in the type index: you never write them. The file header says *Do not edit by hand*: that is true for the weekly generation, which rewrites the files from the C#. A pull request is the one sanctioned way to change them, because it carries the matching C# change with it.
+Where the class lives in C# is its path, and its assembly and repository are in the type index: you never write them. Treat the files as generated: the weekly generation rewrites them from the C#. A pull request is the one sanctioned way to change them, because it carries the matching C# change with it.
 
 ## 4. Describe your class and fields so Genie Code can use them
 
