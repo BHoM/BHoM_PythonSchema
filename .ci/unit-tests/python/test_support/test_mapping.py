@@ -28,20 +28,20 @@ def example() -> dict[str, Any]:
         "gold_schema": "dev_catalog.precedents_gold",
         "entities": {
             "Building": {
-                "class": "bhom_schema.DataSchema_oM.Building.Building",
+                "class": "BH.oM.DataSchema.Building.Building",
                 "key": ["project_number", "model_name"],
                 "fields": dict(BASE),
                 "columns": {"Name": {"from": "model_name"}, "StoreysAboveGround": {"from": "levels_above_ground"}, "StoreysBelowGround": {"from": "levels_below_ground", "default": 0}},
             },
             "Storey": {
-                "class": "bhom_schema.DataSchema_oM.Storey.Storey",
+                "class": "BH.oM.DataSchema.Storey.Storey",
                 "key": ["project_number", "model_name"],
                 "parent": "Building",
                 "fields": dict(BASE),
                 "columns": {"TypicalHeight": {"from": "typical_level_gap", "unit": "mm"}},
             },
             "Beam": {
-                "class": "bhom_schema.DataSchema_oM.Elements.Beam.Beam",
+                "class": "BH.oM.DataSchema.Elements.Beam.Beam",
                 "key": ["project_number", "model_name", "family_type"],
                 "parent": "Building",
                 "fields": {**BASE, "MaterialDistribution": "json"},
@@ -104,7 +104,7 @@ def test_every_kind_of_decision_survives_a_round_trip():
     """
     data = example()
     data["entities"] = {"Example": {
-        "class": "bhom_schema.DataSchema_oM.ExampleObject.ExampleObject",
+        "class": "BH.oM.Adapters.DataSchema.ExampleObject.ExampleObject",
         "key": ["name"],
         "fields": {**BASE, "MainGrid": "ref:dev_catalog.precedents_gold.grid", "Storeys": {"struct": dict(BASE)}, "Anything": {"ref": "x.y.z", "column": "AnythingId"},
                    "TotalsByStatus": "json", "Pair": "json", "Extra": "skip"},
@@ -132,19 +132,21 @@ def test_a_wrong_version_table_or_key_is_refused_with_a_hint():
     assert has(problems, "unknown key 'entites'", "did you mean 'entities'")
 
 def test_the_class_must_be_a_real_class_of_bhom_schema():
-    """Checks that a class outside bhom_schema, one that does not exist, one that is not a BHoM class and a text that is no path are each refused with a message of their own.
+    """Checks that a class outside BH.oM, one that does not exist, one that is not a BHoM class and a text that is no path are each refused with a message of their own.
 
     Protects the mapping from importing and running anything but the schema classes.
     """
     data = example()
-    classes = {"Building": "os.path.join", "Storey": "bhom_schema.DataSchema_oM.Nothing.Nothing", "Beam": "bhom_schema.mapping.units.FACTORS"}
+    classes = {"Building": "os.path.join", "Storey": "BH.oM.DataSchema.Nothing.Nothing", "Beam": "BH.oM.Units.FACTORS"}
     for name, path in classes.items():
         data["entities"][name]["class"] = path
     problems = problems_of(data)
 
-    assert has(problems, "entities.Building.class", "os.path.join is not a class of bhom_schema")
-    assert has(problems, "entities.Storey.class", "was not found in bhom_schema")
-    assert has(problems, "entities.Beam.class", "is not a BHoM class")
+    assert has(problems, "entities.Building.class", "os.path.join is not a BHoM class: its path starts with BH.oM.")
+    assert has(problems, "entities.Storey.class", "BH.oM.DataSchema.Nothing.Nothing was not found")
+    assert has(problems, "entities.Beam.class", "was not found")
+    data["entities"]["Beam"]["class"] = "BH.oM.DataSchema.Storey.Field"
+    assert has(problems_of(data), "entities.Beam.class", "is not a BHoM class")
     data["entities"]["Building"]["class"] = "Building"
     assert has(problems_of(data), "entities.Building.class", "must be the full path of a class")
 
@@ -165,7 +167,7 @@ def test_properties_are_checked_against_the_class():
 
     data = example()
     data["entities"] = {"Example": {
-        "class": "bhom_schema.DataSchema_oM.ExampleObject.ExampleObject", "key": ["name"],
+        "class": "BH.oM.Adapters.DataSchema.ExampleObject.ExampleObject", "key": ["name"],
         "fields": {**BASE, "Storeys": "struct", "Anything": "json", "TotalsByStatus": "json", "Pair": "json", "Extra": "skip"},
         "columns": {"Name": {"from": "name"}, "MainGrid": {"from": "grid"}},
     }}

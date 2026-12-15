@@ -14,16 +14,16 @@ from uuid import UUID
 import pytest
 
 from bhom_schema._support import ClrType, Polymorphic
-from bhom_schema.BHoM.IFragment import IFragment
-from bhom_schema.FixtureAlpha_oM.Beam import Beam
-from bhom_schema.FixtureAlpha_oM.Collections import Collections
-from bhom_schema.FixtureAlpha_oM.CycleA import CycleA
-from bhom_schema.FixtureAlpha_oM.GeometryHolder import GeometryHolder
-from bhom_schema.FixtureAlpha_oM.LineLike import LineLike
-from bhom_schema.FixtureAlpha_oM.PointLike import PointLike
-from bhom_schema.FixtureAlpha_oM.Scalars import Scalars
-from bhom_schema.FixtureAlpha_oM.SupportKind import SupportKind
-from bhom_schema.FixtureAlpha_oM.Wrapper_1 import Wrapper_1
+from BH.oM.Base.IFragment import IFragment
+from BH.oM.FixtureAlpha.Beam import Beam
+from BH.oM.FixtureAlpha.Collections import Collections
+from BH.oM.FixtureAlpha.CycleA import CycleA
+from BH.oM.FixtureAlpha.GeometryHolder import GeometryHolder
+from BH.oM.FixtureAlpha.LineLike import LineLike
+from BH.oM.FixtureAlpha.PointLike import PointLike
+from BH.oM.FixtureAlpha.Scalars import Scalars
+from BH.oM.FixtureAlpha.SupportKind import SupportKind
+from BH.oM.FixtureAlpha.Wrapper_1 import Wrapper_1
 from bhom_schema.tables import BASE_SKIPPED, Json, Ref, Skip, Struct, UndecidedField, UnmappedType, column_type, custom_fields, describe, require_decided
 
 def columns_of(model: type, **options: Any) -> dict[str, tuple[str | None, str]]:

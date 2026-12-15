@@ -72,7 +72,7 @@ def test_the_notebook_runs_end_to_end(tmp_path: Path, monkeypatch: pytest.Monkey
     assert f"wrote 12 rows to {silver}" in output
     assert f"{silver} has no mapping yet, so it is not BHoM-aligned." in output
     assert "key project_number, model_name: 4 groups over 12 rows" in output and "  constant in every group: typical_level_gap" in output
-    assert "Storey (bhom_schema.DataSchema_oM.Storey.Storey)" in output and "Building.StoreysAboveGround (found in" in output
+    assert "Storey (BH.oM.DataSchema.Storey.Storey)" in output and "Building.StoreysAboveGround (found in" in output
 
     first = output.split("The mapping is not valid")[0]
     assert "unknown-value: TypicalMaterial: 'Steel hot roled' is not a member of StructuralMaterial and not in values [1 objects]" in first

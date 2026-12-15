@@ -8,16 +8,17 @@ from typing import Any
 import pytest
 from pydantic import BaseModel, ValidationError
 
+from bhom_schema import type_info
 from py2cs.model import load_manifest
 from support import OUTPUT, index_problems, module_names, run_pyright, type_info_problems
 
 
 def cls(path: str) -> Any:
-    """Returns the generated class at a path such as `Geometry_oM.Line`, by importing `bhom_schema.<path>` and taking the class named after the last segment.
+    """Returns the generated class at a module path such as `BH.oM.Geometry.Line`, which is its C# name, taking the class named after the last segment.
 
     Helper used by the spike tests to get a generated type.
     """
-    module = importlib.import_module(f"bhom_schema.{path}")
+    module = importlib.import_module(path)
     return getattr(module, path.rsplit(".", 1)[-1])
 
 
@@ -50,12 +51,12 @@ def test_line_and_curve_interfaces():
 
     Protects the generator's handling of a real interface hierarchy and object defaults.
     """
-    Line, Point = cls("Geometry_oM.Line"), cls("Geometry_oM.Point")
-    ICurve, IGeometry, IElement1D = cls("Geometry_oM.ICurve"), cls("Geometry_oM.IGeometry"), cls("Dimensional_oM.IElement1D")
+    Line, Point = cls("BH.oM.Geometry.Line"), cls("BH.oM.Geometry.Point")
+    ICurve, IGeometry, IElement1D = cls("BH.oM.Geometry.ICurve"), cls("BH.oM.Geometry.IGeometry"), cls("BH.oM.Dimensional.IElement1D")
     line = Line()
     assert isinstance(line.Start, Point) and line.Start is not line.End
     assert issubclass(ICurve, IGeometry) and issubclass(ICurve, IElement1D) and isinstance(line, ICurve)
-    assert Line.__bhom__["assembly"] == "Geometry_oM"
+    assert type_info(Line).assembly == "Geometry_oM"
 
 
 def test_bhom_object_defaults():
@@ -63,7 +64,7 @@ def test_bhom_object_defaults():
 
     Protects the generator's defaults on the base class of all oM types.
     """
-    BHoMObject = cls("BHoM.BHoMObject")
+    BHoMObject = cls("BH.oM.Base.BHoMObject")
     a, b = BHoMObject(), BHoMObject()
     assert a.BHoM_Guid != b.BHoM_Guid
     a.Tags.add("x")
@@ -76,20 +77,20 @@ def test_bar_is_a_bhom_object_with_a_quantity():
 
     Protects base-class and quantity extraction on a real type.
     """
-    Bar, BHoMObject = cls("Structure_oM.Elements.Bar"), cls("BHoM.BHoMObject")
+    Bar, BHoMObject = cls("BH.oM.Structure.Elements.Bar"), cls("BH.oM.Base.BHoMObject")
     assert issubclass(Bar, BHoMObject)
     angle = next(m for m in Bar.model_fields["OrientationAngle"].metadata if type(m).__name__ == "Quantity")
     assert angle.category == "Angle"
 
 
 def test_enum_with_none_member():
-    """Checks that a real enum with a `None` member is generated with `None_` and records the rename in `__bhom__`.
+    """Checks that a real enum with a `None` member is generated with `None_` and records the rename in the type index.
 
     Protects the enum naming rule on a real assembly.
     """
-    options = cls("Graphics_oM.Enums.GradientCenteringOptions")
+    options = cls("BH.oM.Graphics.Enums.GradientCenteringOptions")
     assert [m.name for m in options] == ["None_", "Asymmetric", "Symmetric"]
-    assert options.__bhom__["renamed_members"] == {"None_": "None"}
+    assert type_info(options).details["renamed_members"] == {"None_": "None"}
 
 
 def test_generic_with_constraint():
@@ -97,8 +98,8 @@ def test_generic_with_constraint():
 
     Protects the generic and constraint mapping on a real type.
     """
-    BHoMGroup_1, BHoMObject = cls("BHoM.BHoMGroup_1"), cls("BHoM.BHoMObject")
-    assert BHoMGroup_1.__bhom__["clr_name"] == "BH.oM.Base.BHoMGroup`1"
+    BHoMGroup_1, BHoMObject = cls("BH.oM.Base.BHoMGroup_1"), cls("BH.oM.Base.BHoMObject")
+    assert type_info(BHoMGroup_1).clr_name == "BH.oM.Base.BHoMGroup`1"
     group = BHoMGroup_1[BHoMObject](Elements=[BHoMObject()])
     assert len(group.Elements) == 1
     with pytest.raises(ValidationError):
@@ -110,10 +111,10 @@ def test_same_named_rooms_are_different_classes():
 
     Protects name tracking when real assemblies reuse a type name.
     """
-    acoustic, architecture = cls("Acoustic_oM.Room"), cls("Architecture_oM.Elements.Room")
+    acoustic, architecture = cls("BH.oM.Acoustic.Room"), cls("BH.oM.Architecture.Elements.Room")
     assert acoustic is not architecture
-    assert acoustic.__bhom__["namespace"] == "BH.oM.Acoustic"
-    assert architecture.__bhom__["namespace"] == "BH.oM.Architecture.Elements"
+    assert type_info(acoustic).namespace == "BH.oM.Acoustic"
+    assert type_info(architecture).namespace == "BH.oM.Architecture.Elements"
 
 
 def test_gradient_has_color_and_decimal_keyed_markers():
@@ -121,7 +122,7 @@ def test_gradient_has_color_and_decimal_keyed_markers():
 
     Protects the mapping of a dictionary keyed by decimal numbers with colour values.
     """
-    Gradient = cls("Graphics_oM.Gradient")
+    Gradient = cls("BH.oM.Graphics.Gradient")
     assert "Markers" in Gradient.model_fields
     assert Gradient().Markers == {}
 
@@ -131,8 +132,8 @@ def test_comparison_config_holds_object_collections_as_lists():
 
     Protects the type mapper's list fallback for collections of objects on a real type.
     """
-    ComparisonConfig = cls("BHoM.ComparisonConfig")
-    NamedNumericTolerance = cls("BHoM.NamedNumericTolerance")
+    ComparisonConfig = cls("BH.oM.Base.ComparisonConfig")
+    NamedNumericTolerance = cls("BH.oM.Base.NamedNumericTolerance")
     config = ComparisonConfig()
     assert config.PropertyNumericTolerances == []
     config.PropertyNumericTolerances.append(NamedNumericTolerance())
@@ -142,16 +143,14 @@ def test_comparison_config_holds_object_collections_as_lists():
 def test_type_info_agrees_with_the_csharp_manifest(spike_package):
     """Checks every generated class against the manifest the generator wrote from C# reflection: C# name, namespace, assembly, repository, kind and the C# type of every field.
 
-    The type index will replace the markers these facts come from today, so this is what it must keep giving.
+    These facts come from the type index, which replaced the markers.
     """
     problems = type_info_problems(spike_package, load_manifest(OUTPUT / "spike" / "manifest.json"))
     assert not problems, "\n".join(problems[:30])
 
 
-def test_the_type_index_agrees_with_the_markers(spike_package):
-    """Checks that the type index the generator wrote says what the `__bhom__` and `ClrType` markers say, for every class and field, and names no other class.
-
-    The index replaces the markers, so until they are gone the two must agree.
-    """
+def test_the_type_index_and_the_classes_agree(spike_package):
+    """Checks that every generated class is in the type index and loads from it by its C# name, from the generated folder alone, that no class keeps a
+    marker and that no folder of BH has an `__init__.py`."""
     problems = index_problems(spike_package)
     assert not problems, "\n".join(problems[:30])

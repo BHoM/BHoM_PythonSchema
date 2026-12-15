@@ -24,11 +24,11 @@ def load(module: str) -> Any:
 
 
 def cls(path: str) -> Any:
-    """Returns the generated class at a path such as `FixtureAlpha_oM.Beam`, by importing `bhom_schema.<path>` and taking the class named after the last segment.
+    """Returns the generated class at a module path such as `BH.oM.FixtureAlpha.Beam`, which is its C# name, taking the class named after the last segment.
 
     Helper used by most fixture tests to get a generated type.
     """
-    module = load(f"bhom_schema.{path}")
+    module = load(path)
     return getattr(module, path.rsplit(".", 1)[-1])
 
 
@@ -62,10 +62,10 @@ def test_interface_chain_has_a_consistent_mro():
 
     Protects the generator's base ordering, which Python needs for a consistent method resolution order.
     """
-    ICurveLike = cls("FixtureAlpha_oM.ICurveLike")
-    IGeometryLike = cls("FixtureAlpha_oM.IGeometryLike")
-    IElement1DLike = cls("FixtureAlpha_oM.IElement1DLike")
-    LineLike = cls("FixtureAlpha_oM.LineLike")
+    ICurveLike = cls("BH.oM.FixtureAlpha.ICurveLike")
+    IGeometryLike = cls("BH.oM.FixtureAlpha.IGeometryLike")
+    IElement1DLike = cls("BH.oM.FixtureAlpha.IElement1DLike")
+    LineLike = cls("BH.oM.FixtureAlpha.LineLike")
     assert issubclass(ICurveLike, IGeometryLike) and issubclass(ICurveLike, IElement1DLike)
     assert issubclass(LineLike, ICurveLike) and issubclass(LineLike, IGeometryLike)
 
@@ -75,9 +75,9 @@ def test_interface_typed_field_accepts_implementers_and_keeps_the_subclass():
 
     Protects how the generator maps C# interface types to Python annotations.
     """
-    GeometryHolder = cls("FixtureAlpha_oM.GeometryHolder")
-    LineLike = cls("FixtureAlpha_oM.LineLike")
-    PointLike = cls("FixtureAlpha_oM.PointLike")
+    GeometryHolder = cls("BH.oM.FixtureAlpha.GeometryHolder")
+    LineLike = cls("BH.oM.FixtureAlpha.LineLike")
+    PointLike = cls("BH.oM.FixtureAlpha.PointLike")
     holder = GeometryHolder(Geometry=PointLike(X=2.0))
     assert type(holder.Geometry) is PointLike
     holder = GeometryHolder(Geometry=LineLike(), Curves=[LineLike()])
@@ -90,14 +90,14 @@ def test_interface_typed_field_rejects_non_implementers():
 
     Protects the generated annotations from being too loose, which would let invalid objects into the schema.
     """
-    GeometryHolder = cls("FixtureAlpha_oM.GeometryHolder")
-    ProjectLike = cls("FixtureAlpha_oM.ProjectLike")
+    GeometryHolder = cls("BH.oM.FixtureAlpha.GeometryHolder")
+    ProjectLike = cls("BH.oM.FixtureAlpha.ProjectLike")
     with pytest.raises(ValidationError):
         GeometryHolder(Geometry=3)
     with pytest.raises(ValidationError):
         GeometryHolder(Geometry=ProjectLike())
     with pytest.raises(ValidationError):
-        GeometryHolder(Curves=[cls("FixtureAlpha_oM.PointLike")()])
+        GeometryHolder(Curves=[cls("BH.oM.FixtureAlpha.PointLike")()])
 
 
 # ---------------------------------------------------------------- the ProjectIdentification twin
@@ -107,9 +107,9 @@ def test_project_like_is_a_flat_interface_only_class():
 
     Protects how the generator handles types with no base class and no inherited properties.
     """
-    ProjectLike = cls("FixtureAlpha_oM.ProjectLike")
-    ThingIdentity = cls("FixtureAlpha_oM.ThingIdentity")
-    BHoMObject = cls("BHoM.BHoMObject")
+    ProjectLike = cls("BH.oM.FixtureAlpha.ProjectLike")
+    ThingIdentity = cls("BH.oM.FixtureAlpha.ThingIdentity")
+    BHoMObject = cls("BH.oM.Base.BHoMObject")
     project = ProjectLike()
     assert (project.ProjectReference, project.ProjectName, project.ProjectLocation, project.AdditionalReferences) == ("", "", "", "")
     assert isinstance(project, ThingIdentity)
@@ -119,18 +119,16 @@ def test_project_like_is_a_flat_interface_only_class():
 
 
 def test_project_like_lives_at_the_namespace_path_not_the_source_folder():
-    """Checks that a generated class sits in the module path of its assembly and carries the expected `__bhom__` provenance (CLR name, namespace, assembly, repo, kind).
+    """Checks that a generated class sits at the module path of its C# name, has no `__bhom__` marker, and that `type_info` gives its provenance (CLR name,
+    namespace, assembly, repo, kind) from the type index.
 
     Protects the metadata that py2cs later uses to find the owning C# repository.
     """
-    module = load("bhom_schema.FixtureAlpha_oM.ProjectLike")
-    assert module.ProjectLike.__bhom__ == {
-        "clr_name": "BH.oM.FixtureAlpha.ProjectLike",
-        "namespace": "BH.oM.FixtureAlpha",
-        "assembly": "FixtureAlpha_oM",
-        "repo": "BHoM/CSharpSchema_Test",
-        "kind": "class",
-    }
+    module = load("BH.oM.FixtureAlpha.ProjectLike")
+    info = load("bhom_schema").type_info(module.ProjectLike)
+    assert not hasattr(module.ProjectLike, "__bhom__")
+    assert (info.clr_name, info.namespace, info.assembly, info.repo, info.kind) == (
+        "BH.oM.FixtureAlpha.ProjectLike", "BH.oM.FixtureAlpha", "FixtureAlpha_oM", "BHoM/CSharpSchema_Test", "class")
 
 
 # ---------------------------------------------------------------- defaults and required fields
@@ -140,7 +138,7 @@ def test_required_fields_after_defaulted_base_fields():
 
     Protects the generator's defaults and required-field handling when a base has defaulted fields.
     """
-    ImmutableThing = cls("FixtureAlpha_oM.ImmutableThing")
+    ImmutableThing = cls("BH.oM.FixtureAlpha.ImmutableThing")
     with pytest.raises(ValidationError):
         ImmutableThing()
     thing = ImmutableThing(Id="a", Length=2.0)
@@ -153,7 +151,7 @@ def test_mutable_defaults_are_not_shared():
 
     Protects the generator's default formatting from sharing mutable state between instances.
     """
-    Collections = cls("FixtureAlpha_oM.Collections")
+    Collections = cls("BH.oM.FixtureAlpha.Collections")
     a, b = Collections(), Collections()
     a.Names.add("x")
     a.Matrix.append([1])
@@ -166,8 +164,8 @@ def test_guid_and_datetime_defaults_are_fresh_per_instance():
 
     Protects the generator's literal and default-factory emission.
     """
-    Scalars = cls("FixtureAlpha_oM.Scalars")
-    BHoMObject = cls("BHoM.BHoMObject")
+    Scalars = cls("BH.oM.FixtureAlpha.Scalars")
+    BHoMObject = cls("BH.oM.Base.BHoMObject")
     assert BHoMObject().BHoM_Guid != BHoMObject().BHoM_Guid
     first, second = Scalars(), Scalars()
     assert isinstance(first.Created, datetime) and first.Created <= second.Created
@@ -181,7 +179,7 @@ def test_object_default_is_a_new_instance_each_time():
 
     Protects the generator's default-instance reading and emission.
     """
-    LineLike = cls("FixtureAlpha_oM.LineLike")
+    LineLike = cls("BH.oM.FixtureAlpha.LineLike")
     a, b = LineLike(), LineLike()
     assert a.Start is not b.Start
     assert a.Label is None
@@ -190,14 +188,14 @@ def test_object_default_is_a_new_instance_each_time():
 # ---------------------------------------------------------------- enums
 
 def test_enum_member_named_none_is_renamed_and_recorded():
-    """Checks that an enum member named `None` is generated as `None_`, that the original name is recorded in `__bhom__`, and that a property defaulting to the enum resolves to the renamed member.
+    """Checks that an enum member named `None` is generated as `None_`, that the original name is recorded in the type index, and that a property defaulting to the enum resolves to the renamed member.
 
     Protects the naming rules that keep generated names valid Python while staying traceable to the C#.
     """
-    SupportKind = cls("FixtureAlpha_oM.SupportKind")
+    SupportKind = cls("BH.oM.FixtureAlpha.SupportKind")
     assert [m.name for m in SupportKind] == ["None_", "Fixed", "Pinned"]
-    assert SupportKind.__bhom__["renamed_members"] == {"None_": "None"}
-    Beam = cls("FixtureAlpha_oM.Beam")
+    assert load("bhom_schema").type_info(SupportKind).details["renamed_members"] == {"None_": "None"}
+    Beam = cls("BH.oM.FixtureAlpha.Beam")
     assert Beam().Support is SupportKind.Pinned
 
 
@@ -206,7 +204,7 @@ def test_flags_enum_supports_combinations():
 
     Protects how the generator emits `[Flags]` enums.
     """
-    Options = cls("FixtureAlpha_oM.Options")
+    Options = cls("BH.oM.FixtureAlpha.Options")
     assert Options.A | Options.B == Options.Both
 
 
@@ -217,12 +215,15 @@ def test_bounded_generic_accepts_the_bound_only():
 
     Protects the generator's mapping of C# generics and their constraints.
     """
-    Wrapper_1 = cls("FixtureAlpha_oM.Wrapper_1")
-    Beam = cls("FixtureAlpha_oM.Beam")
-    assert Wrapper_1.__bhom__["clr_name"] == "BH.oM.FixtureAlpha.Wrapper`1"
-    assert Wrapper_1.__bhom__["generic_params"] == {"T": ["BH.oM.Base.IBHoMObject"]}
+    Wrapper_1 = cls("BH.oM.FixtureAlpha.Wrapper_1")
+    Beam = cls("BH.oM.FixtureAlpha.Beam")
+    info = load("bhom_schema").type_info(Wrapper_1)
+    assert info.clr_name == "BH.oM.FixtureAlpha.Wrapper`1"
+    assert info.details["generic_params"] == {"T": ["BH.oM.Base.IBHoMObject"]}
     group = Wrapper_1[Beam](Items=[Beam()])
     assert len(group.Items) == 1
+    assert load("bhom_schema").clr_name(type(group)) == "BH.oM.FixtureAlpha.Wrapper`1"
+    assert group.model_dump(mode="json")["_t"] == "BH.oM.FixtureAlpha.Wrapper`1"
     with pytest.raises(ValidationError):
         Wrapper_1[Beam](Items=[3])
 
@@ -234,9 +235,9 @@ def test_same_named_classes_import_together():
 
     Protects the generator's name tracking and import aliasing across assemblies.
     """
-    UsesBoth = cls("FixtureBeta_oM.Elements.UsesBoth")
-    AlphaPoint = cls("FixtureAlpha_oM.PointLike")
-    BetaPoint = cls("FixtureBeta_oM.PointLike")
+    UsesBoth = cls("BH.oM.FixtureBeta.Elements.UsesBoth")
+    AlphaPoint = cls("BH.oM.FixtureAlpha.PointLike")
+    BetaPoint = cls("BH.oM.FixtureBeta.PointLike")
     assert AlphaPoint is not BetaPoint
     value = UsesBoth(FromAlpha=AlphaPoint(X=1.0), Local=BetaPoint(X=2.0))
     assert type(value.FromAlpha) is AlphaPoint and type(value.Local) is BetaPoint
@@ -249,8 +250,8 @@ def test_cyclic_references_import_and_validate():
 
     Protects the cycle detection that decides which imports are placed after the class.
     """
-    CycleA = cls("FixtureAlpha_oM.CycleA")
-    CycleB = cls("FixtureAlpha_oM.CycleB")
+    CycleA = cls("BH.oM.FixtureAlpha.CycleA")
+    CycleB = cls("BH.oM.FixtureAlpha.CycleB")
     a = CycleA(Other=CycleB(Other=CycleA()))
     assert isinstance(cast(Any, a.Other), CycleB)
 
@@ -260,26 +261,27 @@ def test_unhashable_items_fall_back_to_lists():
 
     Protects the type mapper's choice of collection type for item types that cannot go in a set.
     """
-    Collections = cls("FixtureAlpha_oM.Collections")
-    PointLike = cls("FixtureAlpha_oM.PointLike")
+    Collections = cls("BH.oM.FixtureAlpha.Collections")
+    PointLike = cls("BH.oM.FixtureAlpha.PointLike")
     value = Collections(Points=[PointLike(X=1.0), PointLike(X=1.0)], ByPoint=[(PointLike(), "a")], Names={"a", "b"}, Lookup={"k": 1.0})
     assert len(value.Points) == 2 and value.ByPoint[0][1] == "a"
 
 
 def test_metadata_markers_are_in_the_annotation():
-    """Checks that a property's annotation carries its quantity (category and unit), display text, description and CLR type markers as the C# declares.
+    """Checks that a property's annotation carries its quantity (category and unit), display text and description as the C# declares, and that its C# type
+    is recorded in the type index, not in a ClrType marker.
 
     Protects the metadata that the generator extracts and py2cs reads back.
     """
-    Beam = cls("FixtureAlpha_oM.Beam")
+    Beam = cls("BH.oM.FixtureAlpha.Beam")
     metadata = Beam.model_fields["Span"].metadata
     kinds = {type(m).__name__ for m in metadata}
     assert {"Quantity", "DisplayText"} <= kinds
     quantity = next(m for m in metadata if type(m).__name__ == "Quantity")
     assert (quantity.category, quantity.unit) == ("Length", "m")
     assert Beam.model_fields["Span"].description == "Distance between the supports."
-    count_metadata = Beam.model_fields["Count"].metadata
-    assert [m.name for m in count_metadata if type(m).__name__ == "ClrType"] == ["long"]
+    assert [m for m in Beam.model_fields["Count"].metadata if type(m).__name__ == "ClrType"] == []
+    assert load("bhom_schema").type_info(Beam).field_type("Count") == "long"
 
 
 def test_interface_fields_round_trip_through_json_and_pick_the_class_from_the_type_tag():
@@ -287,7 +289,7 @@ def test_interface_fields_round_trip_through_json_and_pick_the_class_from_the_ty
 
     Protects the generator writing Polymorphic for interface fields, together with the implementers listed in the interface markers.
     """
-    GeometryHolder, LineLike, PointLike = cls("FixtureAlpha_oM.GeometryHolder"), cls("FixtureAlpha_oM.LineLike"), cls("FixtureAlpha_oM.PointLike")
+    GeometryHolder, LineLike, PointLike = cls("BH.oM.FixtureAlpha.GeometryHolder"), cls("BH.oM.FixtureAlpha.LineLike"), cls("BH.oM.FixtureAlpha.PointLike")
     holder = GeometryHolder(Geometry=PointLike(X=1.0), Curves=[LineLike(Start=PointLike(X=2.0), Infinite=True)])
     data = holder.model_dump(mode="json")
     assert data["Geometry"]["_t"] == "BH.oM.FixtureAlpha.PointLike"
@@ -299,31 +301,30 @@ def test_interface_fields_round_trip_through_json_and_pick_the_class_from_the_ty
 
 def test_a_line_is_accepted_as_a_geometry_and_as_a_curve_but_a_point_is_not_a_curve():
     """Checks the implementers lists: LineLike implements both interfaces, PointLike only IGeometryLike, so JSON naming a PointLike as a curve is refused."""
-    GeometryHolder = cls("FixtureAlpha_oM.GeometryHolder")
+    GeometryHolder = cls("BH.oM.FixtureAlpha.GeometryHolder")
     line = {"_t": "BH.oM.FixtureAlpha.LineLike"}
     assert type(GeometryHolder.model_validate({"Geometry": line, "Curves": [line]}).Geometry).__name__ == "LineLike"
     with pytest.raises(ValidationError, match="BH.oM.FixtureAlpha.PointLike is not a class of ICurveLike"):
         GeometryHolder.model_validate({"Curves": [{"_t": "BH.oM.FixtureAlpha.PointLike"}]})
 
 
-def test_the_interfaces_find_their_implementers_in_the_registries():
-    """Checks that a generated interface lists no implementers in its marker, and that `implementers_of` finds them in the `_registry.py` of the assembly folders.
+def test_the_interfaces_find_their_implementers_in_the_type_index():
+    """Checks that `implementers_of` finds the implementers of a generated interface in the type index, each at the module path of its C# name.
 
-    Protects the registries that replaced the lists of implementers in the interfaces.
+    Protects the index that replaced the registries of the assembly folders.
     """
     polymorphic = load("bhom_schema._support.polymorphic")
-    ICurveLike = cls("FixtureAlpha_oM.ICurveLike")
-    assert "implementers" not in ICurveLike.__bhom__
-    assert polymorphic.implementers_of(ICurveLike) == {"BH.oM.FixtureAlpha.LineLike": "FixtureAlpha_oM.LineLike"}
+    ICurveLike = cls("BH.oM.FixtureAlpha.ICurveLike")
+    assert polymorphic.implementers_of(ICurveLike) == {"BH.oM.FixtureAlpha.LineLike": "BH.oM.FixtureAlpha.LineLike"}
 
     location, interfaces = polymorphic.registered_classes()["BH.oM.FixtureAlpha.PointLike"]
-    assert location == "FixtureAlpha_oM.PointLike"
+    assert location == "BH.oM.FixtureAlpha.PointLike"
     assert "BH.oM.FixtureAlpha.IGeometryLike" in interfaces and "BH.oM.FixtureAlpha.ICurveLike" not in interfaces
 
 
 def test_the_error_for_an_interface_value_names_the_real_problem():
     """Checks that a LineLike whose `Infinite` has the wrong type reports that field, not a failure for every class the interface could be."""
-    GeometryHolder = cls("FixtureAlpha_oM.GeometryHolder")
+    GeometryHolder = cls("BH.oM.FixtureAlpha.GeometryHolder")
     with pytest.raises(ValidationError) as error:
         GeometryHolder.model_validate({"Geometry": {"_t": "BH.oM.FixtureAlpha.LineLike", "Infinite": "maybe"}})
     assert "Infinite" in str(error.value) and "PointLike" not in str(error.value)
@@ -339,7 +340,7 @@ def test_every_generated_class_has_a_json_schema(fixtures_package: Any):
 
 def test_generated_enums_are_written_by_name_and_read_from_names():
     """Checks the generated enums: SupportKind saves as its member name and `None_` as "None"; the flags enum saves a combination as a name and reads "A, B" back."""
-    Holder, SupportKind, Options = cls("FixtureAlpha_oM.Beam"), cls("FixtureAlpha_oM.SupportKind"), cls("FixtureAlpha_oM.Options")
+    Holder, SupportKind, Options = cls("BH.oM.FixtureAlpha.Beam"), cls("BH.oM.FixtureAlpha.SupportKind"), cls("BH.oM.FixtureAlpha.Options")
     beam = Holder(Support=SupportKind.None_, Flags=Options.A | Options.B)
     data = beam.model_dump(mode="json")
     assert data["Support"] == "None" and data["Flags"] in ("A, B", "Both")
@@ -351,16 +352,14 @@ def test_generated_enums_are_written_by_name_and_read_from_names():
 def test_type_info_agrees_with_the_csharp_manifest(fixtures_package):
     """Checks every generated class against the manifest the generator wrote from C# reflection: C# name, namespace, assembly, repository, kind and the C# type of every field.
 
-    The type index will replace the markers these facts come from today, so this is what it must keep giving.
+    These facts come from the type index, which replaced the markers.
     """
     problems = type_info_problems(fixtures_package, load_manifest(OUTPUT / "fixtures" / "manifest.json"))
     assert not problems, "\n".join(problems[:30])
 
 
-def test_the_type_index_agrees_with_the_markers(fixtures_package):
-    """Checks that the type index the generator wrote says what the `__bhom__` and `ClrType` markers say, for every class and field, and names no other class.
-
-    The index replaces the markers, so until they are gone the two must agree.
-    """
+def test_the_type_index_and_the_classes_agree(fixtures_package):
+    """Checks that every generated class is in the type index and loads from it by its C# name, from the generated folder alone, that no class keeps a
+    marker and that no folder of BH has an `__init__.py`."""
     problems = index_problems(fixtures_package)
     assert not problems, "\n".join(problems[:30])

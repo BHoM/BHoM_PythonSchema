@@ -25,8 +25,8 @@ RAW = "https://raw.githubusercontent.com/BHoM/BHoM_JSONSchema/develop/"
 ROOT = Path(os.environ.get("BHOM_JSONSCHEMA_ROOT", Path(__file__).resolve().parents[5] / "BHoM_JSONSchema"))
 
 def cls(path: str) -> Any:
-    """Returns the generated class at a path such as `Geometry_oM.Line`, by importing `bhom_schema.<path>` and taking the class named after the last segment."""
-    module = importlib.import_module(f"bhom_schema.{path}")
+    """Returns the generated class at a module path such as `BH.oM.Geometry.Line`, which is its C# name, taking the class named after the last segment."""
+    module = importlib.import_module(path)
     return getattr(module, path.rsplit(".", 1)[-1])
 
 def retrieve(uri: str) -> Resource[Any]:
@@ -53,9 +53,9 @@ needs_clone = pytest.mark.skipif(not ROOT.is_dir(), reason=f"no clone of BHoM_JS
 
 def bar() -> Any:
     """Builds a small Bar from generated classes: two nodes, so JSON has nested objects, an enum, a quantity and the BHoMObject fields."""
-    Bar, Node, Point = cls("Structure_oM.Elements.Bar"), cls("Structure_oM.Elements.Node"), cls("Geometry_oM.Point")
+    Bar, Node, Point = cls("BH.oM.Structure.Elements.Bar"), cls("BH.oM.Structure.Elements.Node"), cls("BH.oM.Geometry.Point")
     return Bar(Name="B1", Start=Node(Position=Point(X=0, Y=0, Z=0)), End=Node(Position=Point(X=3, Y=0, Z=0)), OrientationAngle=0.5,
-               FEAType=cls("Structure_oM.Elements.BarFEAType").Axial, Tags={"a", "b"}, CustomData={"k": 1})
+               FEAType=cls("BH.oM.Structure.Elements.BarFEAType").Axial, Tags={"a", "b"}, CustomData={"k": 1})
 
 def test_every_generated_class_has_a_json_schema(spike_package: Path):
     """Checks that `model_json_schema()` works for every generated class; before the interface support it failed for every BHoMObject."""
@@ -74,15 +74,15 @@ def test_a_real_class_round_trips_through_json():
 
 def test_a_curve_saved_as_an_interface_value_loads_as_its_class():
     """Checks the interface rule on real types: JSON saved from a Line names its class in `_t`, and the ICurve interface field of Edge loads a Line."""
-    Line, Point = cls("Geometry_oM.Line"), cls("Geometry_oM.Point")
+    Line, Point = cls("BH.oM.Geometry.Line"), cls("BH.oM.Geometry.Point")
     line = Line(Start=Point(X=1), End=Point(X=2))
-    assert "BH.oM.Geometry.Line" in importlib.import_module("bhom_schema._support.polymorphic").implementers_of(cls("Geometry_oM.ICurve"))
+    assert "BH.oM.Geometry.Line" in importlib.import_module("bhom_schema._support.polymorphic").implementers_of(cls("BH.oM.Geometry.ICurve"))
     assert type(Line.model_validate_json(line.model_dump_json())) is Line
 
 @needs_clone
 def test_a_point_and_a_line_are_valid_against_the_published_schemas():
     """Checks that JSON saved from generated Python validates against the schemas BHoM_JSONSchema publishes for Point and Line."""
-    Line, Point = cls("Geometry_oM.Line"), cls("Geometry_oM.Point")
+    Line, Point = cls("BH.oM.Geometry.Line"), cls("BH.oM.Geometry.Point")
     line = Line(Start=Point(X=1, Y=2, Z=3), End=Point(X=4, Y=5, Z=6))
     assert errors("Geometry_oM/Point.json", written(Point(X=1, Y=2, Z=3))) == []
     assert errors("Geometry_oM/Line.json", written(line)) == []
@@ -90,7 +90,7 @@ def test_a_point_and_a_line_are_valid_against_the_published_schemas():
 @needs_clone
 def test_a_line_is_valid_as_an_icurve_because_it_carries_its_type_tag():
     """Checks the interface rule of the published ICurve schema: it requires `_t`, picks the class from it, and then validates the Line."""
-    Line, Point = cls("Geometry_oM.Line"), cls("Geometry_oM.Point")
+    Line, Point = cls("BH.oM.Geometry.Line"), cls("BH.oM.Geometry.Point")
     data = written(Line(Start=Point(X=1), End=Point(X=2)))
     assert errors("Geometry_oM/ICurve.json", data) == []
 
@@ -105,7 +105,7 @@ def test_a_bar_is_valid_against_the_published_schema():
 @needs_clone
 def test_an_enum_is_valid_as_its_name_and_as_the_object_form():
     """Checks that the name Python writes for an enum, and the object form BHoM writes for a top-level enum, are both accepted by the published enum schema."""
-    Options = cls("Graphics_oM.Enums.GradientCenteringOptions")
+    Options = cls("BH.oM.Graphics.Enums.GradientCenteringOptions")
     path = "Graphics_oM/Enums/GradientCenteringOptions.json"
     assert errors(path, Options.None_.bhom_name()) == [] and Options.None_.bhom_name() == "None"
     form = {"_t": "System.Enum", "TypeName": {"_t": "System.Type", "Name": "BH.oM.Graphics.Enums.GradientCenteringOptions"}, "Value": "Symmetric"}

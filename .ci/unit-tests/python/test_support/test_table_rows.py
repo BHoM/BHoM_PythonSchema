@@ -14,15 +14,15 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
-from bhom_schema.FixtureAlpha_oM.Beam import Beam
-from bhom_schema.FixtureAlpha_oM.Collections import Collections
-from bhom_schema.FixtureAlpha_oM.CycleA import CycleA
-from bhom_schema.FixtureAlpha_oM.GeometryHolder import GeometryHolder
-from bhom_schema.FixtureAlpha_oM.LineLike import LineLike
-from bhom_schema.FixtureAlpha_oM.Options import Options
-from bhom_schema.FixtureAlpha_oM.PointLike import PointLike
-from bhom_schema.FixtureAlpha_oM.Scalars import Scalars
-from bhom_schema.FixtureAlpha_oM.SupportKind import SupportKind
+from BH.oM.FixtureAlpha.Beam import Beam
+from BH.oM.FixtureAlpha.Collections import Collections
+from BH.oM.FixtureAlpha.CycleA import CycleA
+from BH.oM.FixtureAlpha.GeometryHolder import GeometryHolder
+from BH.oM.FixtureAlpha.LineLike import LineLike
+from BH.oM.FixtureAlpha.Options import Options
+from BH.oM.FixtureAlpha.PointLike import PointLike
+from BH.oM.FixtureAlpha.Scalars import Scalars
+from BH.oM.FixtureAlpha.SupportKind import SupportKind
 from bhom_schema.tables import BASE_SKIPPED, Json, Ref, RowError, Skip, Struct, UnmappedType, ddl_schema, example_row, from_row, rows_to_objects, to_row
 
 POINT = Ref("main.default.PointLike")

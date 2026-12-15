@@ -253,7 +253,7 @@ def test_fields_without_integers_have_no_check():
 
 def test_a_generated_long_field_takes_a_long():
     """Checks a committed class: DeltaPayload.Timestamp is a C# long, so it takes a value a C# int could not."""
-    from bhom_schema.Diffing_oM.DeltaPayload import DeltaPayload
+    from BH.oM.AECDeltas.DeltaPayload import DeltaPayload
 
     payload = DeltaPayload.model_validate({"StreamID": str(UUID(int=1)), "Diff": {}, "RevisionFrom": "", "RevisionTo": "", "Timestamp": 2 ** 40, "Signature": "", "Sender": "", "Comment": ""})
     assert payload.Timestamp == 2 ** 40
@@ -269,16 +269,10 @@ def test_every_committed_class_agrees_with_what_py2cs_reads():
     problems = type_info_problems(package, manifest)
     assert not problems, "\n".join(problems[:30])
 
-def test_the_committed_type_index_agrees_with_the_markers():
-    """Checks that the type index in `src`, written by the weekly generation, says what the markers of the committed classes say, for every class and field.
-
-    Skipped until the generation has written `src/bhom_schema/_index`; from then on, a class whose marker and index disagree fails here.
-    """
-    package = REPO / "src" / "bhom_schema"
-    if not (package / "_index").is_dir():
-        pytest.skip("the weekly generation has not written src/bhom_schema/_index yet")
-
-    problems = index_problems(package)
+def test_the_committed_type_index_and_classes_agree():
+    """Checks that every committed class is in the type index and loads from it by its C# name, that no class keeps a marker, and that no folder of
+    `src/BH` has an `__init__.py`."""
+    problems = index_problems(REPO / "src" / "bhom_schema")
     assert not problems, "\n".join(problems[:30])
 
 def test_a_model_is_still_a_pydantic_model():

@@ -55,11 +55,11 @@ def test_the_weekly_generation_commit_cannot_start_the_linked_pr_workflow():
     assert "schedule" not in raised and "schedule" not in closed, "nothing polls: the C# alignment is re-run by hand after the C# merge"
 
 
-def test_every_workflow_that_watches_the_classes_watches_both_layouts():
-    """Checks that each path filter, change check and commit that names `src/bhom_schema` also covers `src/BH`, where the classes go once they are laid
-    out by namespace, and that the package roots passed to py2cs stay `src/bhom_schema`, which py2cs reads in either layout.
+def test_every_workflow_that_watches_the_classes_watches_both_folders():
+    """Checks that each path filter, change check and commit that names `src/bhom_schema` also covers `src/BH`, where the classes are, that the
+    generator writes into `src`, which holds both, and that the package roots passed to py2cs stay `src/bhom_schema`, which py2cs reads in either layout.
 
-    Protects the switch to the namespace layout from a workflow that no longer starts, or commits only half of the package.
+    Protects the namespace layout from a workflow that no longer starts, or commits only half of the package.
     """
     for path in sorted(WORKFLOWS.glob("*.yml")):
         text = path.read_text(encoding="utf-8")
@@ -73,7 +73,8 @@ def test_every_workflow_that_watches_the_classes_watches_both_layouts():
 
     assert "git diff --name-only $base HEAD -- src/bhom_schema src/BH" in (WORKFLOWS / "pr-checks.yml").read_text(encoding="utf-8")
     for name in ("python-schema-generation.yml", "release.yml"):
-        assert "git add --all -- src\n" in (WORKFLOWS / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+        text = (WORKFLOWS / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert "git add --all -- src\n" in text and "--output src `\n" in text and "--output src/" not in text
 
 def test_the_pull_request_labels_reach_py2cs_repos():
     """Checks that the shared action reads the labels of the Python pull request and passes them to `py2cs repos`, which names no repository for the

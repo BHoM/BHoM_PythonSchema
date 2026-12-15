@@ -25,15 +25,15 @@ CSHARP_JSON = (
     '"ByOptions" : [{ "k" : "A", "v" : 3 }, { "k" : "Both", "v" : 5 }], "BHoM_Guid" : "b131870a-7a86-4a8f-9251-bc69b29d9fa6", "Name" : "", "_bhomVersion" : "9.3" }')
 
 def cls(name: str) -> Any:
-    """Returns a generated fixture class by name, imported from `bhom_schema.FixtureAlpha_oM`; the package is attached by the fixture suite's session fixture."""
-    return getattr(importlib.import_module(f"bhom_schema.FixtureAlpha_oM.{name}"), name)
+    """Returns a generated fixture class by name, imported from `BH.oM.FixtureAlpha`; the package is attached by the fixture suite's session fixture."""
+    return getattr(importlib.import_module(f"BH.oM.FixtureAlpha.{name}"), name)
 
 def test_the_generated_class_types_the_keys_as_the_enum():
     """Checks that the generator emits `dict[Enum, value]` for a dictionary keyed by an enum, plain and flags."""
     SupportTotals = cls("SupportTotals")
 
-    assert str(SupportTotals.model_fields["ByKind"].annotation) == "dict[bhom_schema.FixtureAlpha_oM.SupportKind.SupportKind, float]"
-    assert str(SupportTotals.model_fields["ByOptions"].annotation) == "dict[bhom_schema.FixtureAlpha_oM.Options.Options, int]"
+    assert str(SupportTotals.model_fields["ByKind"].annotation) == "dict[BH.oM.FixtureAlpha.SupportKind.SupportKind, float]"
+    assert str(SupportTotals.model_fields["ByOptions"].annotation) == "dict[BH.oM.FixtureAlpha.Options.Options, int]"
 
 def test_python_writes_the_array_that_csharp_writes():
     """Checks that the dictionary is written as an array of `k`/`v` objects with the C# member names as keys (`None`, not `None_`), and that it is read back to an equal object."""

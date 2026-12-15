@@ -70,7 +70,7 @@ namespace PythonSchemaGeneration.Tests
             GenerationOptions options = new GenerationOptions
             {
                 Assemblies = assemblies,
-                OutputFolder = Path.Combine(folder, "bhom_schema"),
+                OutputFolder = folder,
                 TypeFilter = TypeSelector.Select(new[] { Alpha, Beta }).Select(t => t.FullName).ToList(),
                 ManifestPath = withManifest ? Path.Combine(folder, "manifest.json") : null,
                 ReportPath = withManifest ? Path.Combine(folder, "report.txt") : null,
@@ -152,7 +152,7 @@ namespace PythonSchemaGeneration.Tests
             m_Spike = Generator.Run(new GenerationOptions
             {
                 AssemblyFolder = BHoMAdapter.DefaultAssemblyFolder(),
-                OutputFolder = Path.Combine(folder, "bhom_schema"),
+                OutputFolder = folder,
                 TypeFilter = SpikeTypes.ToList(),
                 ManifestPath = Path.Combine(folder, "manifest.json"),
                 ReportPath = Path.Combine(folder, "report.txt"),

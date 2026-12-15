@@ -8,12 +8,12 @@ from __future__ import annotations
 import pytest
 
 from bhom_schema._version import __version__
-from bhom_schema.FixtureAlpha_oM.Beam import Beam
-from bhom_schema.FixtureAlpha_oM.CycleA import CycleA
-from bhom_schema.FixtureAlpha_oM.LineLike import LineLike
-from bhom_schema.FixtureAlpha_oM.PointLike import PointLike
-from bhom_schema.FixtureAlpha_oM.Scalars import Scalars
-from bhom_schema.FixtureAlpha_oM.Wrapper_1 import Wrapper_1
+from BH.oM.FixtureAlpha.Beam import Beam
+from BH.oM.FixtureAlpha.CycleA import CycleA
+from BH.oM.FixtureAlpha.LineLike import LineLike
+from BH.oM.FixtureAlpha.PointLike import PointLike
+from BH.oM.FixtureAlpha.Scalars import Scalars
+from BH.oM.FixtureAlpha.Wrapper_1 import Wrapper_1
 from bhom_schema.tables import BASE_SKIPPED, Json, Ref, Skip, Struct, UndecidedField, UnmappedType, add_columns_sql, check_table, create_table_sql
 
 VERSION_COMMENT = "COMMENT 'Optional version of BHoM used as part of automatic versioning and schema upgrades.'"
