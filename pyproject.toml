@@ -19,6 +19,10 @@ version = { attr = "bhom_schema._version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+# BH and its folders are namespace packages, with no __init__.py
+namespaces = true
+include = ["BH*", "bhom_schema*"]
+exclude = ["*.__pycache__"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", ".ci/generation", ".ci/unit-tests/python"]

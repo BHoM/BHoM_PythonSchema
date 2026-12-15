@@ -167,7 +167,7 @@ gold_schema: my_catalog.my_gold
 
 entities:
   Project:
-    class: bhom_schema.DataSchema_oM.Project.Project
+    class: BH.oM.DataSchema.Project.Project
     # The columns that identify one object: rows with the same values are one Project
     key: [project_number]
     fields: {Fragments: skip, CustomData: skip}
@@ -175,7 +175,7 @@ entities:
       Number: {from: project_number}
       Name: {from: project_name}
   Building:
-    class: bhom_schema.DataSchema_oM.Building.Building
+    class: BH.oM.DataSchema.Building.Building
     key: [project_number, model_name]
     parent: Project
     fields: {Fragments: skip, CustomData: skip}
@@ -183,14 +183,14 @@ entities:
       Name: {from: model_name}
       StoreysAboveGround: {from: levels_above_ground}
   Storey:
-    class: bhom_schema.DataSchema_oM.Storey.Storey
+    class: BH.oM.DataSchema.Storey.Storey
     key: [project_number, model_name]
     parent: Building
     fields: {Fragments: skip, CustomData: skip}
     columns:
       TypicalHeight: {from: typical_level_gap, unit: mm}
   Beam:
-    class: bhom_schema.DataSchema_oM.Elements.Beam.Beam
+    class: BH.oM.DataSchema.Elements.Beam.Beam
     key: [project_number, model_name, family_type]
     parent: Building
     fields: {Fragments: skip, CustomData: skip, MaterialDistribution: json}
@@ -210,7 +210,7 @@ How to read it:
 | Part | Meaning |
 |---|---|
 | `entities` | One entry per BHoM class your table holds rows of. The entry name (`Beam`) is also the name of its gold table |
-| `class` | The Python class, from `schema_overview()`. Genie cannot invent one: it must exist in `bhom_schema` |
+| `class` | The Python class, from `schema_overview()`, such as `BH.oM.DataSchema.Storey.Storey`. Genie cannot invent one: it must exist in the package |
 | `key` | The silver columns that identify one object. 24 rows of one building are **one** `Building`, because they share `project_number` and `model_name` |
 | `parent` | The entity this one belongs to. The parent's key columns must be part of the child's key |
 | `columns` | `<BHoM property>: {from: <silver column>}`, optionally with a `unit` (the unit **your** values are in; they are converted to the unit of the property: 3900 mm becomes 3.9 m), `values` (your text mapped to enum members) and `default` |
@@ -324,7 +324,7 @@ display(flat.select("Project_Number", "Project_Name", "Building_Name", "Building
 If you prefer Python objects to a DataFrame, read a table back into BHoM objects (enums become Python enum members, lengths are in metres):
 
 ```python
-from bhom_schema.DataSchema_oM.Elements.Beam import Beam
+from BH.oM.DataSchema.Elements.Beam import Beam
 from bhom_schema.mapping import load_mapping
 from bhom_schema.tables.spark import read_objects
 

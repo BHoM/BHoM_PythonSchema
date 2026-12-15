@@ -5,8 +5,8 @@
 
 Closes #
 
-### Changes to `src/bhom_schema`
-<!-- Delete this section if the PR does not change src/bhom_schema. The steps are in docs/User-Guide-2-Extending-The-Schema.md, sections 5 to 8. The C# PR is merged first, this one second -->
+### Changes to the classes in `src/BH`
+<!-- Delete this section if the PR does not change src/BH. The steps are in docs/User-Guide-2-Extending-The-Schema.md, sections 5 to 8. The C# PR is merged first, this one second -->
 
 - [ ] Every new class and property has a **description** (ending with `Aliases: ...`) and a **default value**
 - [ ] It only **adds** things. A rename, a removal or a type change was agreed with the maintainers first, because old BHoM files may stop opening

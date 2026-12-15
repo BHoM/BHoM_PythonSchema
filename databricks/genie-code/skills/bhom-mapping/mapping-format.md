@@ -9,7 +9,7 @@ gold_schema: dev_catalog.precedents_gold
 
 entities:
   Building:
-    class: bhom_schema.DataSchema_oM.Building.Building
+    class: BH.oM.DataSchema.Building.Building
     key: [project_number, model_name]
     fields: {Fragments: skip, CustomData: skip}
     columns:
@@ -17,14 +17,14 @@ entities:
       StoreysAboveGround: {from: levels_above_ground}
       StoreysBelowGround: {from: levels_below_ground, default: 0}
   Storey:
-    class: bhom_schema.DataSchema_oM.Storey.Storey
+    class: BH.oM.DataSchema.Storey.Storey
     key: [project_number, model_name]
     parent: Building
     fields: {Fragments: skip, CustomData: skip}
     columns:
       TypicalHeight: {from: typical_level_gap, unit: mm}
   Beam:
-    class: bhom_schema.DataSchema_oM.Elements.Beam.Beam
+    class: BH.oM.DataSchema.Elements.Beam.Beam
     key: [project_number, model_name, family_type]
     parent: Building
     fields: {Fragments: skip, CustomData: skip, MaterialDistribution: json}
@@ -47,7 +47,7 @@ unmapped:
 
 An entity has:
 
-- `class`: the full path of a class of `bhom_schema`, such as `bhom_schema.DataSchema_oM.Storey.Storey`. Find the paths with `schema_overview()`.
+- `class`: the full path of a class of `bhom_schema`, such as `BH.oM.DataSchema.Storey.Storey`. Find the paths with `schema_overview()`.
 - `key`: the silver columns that identify one object; rows with the same values are one object. A row with an empty key column is left out of that entity.
 - `parent` (optional): the name of another entity. The parent's key columns must be part of this entity's `key`, and parents must not go round in a circle. Gold rows of a child carry a `<Parent>_id` column.
 - `columns`: property of the class, mapped to a silver column. At least one.

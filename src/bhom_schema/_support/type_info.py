@@ -64,7 +64,7 @@ class Index:
 def index() -> Index:
     """Returns the type index of the package, read once from every module of `bhom_schema/_index`, or an empty one when the generator has written none.
 
-    Like the registries of `Polymorphic`, only the first folder of the package path is read: the installed package, or the generated one a test puts first.
+    Only the first folder of the package path is read: the installed package, or the generated one a test puts first, whose classes import each other.
     """
     found = Index()
     root = importlib.import_module(ROOT_PACKAGE)
@@ -89,8 +89,13 @@ def clr_name(cls: type) -> str:
     """Returns the C# full name of a class: from its module path when it is under `BH.`, else from its `__bhom__` marker, else its Python name.
 
     `BH.oM.Structure.Elements.Bar.Bar` is `BH.oM.Structure.Elements.Bar`, and a generic `BH.oM.Analytical.Elements.ILink_1.ILink_1[TNode]` is
-    ``BH.oM.Analytical.Elements.ILink`1``. Cached, since every object written to JSON asks for it.
+    ``BH.oM.Analytical.Elements.ILink`1``, as is a class made from it with a type (`ILink_1[Node]`). Cached, since every object written to JSON asks for it.
     """
+    # A generic class given its type arguments is a subclass that Pydantic names `Name[Argument]`: it has the C# name of its generic class
+    metadata = getattr(cls, "__pydantic_generic_metadata__", None)
+    if metadata and metadata["origin"]:
+        return clr_name(cast(type, metadata["origin"]))
+
     if cls.__module__.startswith(NAMESPACE_ROOT):
         namespace = cls.__module__.rpartition(".")[0]
         count = len(type_parameters(cls))
@@ -241,7 +246,7 @@ def type_info(target: type | str) -> TypeInfo:
     )
 
 def class_named(name: str) -> type | None:
-    """Finds the class of a C# full name: by its module under `BH.`, else through the registries of the classes JSON can name. None when neither has it."""
+    """Finds the class of a C# full name: by its module under `BH.`, else through the classes JSON can name. None when neither has it."""
     if name.startswith(NAMESPACE_ROOT):
         module, _, simple = name.replace("`", "_").rpartition(".")
         try:

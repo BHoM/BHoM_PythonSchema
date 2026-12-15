@@ -96,8 +96,10 @@ namespace PythonSchemaGeneration
                 .OrderBy(rendered => rendered.Model.ClrName, StringComparer.Ordinal)
                 .ToList();
 
-            //The registries list the generated classes that JSON can name, so interfaces accept exactly the classes in the package
-            result.RegistryFiles = RegistryWriter.Files(result.Types);
+            //A class is found from its C# name, so the layout must give each one a file of its own
+            List<string> layoutProblems = LayoutChecker.Problems(result.Types);
+            if (layoutProblems.Count > 0)
+                throw new InvalidOperationException("The classes cannot be laid out by namespace:" + Environment.NewLine + string.Join(Environment.NewLine, layoutProblems));
 
             //The type index records what the runtime needs to know about each type, so a class file need not say it
             result.IndexFiles = IndexWriter.Files(result.Types);
@@ -111,19 +113,16 @@ namespace PythonSchemaGeneration
 
             if (options.OutputFolder != null)
             {
-                //A run for some types keeps the registry lines of the classes it did not generate
-                if (options.TypeFilter != null)
-                    MergeExistingRegistries(options.OutputFolder, result.RegistryFiles);
+                //The output holds BH and bhom_schema; --output may also name the bhom_schema folder, as it did before the namespace layout
+                string root = OutputWriter.OutputRoot(options.OutputFolder);
+                MergeExistingIndexes(root, result.IndexFiles, options.TypeFilter != null ? null : repoAssemblies, options.TypeFilter == null && options.Repos == null);
+                result.FilesWritten = OutputWriter.Write(root, result.Types, options.TypeFilter == null, reporter, repoAssemblies, result.IndexFiles);
 
-                MergeExistingIndexes(options.OutputFolder, result.IndexFiles, options.TypeFilter != null ? null : repoAssemblies, options.TypeFilter == null && options.Repos == null);
-                Dictionary<string, string> otherFiles = result.RegistryFiles.Concat(result.IndexFiles).ToDictionary(kv => kv.Key, kv => kv.Value);
-                result.FilesWritten = OutputWriter.Write(options.OutputFolder, result.Types, options.TypeFilter == null, reporter, repoAssemblies, otherFiles);
-
-                //A partial run (--types) does not say what the package is, so it leaves the version file and the other folders alone
+                //A partial run (--types) does not say what the package is, so it leaves the version file and the other assemblies alone
                 if (options.TypeFilter == null)
                 {
-                    result.FilesWritten += WriteVersionFile(options.OutputFolder, result.BHoMVersion, options.ReleaseVersion != null, reporter);
-                    HandleMissingAssemblyFolders(options, result, reporter);
+                    result.FilesWritten += WriteVersionFile(OutputWriter.PackageFolder(root), result.BHoMVersion, options.ReleaseVersion != null, reporter);
+                    HandleMissingAssemblies(root, options, result, reporter);
                 }
             }
 
@@ -171,20 +170,6 @@ namespace PythonSchemaGeneration
 
         /***************************************************/
 
-        [Description("Merges each registry this run built with the registry already in the output folder, keeping the lines of the classes the run did not generate. " +
-            "Run calls it for a run limited by --types, which writes only some classes of a folder.")]
-        private static void MergeExistingRegistries(string packageRoot, Dictionary<string, string> registryFiles)
-        {
-            foreach (string relativePath in registryFiles.Keys.ToList())
-            {
-                string path = Path.Combine(packageRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
-                if (File.Exists(path))
-                    registryFiles[relativePath] = RegistryWriter.Merge(File.ReadAllText(path), registryFiles[relativePath]);
-            }
-        }
-
-        /***************************************************/
-
         [Description("Merges each index module this run built with the one already in the output folder, keeping the lines of the types the run did not generate, " +
             "unless the run generated the whole assembly: a full run does, and a run for some repositories does for the assemblies of those repositories (wholeAssemblies). " +
             "A run for some types (wholeAssemblies null, everything false) merges every module. Run calls it before the files are written.")]
@@ -207,26 +192,32 @@ namespace PythonSchemaGeneration
 
         /***************************************************/
 
-        [Description("Warns about every assembly folder of the package that this full run did not generate (for example because its build failed), or deletes it with " +
-            "--clean-missing-assemblies, with its type index module. Run calls it after the classes are written; the warning is a new kind for the baseline, so the weekly run fails loudly.")]
-        private static void HandleMissingAssemblyFolders(GenerationOptions options, GenerationResult result, Reporter reporter)
+        [Description("Warns about every assembly of the type index that this full run did not generate (for example because its build failed), or deletes its " +
+            "classes and its index module with --clean-missing-assemblies. Also warns about, or deletes, the assembly folders of bhom_schema left from before the " +
+            "namespace layout. Run calls it after the classes are written; the warning is a new kind for the baseline, so the weekly run fails loudly.")]
+        private static void HandleMissingAssemblies(string root, GenerationOptions options, GenerationResult result, Reporter reporter)
         {
-            foreach (string folder in OutputWriter.MissingAssemblyFolders(options.OutputFolder, result.Types, options.Repos))
+            foreach (string assembly in OutputWriter.MissingAssemblies(root, result.Types, options.Repos))
             {
                 if (options.CleanMissingAssemblies)
                 {
-                    Directory.Delete(Path.Combine(options.OutputFolder, folder), true);
+                    result.FilesWritten += OutputWriter.DeleteAssembly(root, assembly);
+                    reporter.Info($"Deleted the classes of the assembly {assembly}, which this run did not generate");
+                }
+                else
+                    reporter.Warn($"assembly {assembly} was not generated in this run, its old Python files are kept (use --clean-missing-assemblies to delete them)");
+            }
 
-                    //The index module of the assembly goes with its folder
-                    string index = Path.Combine(options.OutputFolder, IndexWriter.Folder, folder + ".py");
-                    if (File.Exists(index))
-                        File.Delete(index);
-
-                    reporter.Info($"Deleted the assembly folder {folder}, which this run did not generate");
+            foreach (string folder in OutputWriter.OldAssemblyFolders(root))
+            {
+                if (options.CleanMissingAssemblies)
+                {
+                    Directory.Delete(Path.Combine(OutputWriter.PackageFolder(root), folder), true);
+                    reporter.Info($"Deleted the folder bhom_schema/{folder}, from before the classes were laid out by namespace");
                     result.FilesWritten++;
                 }
                 else
-                    reporter.Warn($"assembly folder {folder} was not generated in this run, its old Python files are kept (use --clean-missing-assemblies to delete them)");
+                    reporter.Warn($"the folder bhom_schema/{folder} is from before the classes were laid out by namespace, and is kept (use --clean-missing-assemblies to delete it)");
             }
         }
 

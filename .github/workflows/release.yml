@@ -80,12 +80,12 @@ jobs:
         run: dotnet build .ci/generation/PythonSchemaGeneration/PythonSchemaGeneration.csproj -c Release --nologo
 
       # --release fails the step when the version is not the BHoM version that was read
-      - name: Generate src/bhom_schema for the release
+      - name: Generate src/BH and the type index for the release
         shell: pwsh
         run: |
           $repos = (Get-Content Converted-repositories.txt | Where-Object { $_.Trim() -ne "" -and -not $_.StartsWith("#") } | ForEach-Object { $_.Trim() }) -join ","
           dotnet .ci/generation/PythonSchemaGeneration/bin/Release/net8.0/PythonSchemaGeneration.dll `
-            --output src/bhom_schema `
+            --output src `
             --repos $repos `
             --release "${{ inputs.version }}" `
             --manifest "$env:RUNNER_TEMP/manifest.json" `
@@ -141,7 +141,7 @@ jobs:
           # Generated files are written with LF line endings; keep them as they are
           git config core.autocrlf false
           git checkout -b "v${{ inputs.version }}"
-          # All of src: the classes are in src/bhom_schema today and in src/BH once they are laid out by namespace
+          # All of src: the classes are in src/BH, the type index in src/bhom_schema/_index
           git add --all -- src
           git commit --allow-empty -m "Release v${{ inputs.version }}.0" -m "Generated from the BHoM ${{ inputs.version }} oM."
           git tag "v${{ inputs.version }}.0"

@@ -6,7 +6,7 @@ Contents: [1. The journey](#1-the-journey-in-one-page) · [2. Find existing clas
 
 ## 1. The journey in one page
 
-BHoM is defined in **C#**, and that C# is the **source of truth**. The Python in `src/bhom_schema` is generated from it. So a change you want in Python is a **proposal**: you write it in Python and open a **pull request (PR)**, and a matching **draft C# PR** is raised for you. The C# is merged first, the Python second.
+BHoM is defined in **C#**, and that C# is the **source of truth**. The Python classes in `src/BH` are generated from it. So a change you want in Python is a **proposal**: you write it in Python and open a **pull request (PR)**, and a matching **draft C# PR** is raised for you. The C# is merged first, the Python second.
 
 ```mermaid
 flowchart TD
@@ -52,25 +52,27 @@ Or ask Genie Code: *"Which BHoM classes could hold the number of lifts of a buil
 
 ### On GitHub
 
-Browse [src/bhom_schema](../src/bhom_schema). The folders mirror the C# model:
+Browse [src/BH/oM](../src/BH/oM). The folders are the C# namespaces, so the path of a file is the C# name of its class:
 
 ```
-src/bhom_schema/
-├── BHoM/                      base classes every object builds on (BHoMObject: Name, Tags, BHoM_Guid...)
-├── Geometry_oM/, Structure_oM/, Environment_oM/...   the whole BHoM object model (about 1,150 classes)
-└── DataSchema_oM/             an "assembly": the precedent-building data classes
+src/BH/oM/
+├── Base/                      base classes every object builds on (BHoMObject: Name, Tags, BHoM_Guid...)
+├── Geometry/, Structure/, Environment/...   the whole BHoM object model (about 1,150 classes)
+└── DataSchema/                the namespace of the precedent-building data classes
     ├── Project.py             one class per file, the file is named after the class
     ├── Building.py
     ├── Storey.py
-    ├── Elements/              a sub-folder is a namespace: Beam.py, Column.py, Slab.py...
+    ├── Elements/              a sub-folder is a sub-namespace: Beam.py, Column.py, Slab.py...
     └── Enums/                 allowed-value lists: StructuralMaterial.py...
 ```
 
-The folder name `DataSchema_oM` is the **assembly**, and it is also the first part of the Python import: `bhom_schema.DataSchema_oM.Storey`.
+`src/BH/oM/DataSchema/Storey.py` is the C# class `BH.oM.DataSchema.Storey`, imported with `from BH.oM.DataSchema.Storey import Storey`. These
+classes come from the **assembly** `DataSchema_oM`; the type index in [src/bhom_schema/_index](../src/bhom_schema/_index) says which assembly
+and repository each namespace belongs to.
 
-The rest of BHoM is there too: `from bhom_schema.Geometry_oM.Point import Point`, `from bhom_schema.Structure_oM.Elements.Bar import Bar`. Reuse
+The rest of BHoM is there too: `from BH.oM.Geometry.Point import Point`, `from BH.oM.Structure.Elements.Bar import Bar`. Reuse
 them rather than writing your own geometry or element classes. `schema_overview()` and the mapping tools look at `DataSchema_oM` by default; pass
-another package to look elsewhere, for example `schema_overview("bhom_schema.Structure_oM")`. A change to one of these classes gets **no
+another assembly or namespace to look elsewhere, for example `schema_overview("Structure_oM")` or `schema_overview("BH.oM.Structure")`. A change to one of these classes gets **no
 automatic C# pull request** (BHoM/BHoM is not in `Linked-PR-repositories.txt`): ask [Viet](#7-get-the-c-pull-request-approved) before proposing one.
 
 ### Starting with BHoM from day 1
@@ -82,7 +84,7 @@ If you have not made your flat tables yet, you can skip the mapping work later b
 3. **Build the objects in Python and write BHoM tables directly.** The classes validate everything you give them:
 
    ```python
-   from bhom_schema.DataSchema_oM.Building import Building
+   from BH.oM.DataSchema.Building import Building
 
    building = Building(Name="Tower", StoreysAboveGround=24)  # Building(StoreysAboveGround="many") is refused
    ```
@@ -93,7 +95,7 @@ Whichever you choose, keep the [Project at the root](User-Guide-1-From-Flat-Tabl
 
 ## 3. Read a class
 
-Open [Storey.py](../src/bhom_schema/DataSchema_oM/Storey.py). Cut down, it is this:
+Open [Storey.py](../src/BH/oM/DataSchema/Storey.py). Cut down, it is this:
 
 ```python
 class Storey(BHoMObject):
@@ -112,7 +114,7 @@ class Storey(BHoMObject):
 | `DisplayText('...')` | The human label of the property |
 | `Field(default=None, description='...')` | The default value, and the description (see the next section) |
 
-Generated classes also carry a `__bhom__` block that says where the class lives in C#. You never write it. The file header says *Do not edit by hand*: that is true for the weekly generation, which rewrites the files from the C#. A pull request is the one sanctioned way to change them, because it carries the matching C# change with it.
+Where the class lives in C# is its path, and its assembly and repository are in the type index: you never write them. The file header says *Do not edit by hand*: that is true for the weekly generation, which rewrites the files from the C#. A pull request is the one sanctioned way to change them, because it carries the matching C# change with it.
 
 ## 4. Describe your class and fields so Genie Code can use them
 
@@ -128,7 +130,7 @@ Generated classes also carry a `__bhom__` block that says where the class lives 
 | Enum member comments | `# Steel - Hot Rolled: Classified as ...` above each member | Mapping free text such as "Steel - hot rolled" to the right member, by meaning |
 | Default value | `= None`, `= 0`, `= ''` | Whether the value may be missing |
 
-**Write each description in this order**, the way the existing properties do (read [Building.py](../src/bhom_schema/DataSchema_oM/Building.py) and [Storey.py](../src/bhom_schema/DataSchema_oM/Storey.py) for complete examples):
+**Write each description in this order**, the way the existing properties do (read [Building.py](../src/BH/oM/DataSchema/Building.py) and [Storey.py](../src/BH/oM/DataSchema/Storey.py) for complete examples):
 
 1. **One sentence that says what it is** and what it counts or measures. Make it stand on its own; it is what is shown first. Avoid "e.g." and abbreviations with full stops in this sentence, because the first sentence is cut at the first full stop.
 2. **`Unit:`** the unit, and what a dictionary's keys or values mean, when it matters.
@@ -153,7 +155,7 @@ NumberOfLifts: Annotated[int | None, DisplayText('Number of lifts')] = Field(
 
 ## 5. Make the change and open the Python pull request
 
-The example in this guide is a `NumberOfLifts` property on `Building`. **It is an illustration, not a change to make.** Open [Building.py](../src/bhom_schema/DataSchema_oM/Building.py) and add one property below the existing ones, with a description as in section 4 (the imports it needs, `Annotated` and `DisplayText`, are already there):
+The example in this guide is a `NumberOfLifts` property on `Building`. **It is an illustration, not a change to make.** Open [Building.py](../src/BH/oM/DataSchema/Building.py) and add one property below the existing ones, with a description as in section 4 (the imports it needs, `Annotated` and `DisplayText`, are already there):
 
 ```python
     NumberOfLifts: Annotated[int | None, DisplayText('Number of lifts')] = Field(default=None, description='Number of passenger and goods lifts serving the building, each shaft counted once. ... Aliases: number of elevators, lift count, lifts.')
@@ -169,7 +171,7 @@ You can do all of it without leaving Databricks, if your Databricks account is l
 
 1. In the workspace, click **Create** → **Git folder**, paste `https://github.com/BHoM/BHoM_PythonSchema`, and create it.
 2. Open the Git folder, click the **branch name** button (it says `develop`), choose **Create branch**, and name it after your change, for example `schema/building-lifts`. **Never edit on `develop`.** The folder switches to your new branch.
-3. Open `src/bhom_schema/DataSchema_oM/Building.py` and add the property. The editor saves as you type.
+3. Open `src/BH/oM/DataSchema/Building.py` and add the property. The editor saves as you type.
 4. In the same Git dialog, tick the changed file, write a message (*Add NumberOfLifts to Building*), and click **Commit & Push**.
 5. Open the repository on GitHub. A **Compare & pull request** banner is shown for your branch: click it, set the base branch to **`develop`**, and **Create pull request**.
 
@@ -266,7 +268,7 @@ A plain `write gold` only adds rows that are not in gold yet, and [leaves the ro
 | What you see | Why, and what to do |
 |---|---|
 | A red cross on your PR, with `has no description` or a similar message | Open it and read the message: it names the file and the property. Add a docstring to the class, or `Field(description=...)` and a default to the property, then push |
-| No comment with a C# link | The PR is from a fork, or changes nothing in `src/bhom_schema`. Ask Viet |
+| No comment with a C# link | The PR is from a fork, or changes no class in `src/BH`. Ask Viet |
 | The checks stay red after the C# merged | You did not re-run them ([section 8](#8-merge-the-python-pull-request)), or the merged C# differs from your Python. Re-run, then read the differences (first value C#, second yours) |
 | The C# draft looks wrong | It is drafted from your Python. Fix the Python and push; the draft is updated. Reviewers may also edit it directly |
 | The C# PR was closed unmerged | Close your Python PR with a comment, or the next weekly generation will undo your change |

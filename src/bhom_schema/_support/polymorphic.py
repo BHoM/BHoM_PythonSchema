@@ -1,8 +1,8 @@
 """Fields typed with a C# interface or abstract class, written and read the way BHoM_JSONSchema describes them.
 
 A value of such a field is an object of one of the implementing classes. In JSON it carries `_t`, the C# class name, which picks the class.
-The generator writes a `_registry.py` in every assembly folder, with one line per class: its C# name, its module, and the interfaces and abstract
-classes it implements. The registries are text, so nothing is imported until a `_t` value names a class.
+The type index lists every class with the interfaces and abstract classes it implements, and the module of a class is its C# name, so nothing is
+imported until a `_t` value names a class.
 """
 
 from __future__ import annotations
@@ -11,38 +11,35 @@ import importlib
 import threading
 from collections.abc import Mapping
 from functools import cache
-from pathlib import Path
 from typing import Annotated, Any, cast
 
 from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import PydanticCustomError, core_schema
 
-from bhom_schema._support.type_info import type_info
+from bhom_schema._support.type_info import NAMESPACE_ROOT, index, type_info
 
 ROOT_PACKAGE = "bhom_schema"
-REGISTRY_MODULE = "_registry"
+# The kinds of class that JSON can name with `_t`: not an interface, an abstract class or an enum
+NAMED_KINDS = frozenset({"class", "struct"})
 # How many interface descriptions are being written at this moment on this thread; see PolymorphicMarker.__get_pydantic_json_schema__
 _describing = threading.local()
 
 @cache
 def registered_classes() -> dict[str, tuple[str, tuple[str, ...]]]:
-    """Returns every class of the package that JSON can name, as {C# class name: (module path below bhom_schema, the C# names of its interfaces and abstract classes)},
+    """Returns every class of the package that JSON can name, as {C# class name: (module path, the C# names of its interfaces and abstract classes)},
     sorted by C# name.
 
-    Read once from the `_registry.py` of every assembly folder, which hold only text, so no class is imported. `implementers_of` is built on it.
-    Only the first folder of the package path is read: the installed package, or the generated one a test puts first, whose classes import each other.
+    Read once from the type index, which holds only text, so no class is imported: the classes and structs that are not generic, whose module path is
+    their C# name. `implementers_of` is built on it.
     """
-    root = importlib.import_module(ROOT_PACKAGE)
-    found: dict[str, tuple[str, tuple[str, ...]]] = {}
-    for folder in sorted(Path(list(root.__path__)[0]).iterdir()):
-        if not (folder / f"{REGISTRY_MODULE}.py").is_file():
-            continue
-
-        module = importlib.import_module(f"{ROOT_PACKAGE}.{folder.name}.{REGISTRY_MODULE}")
-        found.update(cast(dict[str, tuple[str, tuple[str, ...]]], getattr(module, "CLASSES")))
-
-    return dict(sorted(found.items()))
+    found = index()
+    named = {
+        clr: (clr, found.ancestors_by_type[clr])
+        for clr, kind in found.kind_by_type.items()
+        if kind in NAMED_KINDS and "`" not in clr
+    }
+    return dict(sorted(named.items()))
 
 @cache
 def _implementers_by_interface() -> dict[str, dict[str, str]]:
@@ -55,10 +52,10 @@ def _implementers_by_interface() -> dict[str, dict[str, str]]:
     return found
 
 def implementers_of(interface: type) -> dict[str, str]:
-    """Returns the classes that implement an interface, as {C# class name: module path below bhom_schema}, from the registries of the package.
+    """Returns the classes that implement an interface, as {C# class name: module path}, from the type index of the package.
 
     `Polymorphic` reads it to know which `_t` values an interface field accepts; an interface with no implementer accepts no JSON, only objects. An
-    `implementers` entry written in the marker itself, by hand or by an older generator, is used instead of the registries.
+    `implementers` entry written in the marker itself, by hand or by an older generator, is used instead of the index.
     """
     info = type_info(interface)
     if "implementers" in info.details:
@@ -67,12 +64,14 @@ def implementers_of(interface: type) -> dict[str, str]:
     return dict(_implementers_by_interface().get(info.clr_name, {}))
 
 def load_class(location: str) -> type:
-    """Imports the module of an implementing class and returns the class; the location is the module path below bhom_schema, optionally followed by :ClassName.
+    """Imports the module of an implementing class and returns the class; the location is its module path, optionally followed by :ClassName.
 
+    A module path under `BH.` is a C# name, with `_N` for a generic arity; any other is taken below bhom_schema, as an `implementers` entry may give it.
     Called only when a `_t` value names the class, so loading one class does not load the whole package.
     """
     path, _, name = location.partition(":")
-    module = importlib.import_module(f"{ROOT_PACKAGE}.{path}")
+    path = path.replace("`", "_")
+    module = importlib.import_module(path if path.startswith(NAMESPACE_ROOT) else f"{ROOT_PACKAGE}.{path}")
     return getattr(module, name or path.rsplit(".", 1)[-1])
 
 class PolymorphicMarker:
