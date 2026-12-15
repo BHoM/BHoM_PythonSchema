@@ -6,9 +6,7 @@ report what the classes say and decide nothing: no score, no ranking. Which prop
 
 from __future__ import annotations
 
-import importlib
 import inspect
-import pkgutil
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -18,11 +16,14 @@ from functools import cache
 from pydantic import BaseModel
 
 from bhom_schema._support import DisplayText, Quantity
-from bhom_schema._support.type_info import field_markers, kind_of
+from bhom_schema._support.type_info import NAMESPACE_ROOT, class_named, field_markers, index, kind_of
 from bhom_schema.tables.columns import UnmappedType, bare, column_type, describe
 from bhom_schema.tables.enums import names_of
 
-DEFAULT_PACKAGE = "bhom_schema.DataSchema_oM"
+# An assembly of the type index, or a C# namespace under BH.
+DEFAULT_PACKAGE = "DataSchema_oM"
+# How the assembly folders of bhom_schema were named before the classes were laid out by namespace
+OLD_PACKAGE_PREFIX = "bhom_schema."
 # Fields every BHoM object has that a silver column is never mapped to (`Name` is kept: it is often a real column)
 BASE_FIELDS = {"BHoM_Guid", "Fragments", "Tags", "CustomData", "bhom_version"}
 # The demo classes of the package are not offered as a place for real data
@@ -182,22 +183,24 @@ def entries_of(model: type[BaseModel]) -> tuple[PropertyEntry, ...]:
 
 @cache
 def schema_classes(package: str = DEFAULT_PACKAGE) -> tuple[type[BaseModel], ...]:
-    """Lists the BHoM classes of a package of `bhom_schema` (`bhom_schema.DataSchema_oM` by default), each once, in module order, without the demo classes.
+    """Lists the BHoM classes of a package, each once, sorted by C# name, without the demo classes.
 
-    The classes are found by importing the modules of the package, so the first call takes a moment.
+    The package is an assembly of the type index (`DataSchema_oM` by default; `bhom_schema.DataSchema_oM` is read the same way) or a C# namespace
+    such as `BH.oM.DataSchema`, which takes the namespaces under it too. The classes are listed by the index and imported, so the first call takes a moment.
     """
-    root = importlib.import_module(package)
+    found = index()
+    assembly = package.removeprefix(OLD_PACKAGE_PREFIX)
+    names = sorted(
+        clr for clr, kind in found.kind_by_type.items()
+        if kind == "class" and (clr.startswith(package + ".") if package.startswith(NAMESPACE_ROOT) else found.assembly_by_type.get(clr) == assembly))
+
     classes: list[type[BaseModel]] = []
-    for module_info in pkgutil.walk_packages(root.__path__, package + "."):
-        module = importlib.import_module(module_info.name)
-        for value in vars(module).values():
-            if not (isinstance(value, type) and issubclass(value, BaseModel)) or value.__module__ != module.__name__ or value in classes:
-                continue
+    for name in names:
+        value = class_named(name)
+        if not (isinstance(value, type) and issubclass(value, BaseModel)) or kind_of(value) != "class" or value.__name__.startswith(DEMO_PREFIX):
+            continue
 
-            if kind_of(value) != "class" or value.__name__.startswith(DEMO_PREFIX):
-                continue
-
-            classes.append(value)
+        classes.append(value)
 
     return tuple(classes)
 
